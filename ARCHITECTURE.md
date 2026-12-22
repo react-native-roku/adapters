@@ -1,6 +1,6 @@
 # Roku library compatibility roadmap
 
-Decision proposed 22 December 2026. This plan describes local development.
+Local development plan updated 22 December 2026. This plan describes local development.
 The [README](README.md) owns runnable commands and the [companion notes](COMPANION.md)
 describe installation. Release approval and device qualification remain separate.
 
@@ -16,9 +16,8 @@ report. A new library should usually cost a test or a small adapter.
 | Published 0.88.4-rc.0 | Native module and view companions | The existing fixtures exercise 13 upstream packages alongside 12 scoped copies |
 | Development renderer and private companion | 22 upstream packages with optional peers, plus three scoped copies in the full apps | Packed host tests on React Native and React Native TV, Metro and esbuild, and a separate Video-only app |
 
-The development archive currently reports the same renderer version as the
-published preview. Require its reviewed commit and digest when reproducing a
-run. Do not substitute registry bytes by version alone. Development results
+The development renderer uses 0.88.4-rc.1. The released preview remains
+0.88.4-rc.0. Verify the commit and digest for each local run. Do not substitute registry bytes by version alone. Development results
 cover the tested combinations. The six renderer qualification lanes, actual
 consumer adoption and hardware results are independent gates.
 
@@ -80,7 +79,11 @@ reviews. These milestones describe proposed work unless marked as existing.
 The [local operation checks](README.md#check-behavior-with-and-without-the-companion)
 cover the three cases below. They record build, first draw, operation and cleanup
 separately. The local weekly command can block a candidate on either bundler.
-The next review covers provider selection and packaging in row 2.
+The local fixtures now test provider selection and package isolation in row 2.
+Row 3 checks native declarations, event payloads and required paths for
+Video and AsyncStorage. Add other contracts when a change warrants it.
+The remaining public migration in row 4 depends on compatible releases of
+the three exceptions. Private fixture copies test the new renderer peer.
 
 | Probe | Run without a companion | Run with the intended provider |
 | --- | --- | --- |

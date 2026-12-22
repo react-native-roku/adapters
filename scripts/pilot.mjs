@@ -23,5 +23,10 @@ export function checkPilotLock(text, pins, integrity, companion) {
   local("react-native-roku", "renderer.tgz", integrity);
   if (companion) local(companion.name, "adapters.tgz", companion.companionIntegrity);
   const { "react-native-roku": renderer, ...others } = pins;
+  for (const [key, pin] of Object.entries(others)) {
+    if (!pin.file) continue;
+    local(pin.name, pin.file, pin.integrity);
+    delete others[key];
+  }
   checkLock(text, others);
 }

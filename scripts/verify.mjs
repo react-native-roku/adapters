@@ -1,3 +1,4 @@
+import { checkProviders, graphFiles, videoGraph } from "./providers.mjs";
 import { checkAPIs } from "./parity.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -23,6 +24,24 @@ export async function verify(root, packages, companion, experiment) {
   };
   write("roku.config.json", JSON.stringify(config));
   const ports = prepareLibraryBindings(root);
+  if (experiment) {
+    assert.deepEqual(
+      ports.warnings.filter((w) => w.includes("was written for")),
+      [],
+    );
+    for (const [library, spec] of Object.entries(experiment.fields.libraries)) {
+      for (const [key, group] of [
+        ["nativeModules", "modules"],
+        ["nativeComponents", "components"],
+      ])
+        for (const [name, path] of Object.entries(spec[key] ?? {})) {
+          if (!path) continue;
+          const match = ports.library[group].find((item) => item.name === name);
+          assert.equal(match?.package, provider, name);
+          assert.equal(match.for?.name, library, name);
+        }
+    }
+  }
   assert.deepEqual(
     [...ports.library.packages].sort(),
     [...Object.keys(packages), ...(companion ? [provider] : [])].sort(),
@@ -217,13 +236,11 @@ export async function verifyVideo(root, { name, version }) {
     cwd: root,
     stdio: "inherit",
   });
-  const result = await prepareRokuProject(root);
-  const graph = JSON.parse(readFileSync(resolve(result.generated, "frontend.metafile.json")));
-  const files = Object.keys((graph.metafile ?? graph).inputs);
-  for (const file of [name + "/react-native-video/roku/index.tsx", "react-native-video/src/Video.tsx"])
-    assert.ok(
-      files.some((f) => f.endsWith("/" + file)),
-      file,
-    );
-  console.log("PASS Video-only app with exact trust and no build plugins");
+  for (const bundler of ["esbuild", "metro"]) {
+    write("roku.config.json", { ...config, trustedLibraries: [name + "@" + version], bundler });
+    const result = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", bundler) });
+    videoGraph(graphFiles(result.generated, bundler), name);
+  }
+  console.log("PASS Video-only app with exact trust, no unused adapters and no build plugins");
+  await checkProviders(root, { prepareLibraryBindings, prepareRokuProject });
 }

@@ -34,7 +34,7 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None):
         else:
             for folder in ("compatibility", "scripts", "test", "adapters", "fixtures", "patches", "pilot"):
                 shutil.copytree(ROOT / folder, scratch / folder, ignore=shutil.ignore_patterns("__pycache__"))
-            for file in ("package.json", "pnpm-lock.yaml"):
+            for file in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
                 shutil.copyfile(ROOT / file, scratch / file)
         (scratch / MATRIX).write_text(json.dumps(matrix, indent=2) + "\n")
 
@@ -42,6 +42,7 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None):
             print("Running", *args, flush=True)
             run(args, cwd=scratch, check=True, timeout=1200)
 
+        check("pnpm", "install", "--frozen-lockfile", "--ignore-scripts")
         check("node", "scripts/fixture.mjs", "lock", "candidate")
         after = {file: (scratch / file).read_text() for file in FILES}
         check("pnpm", "test")
@@ -67,6 +68,15 @@ def dashboard(rows, candidate, changes, status):
         lines.append("- " + row["name"] + " → " + row["target"])
     if not changes:
         lines.append("No eligible patch changes.")
+    findings = []
+    for row in changes + rows:
+        for category, label in (("blockers", "Incompatible"), ("review", "Review")):
+            for item in row.get("contract", {}).get(category, []):
+                finding = f'- {label} — {row["name"]} {row["target"]} — {item}'
+                if finding not in findings:
+                    findings.append(finding)
+    if findings:
+        lines += ["", "## Upstream contract changes", "", *findings]
     lines += ["", "## Other upstream releases", "",
               "Review these when their features or fixes are needed. The published baseline stays pinned.",
               "", "| Group | Library | Tested input | Latest | Changes to inspect |",
@@ -100,6 +110,9 @@ def main(renderer=None, scan_root=None):
             {"latest": rows, "eligible": patches}, indent=2) + "\n")
         if any(r.get("patchApplies") is False for r in rows):
             status = "CSS Interop requires manual patch review."
+            raise ValueError(status)
+        if any(row.get("contract", {}).get("blockers") for row in patches):
+            status = "A proposed patch changes a required API or file. No patch was prepared."
             raise ValueError(status)
         patch_updates(patches, matrix)
         if matrix["candidate"] == current:

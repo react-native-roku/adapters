@@ -65,7 +65,23 @@ def patch_applies(files):
         return result.returncode == 0
 
 
-def inspect_archive(meta, expected):
+CONTRACT_FILES = {
+    "react-native-video": {"src/Video.tsx", "src/VideoDecoderProperties.ts", "src/types/index.ts",
+                           "src/specs/NativeVideoManager.ts", "src/specs/VideoNativeComponent.ts",
+                           "lib/index.d.ts"},
+    "@react-native-async-storage/async-storage": {"src/NativeAsyncStorageModule.ts",
+                                               "src/AsyncStorage.native.ts", "src/RCTAsyncStorage.ts"},
+}
+
+
+def contract_changes(name, before, after):
+    run = subprocess.run(["node", "scripts/contracts.mjs"], cwd=ROOT,
+                         input=json.dumps(dict(name=name, before=before, after=after)), text=True,
+                         stdout=subprocess.PIPE, timeout=30, check=True)
+    return json.loads(run.stdout)
+
+
+def inspect_archive(meta, expected, contracts=None):
     data = download(meta["dist"]["tarball"], 80 << 20)
     if "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode() != expected:
         raise ValueError("Integrity mismatch " + meta["name"])
@@ -78,11 +94,17 @@ def inspect_archive(meta, expected):
             if not member.isfile() or not member.name.startswith("package/"):
                 continue
             name = member.name[8:]
+            content = None
+            if contracts is not None and name in CONTRACT_FILES.get(meta["name"], ()):
+                if name in contracts or member.size > 2 << 20:
+                    raise ValueError("Unexpected contract file " + name)
+                content = archive.extractfile(member).read()
+                contracts[name] = content.decode()
             if name in PATCH_FILES or name == "package.json":
                 files[name] = archive.extractfile(member).read()
             if name.endswith(".d.ts") or (name.startswith("src/") and
                     re.search(r"(?:Native|[Ss]pec|[Mm]odule).*\.[jt]sx?$", name)):
-                hashes[name] = hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+                hashes[name] = hashlib.sha256(content if content is not None else archive.extractfile(member).read()).hexdigest()
     pkg = json.loads(files["package.json"])
     if (pkg["name"], pkg["version"]) != (meta["name"], meta["version"]):
         raise ValueError("Archive identity mismatch")
@@ -121,16 +143,21 @@ def patch_candidate(row, matrix):
     target = eligible_patch(history, current, datetime.now(timezone.utc))
     if not target:
         return None
-    candidate = row if row["target"] == target else compare((name, target))
+    if name in CONTRACT_FILES and current != row["base"]:
+        candidate = compare((name, target), matrix["candidate"][name])
+    else:
+        candidate = row if row["target"] == target else compare((name, target))
     if candidate["integrity"] != history["versions"][target]["dist"]["integrity"]:
         raise ValueError("Registry digest changed for " + name)
     candidate["companion"] = row["companion"]
     return candidate
 
 
-def compare(item):
+def compare(item, current=None):
     name, version = item
     pin = PACKAGES[name]
+    if current:
+        pin = dict(pin, upstream=current["version"], integrity=current["integrity"])
     old = metadata(name, pin["upstream"])
     if old["dist"]["integrity"] != pin["integrity"]:
         raise ValueError("Baseline integrity changed for " + name)
@@ -141,11 +168,14 @@ def compare(item):
                integrity=new["dist"]["integrity"], companion=name in LIBRARIES,
                fields=[k for k in FIELDS if old.get(k) != new.get(k)], files=[])
     if old["version"] != new["version"] or name == CSS:
-        before, patch = inspect_archive(old, pin["integrity"])
+        previous, proposed = {}, {}
+        before, patch = inspect_archive(old, pin["integrity"], previous)
         if patch is False:
             raise ValueError("CSS Interop base patch no longer applies")
-        after, patch = (before, patch) if old["version"] == new["version"] else inspect_archive(new, row["integrity"])
+        after, patch = (before, patch) if old["version"] == new["version"] else inspect_archive(new, row["integrity"], proposed)
         row["files"] = changed(before, after)
+        if name in CONTRACT_FILES:
+            row["contract"] = contract_changes(name, previous, proposed)
         if patch is not None:
             row["patchApplies"] = patch
     return row
@@ -154,7 +184,7 @@ def compare(item):
 def patch_updates(rows, matrix):
     """Propose only forward patch bumps within the reviewed companion line."""
     for row in rows:
-        if not row["companion"]:
+        if not row["companion"] or row.get("contract", {}).get("blockers"):
             continue
         name = row["name"]
         current = matrix["candidate"].get(name, {}).get("version", row["base"])
@@ -206,13 +236,16 @@ def main():
         (report / file).unlink(missing_ok=True)
     rows, patches = scan(targets)
     for row in rows:
+        if row.get("contract"):
+            print(row["name"], row["contract"])
         if row["base"] != row["target"] or "patchApplies" in row:
             print(row["group"], row["name"], row["base"], "->", row["target"],
                   "companion" if row["companion"] else "scoped", ", ".join(row["fields"]),
                   len(row["files"]), "changed declarations or native source files",
                   "patch=" + str(row.get("patchApplies", "n/a")))
     proposal = {r["name"]: dict(version=r["target"], integrity=r["integrity"])
-                for r in patches if r["companion"] and r["base"] != r["target"]}
+                for r in patches if r["companion"] and r["base"] != r["target"]
+                and not r.get("contract", {}).get("blockers")}
     (report / "updates.json").write_text(json.dumps(rows, indent=2) + "\n")
     (report / "proposal.json").write_text(json.dumps(proposal, indent=2) + "\n")
     (report / "candidate.patch").write_text(candidate_patch(patches))

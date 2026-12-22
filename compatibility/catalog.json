@@ -3,6 +3,11 @@
     "version": "0.88.4-rc.0",
     "integrity": "sha512-Vf+P/qGAZ+3LmuYece7QZB9YLKP/qgbZSTMJT1pgEB7yVVLm1Q5pqtmWr2L2s873C4Kt/gnVP5L+Wqg6Hlblrw=="
   },
+  "developmentRenderer": {
+    "version": "0.88.4-rc.1",
+    "commit": "9c8bad8379a51b5c5ad9e7bbd43bf04b86cc0cfd",
+    "integrity": "sha512-cfA/rxflzVspklvVVTFG2ePos5+Pwz7EOY71JkihieAJET6QRWfh17Pv4GVDvynQygrjauqAw3KH1lU7aQiHXA=="
+  },
   "sources": {
     "react-native-gesture-handler": {
       "base": "fb1089bb392feb9d4f9d16abd41578e232f938e5",

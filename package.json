@@ -18,5 +18,8 @@
     "companion": "node scripts/fixture.mjs companion",
     "pilot": "node scripts/fixture.mjs pilot",
     "updates": "python3 scripts/updates.py"
+  },
+  "devDependencies": {
+    "@typescript/typescript6": "6.0.2"
   }
 }

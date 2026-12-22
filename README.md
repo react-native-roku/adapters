@@ -13,10 +13,14 @@ release gates and the criteria for retiring each scoped copy.
 ## Local companion workflow
 
 Use Node 24.18.1, pnpm 11.23.0, npm, Git, tar and Python 3.9 or newer.
-From a clean, reviewed renderer checkout with companion entry support
-(tested with `448addeaa8647e87b5c72146487bc91c125c128b`), run
+Run `pnpm install --frozen-lockfile --ignore-scripts` in this repository.
+Use the 0.88.4-rc.1 development renderer at
+`9c8bad8379a51b5c5ad9e7bbd43bf04b86cc0cfd`. From its clean checkout, run
 `pnpm pack --out /absolute/path/to/renderer.tgz`. Copy that development
 archive to `reports/renderer.tgz` here. Review the source before use.
+The development pin checks the clean commit, version and SHA-512 against
+[the catalog](compatibility/catalog.json). The separate `renderer` pin
+retains the released preview for the existing eight frozen consumer jobs.
 The checks execute the supplied renderer and build plugins.
 
 ```sh
@@ -29,9 +33,16 @@ is an optional peer pinned to the selected profile. The command checks a
 Video-only app without a plugin, then installs the same archive into fresh
 React Native and TV apps. It checks local and upstream archive integrity,
 strict peers, audits, behavior, types and both bundlers. Only a complete pass
-writes a pair of tarballs and `verified.json` in a versioned folder under
+writes the renderer, companion, three private test copies and `verified.json` under
 `reports/companion/`. Inspect that report for the exact version to trust.
 The input files determine the version. An updated package needs a new review.
+
+The published Router, File System and CSS Interop packages require exactly
+0.88.4-rc.0. The [fixture helper](scripts/retarget.py) verifies each published
+archive against the pinned digest. It preserves the files and changes only
+the manifest's renderer peer, local version and private flag for the test.
+The receipt records old and new digests. Keep strict peer checks enabled.
+A public migration needs actual compatible releases of all three packages.
 See the [installation notes](COMPANION.md).
 
 The second command scans 25 libraries and considers mature patch releases for
@@ -64,7 +75,20 @@ Use the second command for ongoing local maintenance. It runs the same
 checks only when there is an eligible update, using the freshly verified
 candidate in the temporary clone. Failures appear in `reports/weekly/summary.md`
 and block the review patch. Details stay under `reports/weekly/operations/`.
-The scheduled public workflow still uses the released preview.
+The scheduled workflow still uses the released preview.
+
+### How to read upstream findings
+
+For Video and AsyncStorage the comparison reads TypeScript from verified
+archives without running it. It checks the native interfaces, referenced
+payload types and selected source paths. It flags additions and computed
+access for review. A removed member, changed declaration or missing required
+file blocks an affected patch. A signature change can be harmless. Inspect
+it before revising the contract. Unrelated Java and Swift files stay outside
+this comparison. It cannot prove type equivalence or detect every dynamic use.
+
+Only eligible changes can block the weekly patch. New major releases can
+show incompatible APIs while the current line continues passing.
 
 For a specific archive, an older profile or a quick host check use these commands.
 

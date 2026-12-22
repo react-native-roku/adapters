@@ -4,7 +4,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
-import { libraries, packages, renderer, root, plan, additional as extra } from "./catalog.mjs";
+import {
+  libraries,
+  packages,
+  developmentRenderer as renderer,
+  root,
+  plan,
+  additional as extra,
+} from "./catalog.mjs";
 import paths from "../pilot/paths.json" with { type: "json" };
 
 export const name = "@react-native-roku/adapters";
@@ -37,7 +44,8 @@ export function pack(directory, archive, profile) {
     provenance.name === "react-native-roku" &&
       provenance.version === renderer.version &&
       provenance.clean === true &&
-      /^[a-f0-9]{40}$/.test(provenance.commit),
+      provenance.commit === renderer.commit &&
+      integrity(runtime) === renderer.integrity,
     "Use a clean, reviewed renderer archive",
   );
   const rendererIntegrity = integrity(runtime);
@@ -109,6 +117,7 @@ export function pack(directory, archive, profile) {
     runtime,
     rendererIntegrity,
     commit: provenance.commit,
+    rendererVersion: renderer.version,
     companion,
     companionIntegrity: result.integrity,
     fields,

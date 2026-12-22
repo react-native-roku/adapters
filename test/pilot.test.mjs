@@ -2,7 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { root, packages, libraries, matrix, plan, renderer } from "../scripts/catalog.mjs";
+import {
+  root,
+  packages,
+  libraries,
+  matrix,
+  plan,
+  developmentRenderer as renderer,
+} from "../scripts/catalog.mjs";
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
 import { manifest, name, exceptions, targets } from "../scripts/companion.mjs";

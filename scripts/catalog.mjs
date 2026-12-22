@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 export const root = resolve(import.meta.dirname, "..");
 const read = (path) => JSON.parse(readFileSync(resolve(root, path)));
-export const { renderer, sources, packages } = read("compatibility/catalog.json");
+export const { renderer, developmentRenderer, sources, packages } = read("compatibility/catalog.json");
 export const matrix = read("compatibility/matrix.json");
 export const libraries = read("adapters/libraries.json");
 export const additional = read("pilot/libraries.json");

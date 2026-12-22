@@ -34,6 +34,11 @@ const registry = "--registry=https://registry.npmjs.org";
 const directory = realpathSync(mkdtempSync(resolve(tmpdir(), "roku-matrix-")));
 try {
   const build = pilot ? pack(directory, resolve(arg ?? "reports/renderer.tgz"), profile) : undefined;
+  if (build) {
+    build.localPackages = JSON.parse(
+      execFileSync("python3", ["-B", "-m", "scripts.retarget", directory, ...exceptions], { cwd: root }),
+    );
+  }
   if (build && host === "all") {
     const video = mkdtempSync(resolve(directory, "video-"));
     await run(video, profile, "rn", plan(profile, "rn", true), build, true);
@@ -56,9 +61,17 @@ try {
       assert.equal(integrity(source), digest);
       copyFileSync(source, resolve(out, file));
     }
+    for (const pkg of Object.values(build.localPackages)) {
+      const archive = resolve(directory, pkg.file);
+      assert.equal(integrity(archive), pkg.integrity);
+      copyFileSync(archive, resolve(out, pkg.file));
+    }
     const { name, version, commit, rendererIntegrity, companionIntegrity } = build;
     const report = {
       profile,
+      adapterClean: !execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim(),
+      matrixIntegrity: integrity(resolve(root, "compatibility/matrix.json")),
+      adapterCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
       name,
       version,
       commit,
@@ -66,6 +79,7 @@ try {
       companionIntegrity,
       hosts: ["rn", "tv", "video-only rn"],
       exceptions,
+      localPackages: build.localPackages,
       trustedLibraries: [name + "@" + version],
       types: name + "/tsconfig.json",
     };
@@ -93,6 +107,12 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
           delete pins[key];
         }
       delete deps.nativewind;
+    } else {
+      for (const [key, pkg] of Object.entries(experiment.localPackages)) {
+        copyFileSync(resolve(directory, pkg.file), resolve(app, pkg.file));
+        deps[key] = "file:./" + pkg.file;
+        pins[key] = pkg;
+      }
     }
   } else if (companion) {
     cpSync(resolve(root, "adapters"), resolve(app, "companion"), { recursive: true });
@@ -143,7 +163,11 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
   for (const [name, pin] of Object.entries(pins)) {
     const pkg = JSON.parse(readFileSync(resolve(app, "node_modules", name, "package.json")));
     assert.equal(pkg.name, pin.name);
-    assert.equal(pkg.version, pin.version, name);
+    assert.equal(
+      pkg.version,
+      name === "react-native-roku" && experiment ? experiment.rendererVersion : pin.version,
+      name,
+    );
     if (Object.hasOwn(peers, name)) assert.equal(pkg["react-native-roku"], undefined, name);
   }
   if (experiment) {

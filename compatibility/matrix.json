@@ -25,12 +25,12 @@
   "baseline": {},
   "candidate": {
     "expo": {
-      "version": "58.1.2",
-      "integrity": "sha512-zun8n8D56MR683MG+Pa79aqEXCgXBYSlnuzXQ27/plcyFXUo6zeRl8It2azjlyb3igpFBVpFTVOfFXRtI6rlHw=="
+      "version": "58.1.4",
+      "integrity": "sha512-I0Ou4jhkz/8w/wrhFnJgyHLSjiAXOrkGnE8d37FuOKLl2BgZXjLYBOxD3h2XEwGvFgaasUeJXdKGS3vjyuMACQ=="
     },
     "expo-modules-core": {
-      "version": "58.2.2",
-      "integrity": "sha512-Co2Z5Z1cltmUrI1Qa1UkfpZt6SWml4BGPDSxcf7RnEgdG9BC04lfCAch2dwDWbQC2uBf8/wvVEuV2tJlN7p+wg=="
+      "version": "58.2.3",
+      "integrity": "sha512-RJj5y/2KRWsJyW0wrNOpk1lTiiEvPs6TvyR9M5kocODpvW415H9pH2plH0ceTXxMQtRurQoAFxIQEvRngF1k5g=="
     },
     "expo-secure-store": {
       "version": "58.0.4",

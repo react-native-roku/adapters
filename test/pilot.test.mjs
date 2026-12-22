@@ -15,7 +15,7 @@ import paths from "../pilot/paths.json" with { type: "json" };
 import { manifest, name, exceptions, targets } from "../scripts/companion.mjs";
 import { checkPilotLock } from "../scripts/pilot.mjs";
 
-test("pilot keeps only the three remaining aliases and all source paths are local", () => {
+test("pilot keeps only the two remaining aliases and all source paths are local", () => {
   const active = new Set(Object.keys(libraries));
   for (const [name, spec] of Object.entries(extra.libraries)) {
     assert.ok(Object.hasOwn(packages, name) && !active.has(name));
@@ -30,12 +30,12 @@ test("pilot keeps only the three remaining aliases and all source paths are loca
     }
     check(spec);
   }
-  assert.equal(active.size, 22);
+  assert.equal(active.size, 23);
   assert.deepEqual(
     Object.keys(packages)
       .filter((name) => !active.has(name))
       .sort(),
-    ["expo-file-system", "expo-router", "react-native-css-interop"],
+    ["expo-router", "react-native-css-interop"],
   );
   assert.ok(statSync(resolve(root, "pilot", extra.buildPlugin)).isFile());
   for (const [key, [path]] of Object.entries(paths)) {
@@ -59,7 +59,7 @@ test("the private package makes every target optional and leaves the renderer re
     assert.equal(pkg.scripts, undefined);
     assert.equal(pkg.dependencies, undefined);
     assert.equal(pkg.peerDependencies["react-native-roku"], renderer.version);
-    assert.equal(targets.length, 22);
+    assert.equal(targets.length, 23);
     assert.deepEqual(Object.keys(pkg.peerDependenciesMeta), targets);
     for (const key of targets) {
       assert.equal(pkg.peerDependenciesMeta[key].optional, true);

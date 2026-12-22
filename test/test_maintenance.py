@@ -70,9 +70,9 @@ class MaintenanceTest(unittest.TestCase):
             _, default = updates.scan({})
             _, expanded = updates.scan({}, expanded=True)
         self.assertEqual(len(default), 13)
-        self.assertEqual(len(expanded), 22)
+        self.assertEqual(len(expanded), 23)
         self.assertEqual(set(updates.PACKAGES) - {row["name"] for row in expanded},
-                         {"expo-router", "expo-file-system", "react-native-css-interop"})
+                         {"expo-router", "react-native-css-interop"})
 
     def test_older_eligible_development_patch_retains_companion_classification(self):
         row = dict(name="react-native-svg", base="15.16.0", target="16.0.0", companion=True)

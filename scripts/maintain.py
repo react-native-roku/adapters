@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from scripts.operations import run_operations
-from scripts.updates import ROOT, scan, patch_updates
+from scripts.updates import ROOT, scan, patch_updates, LIBRARIES, DEVELOPMENT
 
 OUTPUT = ROOT / "reports" / "weekly"
 MATRIX = "compatibility/matrix.json"
@@ -128,8 +128,8 @@ def main(renderer=None, scan_root=None):
             (OUTPUT / "review.patch").write_text(diff)
             status = "Both hosts passed. Inspect `review.patch` before applying it to the candidate."
     finally:
-        scope = ("22 companion targets with the local renderer" if renderer else
-                 "13 companion targets with the released preview")
+        scope = (f"{len(LIBRARIES.keys() | DEVELOPMENT.keys())} companion targets with the local renderer" if renderer else
+                 f"{len(LIBRARIES)} companion targets with the released preview")
         summary = dashboard(rows, current, patches, "Patch review covers " + scope + ".\n\n" + status)
         (OUTPUT / "summary.md").write_text(summary)
         print(summary)

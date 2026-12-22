@@ -14,7 +14,7 @@ report. A new library should usually cost a test or a small adapter.
 | --- | --- | --- |
 | Stable 0.88.3 | Bundled adapters | Existing rollback option for consumers on this release |
 | Published 0.88.4-rc.0 | Native module and view companions | The existing fixtures exercise 13 upstream packages alongside 12 scoped copies |
-| Development renderer and private companion | 22 upstream packages with optional peers, plus three scoped copies in the full apps | Packed host tests on React Native and React Native TV, Metro and esbuild, and a separate Video-only app |
+| Development renderer and private companion | 23 upstream packages with optional peers, plus two scoped copies in the full apps | Packed host tests on React Native and React Native TV, Metro and esbuild, and a separate Video-only app |
 
 The development renderer uses 0.88.4-rc.1. The released preview remains
 0.88.4-rc.0. Verify the commit and digest for each local run. Do not substitute registry bytes by version alone. Development results
@@ -83,7 +83,7 @@ The local fixtures now test provider selection and package isolation in row 2.
 Row 3 checks native declarations, event payloads and required paths for
 Video and AsyncStorage. Add other contracts when a change warrants it.
 The remaining public migration in row 4 depends on compatible releases of
-the three exceptions. Private fixture copies test the new renderer peer.
+the two exceptions. Private fixture copies test the new renderer peer.
 
 | Probe | Run without a companion | Run with the intended provider |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ host behavior, degradation and device evidence separately. Keep failures and
 unrun steps visible. Reuse the renderer's `scan:libraries`, `auditCompatibility`
 and test host. The checked-in broad scan is historical. Refresh it on the
 chosen archive before quoting a compatibility percentage. The baseline health
-report recognizes all 22 targets. Fifteen have a per-library coverage file.
+report predates File System and recognizes 22 targets. Fifteen have a per-library coverage file.
 The other seven have no recorded totals. Reading a declaration does not
 exercise its operations.
 
@@ -119,7 +119,7 @@ exercise its operations.
    For affected libraries, require evidence for the advertised operations.
    Preserve the prior channel and verify restoration. Keep stable installs
    and existing scoped packages available through migration.
-5. Move the scheduled workflow to the 22-target path only after a compatible
+5. Move the scheduled workflow to the 23-target path only after a compatible
    immutable renderer is available to CI. Verify its digest before execution.
    Until then use `pnpm maintain:companion` locally. The released-preview
    workflow uses the 13-target path. A schedule requires deployment on the
@@ -144,7 +144,6 @@ exercise its operations.
 
 | Scoped copy | Condition for retirement |
 | --- | --- |
-| Expo File System | First experiment. Resolve internal FileMode imports and types without patching upstream. Test supported reads, missing files and unsupported writes. |
 | Expo Router | Preserve public routing and plugin behavior, generated entries and custom mounts. Pass navigation, Back and focus restoration. |
 | CSS Interop | Replace the upstream runtime patch with a supported extension point. Check generated styles, runtime updates and both bundlers. |
 

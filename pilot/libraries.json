@@ -45,6 +45,9 @@
     },
     "react-native-worklets": {
       "entry": "./react-native-worklets/roku/index.ts"
+    },
+    "expo-file-system": {
+      "entry": "./expo-file-system/roku/index.ts"
     }
   },
   "buildPlugin": "./expo-font/roku/project.mjs"

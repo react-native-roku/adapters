@@ -7,12 +7,16 @@ Use a throwaway app with hoisted dependencies, and review both archives first.
 Install the two local tarballs and the upstream libraries you use as production
 dependencies. The optional peers in package.json give the exact tested versions.
 Keep the usual application imports. Remove any scoped aliases for libraries
-this companion serves. Expo Router, Expo File System and CSS Interop still
+this companion serves. Expo Router and CSS Interop still
 need their own compatible versions. The public previews pin the old renderer.
 For a local test, use the private copies in the same verified folder. In
 `package.json` map each original name to its local archive, for example
 `"expo-router": "file:./expo-router.tgz"`. The test copies change only the
 renderer peer, private flag and local version. Keep them out of releases.
+
+Expo File System supports shared imports of File and FileMode. Creating a File
+throws ERR_UNAVAILABLE, including for missing paths. Guard document access on
+Roku. The adapter provides no file reads or writes.
 
 Merge the exact trustedLibraries entry from the generated report into
 roku.config.json after review. Select @react-native-roku/adapters in buildPlugins

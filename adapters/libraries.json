@@ -1,0 +1,93 @@
+{
+  "expo-asset": {
+    "nativeModules": {
+      "ExpoAsset": "./expo-asset/roku/ExpoAsset.ts"
+    },
+    "nativeFiles": false
+  },
+  "expo-splash-screen": {
+    "nativeModules": {
+      "ExpoSplashScreen": "./expo-splash-screen/roku/ExpoSplashScreen.ts"
+    }
+  },
+  "expo-web-browser": {
+    "nativeModules": {
+      "ExpoWebBrowser": "./expo-web-browser/roku/ExpoWebBrowser.ts"
+    }
+  },
+  "expo": {
+    "files": {
+      "build/async-require/messageSocket": "./expo/roku/files/messageSocket.ts"
+    },
+    "nativeFiles": false
+  },
+  "expo-modules-core": {
+    "nativeModules": {
+      "ExpoModulesCore": "./expo-modules-core/roku/ExpoModulesCore.ts",
+      "ExpoGo": null,
+      "ExpoUpdates": null,
+      "ExpoModulesCoreJSLogger": null,
+      "ExpoFontUtils": null,
+      "ExpoObserve": null,
+      "ExpoDevMenu": null,
+      "ExpoAppMetrics": null,
+      "NativeModulesProxy": null,
+      "NativeUnimoduleProxy": null,
+      "EXDevLauncher": null,
+      "ExponentKernel": null
+    },
+    "setup": "./expo-modules-core/roku/setup.ts",
+    "files": {
+      "build/ts-declarations/global": "./expo-modules-core/roku/files/tsDeclarations.ts"
+    }
+  },
+  "expo-constants": {
+    "nativeModules": {
+      "ExponentConstants": "./expo-constants/roku/ExponentConstants.ts"
+    },
+    "appManifest": true
+  },
+  "expo-crypto": {
+    "nativeModules": {
+      "ExpoCrypto": "./expo-crypto/roku/ExpoCrypto.ts",
+      "ExpoCryptoAES": "./expo-crypto/roku/ExpoCryptoAES.ts"
+    }
+  },
+  "expo-linear-gradient": {
+    "nativeComponents": {
+      "ViewManagerAdapter_ExpoLinearGradient": "./expo-linear-gradient/roku/ExpoLinearGradient.tsx"
+    },
+    "files": {
+      "build/NativeLinearGradient": "./expo-linear-gradient/roku/files/NativeLinearGradient.ts"
+    }
+  },
+  "expo-linking": {
+    "nativeModules": {
+      "ExpoLinking": "./expo-linking/roku/ExpoLinking.ts"
+    }
+  },
+  "expo-secure-store": {
+    "nativeModules": {
+      "ExpoSecureStore": "./expo-secure-store/roku/ExpoSecureStore.ts"
+    }
+  },
+  "expo-status-bar": {
+    "nativeModules": {
+      "ExpoStatusBar": null
+    }
+  },
+  "@react-native-async-storage/async-storage": {
+    "nativeModules": {
+      "RNCAsyncStorage": "./async-storage/roku/RNCAsyncStorage.ts"
+    }
+  },
+  "react-native-safe-area-context": {
+    "nativeModules": {
+      "RNCSafeAreaContext": "./react-native-safe-area-context/roku/RNCSafeAreaContext.ts"
+    },
+    "nativeComponents": {
+      "RNCSafeAreaProvider": "./react-native-safe-area-context/roku/RNCSafeAreaProvider.tsx",
+      "RNCSafeAreaView": "./react-native-safe-area-context/roku/RNCSafeAreaView.tsx"
+    }
+  }
+}

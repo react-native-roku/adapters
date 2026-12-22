@@ -1,0 +1,37 @@
+{
+  "hosts": {
+    "rn": "0.88.1",
+    "tv": "npm:react-native-tvos@0.88.1-0"
+  },
+  "shared": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "metro": "0.87.3",
+    "metro-config": "0.87.3",
+    "@react-native/metro-config": "0.88.1",
+    "@react-native/metro-babel-transformer": "0.88.1",
+    "@react-native/babel-preset": "0.88.1",
+    "@babel/core": "7.29.7",
+    "@babel/plugin-transform-class-static-block": "7.29.7",
+    "react-refresh": "0.14.2",
+    "esbuild": "0.28.1",
+    "nativewind": "4.2.7",
+    "tailwindcss": "3.4.19",
+    "@types/react": "19.2.14"
+  },
+  "overrides": {
+    "babel-plugin-jsx-dom-expressions>parse5": "8.1.1",
+    "jest-junit>uuid": "11.1.1",
+    "test-exclude>glob": "14.0.6",
+    "jest-runtime>glob": "14.0.6",
+    "jest-config>glob": "14.0.6",
+    "@jest/reporters>glob": "14.0.6",
+    "test-exclude>minimatch": "11.0.10",
+    "@expo/fingerprint>minimatch": "11.0.10",
+    "css-select>css-what": "8.1.0",
+    "simple-plist>plist": "5.0.1",
+    "baseline-browser-mapping@>=2 <3": "2.11.0",
+    "lru-cache@>=11 <12": "11.5.3",
+    "minimatch@>=11 <12": "11.0.10"
+  }
+}

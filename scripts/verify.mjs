@@ -1,0 +1,167 @@
+import { checkAPIs } from "./parity.mjs";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+
+export async function verify(root, packages, companion) {
+  const req = createRequire(resolve(root, "package.json"));
+  const nm = resolve(root, "node_modules");
+  const read = (file) => JSON.parse(readFileSync(file));
+  const write = (name, content) => writeFileSync(resolve(root, name), content);
+  const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: "inherit" });
+  const { prepareLibraryBindings, prepareRokuProject } = req("react-native-roku/build/project");
+  const config = {
+    name: "Example",
+    trustedLibraries: companion
+      ? ["roku-companion-fixture@0.0.1"]
+      : ["expo-constants@58.0.16", "expo-modules-core@58.2.1"],
+    buildPlugins: ["expo-router", "react-native-css-interop", "expo-font"],
+    entry: "expo-router/entry",
+  };
+  write("roku.config.json", JSON.stringify(config));
+  const ports = prepareLibraryBindings(root);
+  assert.deepEqual(
+    [...ports.library.packages].sort(),
+    [...Object.keys(packages), ...(companion ? ["roku-companion-fixture"] : [])].sort(),
+  );
+  let plugins = 0;
+  for (const name of ports.library.packages) {
+    const manifest = read(resolve(nm, name, "package.json"));
+    if (manifest.exports?.["./plugin"]) {
+      assert.ok(req(name + "/plugin"));
+      plugins++;
+    }
+  }
+  assert.equal(plugins, 8);
+  run("tar", ["-tzf", resolve(nm, "expo/template.tgz"), "package/package.json"]);
+  write(
+    "consumer.ts",
+    `
+import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "react-native-video";
+import { RouterStore, RokuRouterProvider, useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
+import {File, FileMode} from "expo-file-system";
+void [FileMode.ReadOnly, FileMode.ReadWrite, FileMode.WriteOnly, FileMode.Append, FileMode.Truncate];
+declare const file: File;
+file.open(FileMode.ReadOnly).readBytes(file.size);
+router.push("/");
+useRouter().back();
+// @ts-expect-error The Roku router cannot reload server components.
+router.reload();
+// @ts-expect-error The Roku router cannot set a native transition mode.
+useRouter().setTransitionMode;
+// @ts-expect-error The Roku file stub cannot pick files.
+File.pickFileAsync;
+// @ts-expect-error The Roku file stub cannot write files.
+file.write;
+import { ImageBackground } from "expo-image";
+import { getStaticFeatureFlag } from "react-native-worklets";
+void [useCanGoBack, useCanDismiss, ImageBackground, getStaticFeatureFlag];
+// @ts-expect-error This router hook has no Roku implementation.
+import {usePreventRemove} from "expo-router";
+// @ts-expect-error The Roku animation subset does not expose withClamp.
+import {withClamp} from "react-native-reanimated";
+// @ts-expect-error The Roku file API has no directory support.
+import {Directory} from "expo-file-system";
+import { Image, ImageNativeModule, ImageRef, useImage } from "react-native-roku/image";
+import type {ComponentProps} from "react";
+type Assert<T extends true> = T;
+type Typed<T> = 0 extends (1 & T) ? false : true;
+type CheckVideo = Assert<Typed<RokuVideoRef>>;
+type CheckRouter = Assert<Typed<typeof RouterStore>>;
+declare const ref: RokuVideoRef;
+const active:boolean = ref.hasActiveSource();
+ref.seek(1);
+const props:ComponentProps<typeof Video> = {onRokuBufferingProgress: percent => percent.toFixed()};
+const named: typeof Video = NamedVideo;
+resolveRokuVideoFormat("x.mp4");
+const store:ComponentProps<typeof RokuRouterProvider>["store"] = new RouterStore();
+Image.loadAsync("x.jpg");
+Image.clearMemoryCache();
+Image.clearDiskCache();
+void [ImageNativeModule, ImageRef, useImage];
+`,
+  );
+  write(
+    "tsconfig.json",
+    JSON.stringify({
+      extends: "./node_modules/react-native-roku/tsconfig.consumer.json",
+      compilerOptions: { types: ["react"] },
+      files: ["consumer.ts"],
+    }),
+  );
+  run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", root]);
+  checkAPIs(root);
+  write(
+    "standard.ts",
+    `
+import Video, {type VideoRef} from "react-native-video";
+import {usePreventRemove,router,useRouter} from "expo-router";
+import {File} from "expo-file-system";
+void [router.reload, useRouter().setTransitionMode, File.pickFileAsync, File.prototype.write];
+import {withClamp} from "react-native-reanimated";
+import {Directory, Paths} from "expo-file-system";
+void [Video, usePreventRemove, withClamp, Directory, Paths];
+// @ts-expect-error Roku-only video helper
+import {resolveRokuVideoFormat} from "react-native-video";
+// @ts-expect-error Roku-only video handle
+import type {RokuVideoRef} from "react-native-video";
+// @ts-expect-error Roku-only store
+import {RouterStore} from "expo-router";
+// @ts-expect-error Roku-only provider
+import {RokuRouterProvider} from "expo-router";
+`,
+  );
+  write(
+    "tsconfig.standard.json",
+    JSON.stringify({
+      compilerOptions: {
+        target: "ES2022",
+        module: "ESNext",
+        moduleResolution: "bundler",
+        types: ["react"],
+        strict: true,
+        skipLibCheck: true,
+        noEmit: true,
+        jsx: "react-jsx",
+      },
+      files: ["standard.ts"],
+    }),
+  );
+  run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", resolve(root, "tsconfig.standard.json")]);
+  console.log("Standard and Roku declarations isolated");
+  console.log("Public declarations, template and eight Expo plugins passed");
+  mkdirSync(resolve(root, "app"), { recursive: true });
+  // Invalid font bytes reach the plugin but cannot be automatically packaged.
+  write("heading.ttf", "invalid font");
+  write(
+    "app/index.tsx",
+    'import {Text} from "react-native"; import {useFonts} from "expo-font"; export default function Screen(){useFonts({Heading:require("../heading.ttf")}); return <Text>Ready</Text>;}',
+  );
+  write("tailwind.config.js", 'module.exports={content:[{raw:"<View className=\\"p-4\\"/>"}]};');
+  write("style.css", "@tailwind utilities;");
+  const css = req(resolve(nm, "react-native-css-interop/roku/project.mjs")).esbuildPlugin(root);
+  const compiled = await req("esbuild").build({
+    absWorkingDir: root,
+    entryPoints: ["style.css"],
+    plugins: [css],
+    bundle: true,
+    external: ["nativewind"],
+    write: false,
+  });
+  assert.match(compiled.outputFiles[0].text, /registerCompiled/);
+  assert.match(compiled.outputFiles[0].text, /p-4/);
+  for (const bundler of ["esbuild", "metro"]) {
+    write("roku.config.json", JSON.stringify({ ...config, bundler }));
+    const result = await prepareRokuProject(root, {
+      outputDirectory: resolve(root, ".roku", bundler),
+    });
+    assert.match(readFileSync(resolve(result.generated, "generated-app.js"), "utf8"), /index.tsx/);
+    assert.ok(
+      result.warnings.some((warning) => warning.includes('asks expo-font for "Heading"')),
+      bundler + " font plugin",
+    );
+    console.log(bundler, "independent consumer passed");
+  }
+}

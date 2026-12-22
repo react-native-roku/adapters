@@ -1,0 +1,106 @@
+diff --git a/src/runtime/native/api.ts b/src/runtime/native/api.ts
+index 9943f0c..20877b6 100644
+--- a/src/runtime/native/api.ts
++++ b/src/runtime/native/api.ts
+@@ -1,3 +1,4 @@
++import { connect, wrap, useSubscription } from "./platform";
+ import { createElement, forwardRef, useContext, useState } from "react";
+ 
+ import {
+@@ -27,6 +28,7 @@ export const interopComponents = new Map<
+   object | string,
+   Parameters<JSXFunction>[0]
+ >();
++connect(interopComponents);
+ 
+ /**
+  * Generates a new Higher-Order component the wraps the base component and applies the styles.
+@@ -58,6 +60,7 @@ export const cssInterop: CssInterop = (baseComponent, mapping): any => {
+ 
+   const name = baseComponent.displayName ?? baseComponent.name ?? "unknown";
+   component.displayName = `CssInterop.${name}`;
++  component = wrap(baseComponent, component);
+   interopComponents.set(baseComponent, component);
+   return component;
+ };
+@@ -104,6 +107,10 @@ export function useColorScheme() {
+     dependencies: new Set(),
+   }));
+ 
++  useSubscription(() => {
++    colorScheme.get(effect);
++    return () => cleanupEffect(effect);
++  }, [effect]);
+   cleanupEffect(effect);
+ 
+   return {
+@@ -140,6 +147,11 @@ export const useUnstableNativeVariable = (name: string) => {
+     dependencies: new Set(),
+   }));
+ 
++  useSubscription(() => {
++    const current = getVariable(name, context, effect);
++    if (current && typeof current === "object" && "get" in current) current.get(effect);
++    return () => cleanupEffect(effect);
++  }, [effect, name, context]);
+   let value: any = getVariable(name, context, effect);
+   if (typeof value === "object" && "get" in value) {
+     cleanupEffect(effect);
+diff --git a/src/runtime/native/appearance-observables.ts b/src/runtime/native/appearance-observables.ts
+index 4df65e1..1294c58 100644
+--- a/src/runtime/native/appearance-observables.ts
++++ b/src/runtime/native/appearance-observables.ts
+@@ -1,3 +1,4 @@
++import { preferenceError } from "./platform";
+ import {
+   AccessibilityInfo,
+   Appearance,
+@@ -139,7 +140,7 @@ export const isReduceMotionEnabled = Object.assign(
+   { [INTERNAL_RESET]: () => isReduceMotionEnabled.set(false) },
+ );
+ // Hopefully this resolves before the first paint...
+-AccessibilityInfo.isReduceMotionEnabled()?.then(isReduceMotionEnabled.set);
++AccessibilityInfo.isReduceMotionEnabled()?.then(isReduceMotionEnabled.set, preferenceError);
+ AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
+   isReduceMotionEnabled.set(value);
+ });
+diff --git a/src/runtime/native/native-interop.ts b/src/runtime/native/native-interop.ts
+index 3dee8a1..da0d09c 100644
+--- a/src/runtime/native/native-interop.ts
++++ b/src/runtime/native/native-interop.ts
+@@ -6,6 +6,7 @@ import {
+   useReducer,
+   useState,
+ } from "react";
++import { needsPress } from "./platform";
+ import { LayoutChangeEvent, View } from "react-native";
+ 
+ import {
+@@ -237,9 +238,11 @@ export function interop(
+       if (component === View) {
+         sharedState.pressable ||= UpgradeState.SHOULD_UPGRADE;
+       }
+-      handlers.onPress = (event: unknown) => {
+-        sharedState.originalProps?.onPress?.(event);
+-      };
++      if (needsPress(component, sharedState.originalProps?.onPress)) {
++        handlers.onPress = (event: unknown) => {
++          sharedState.originalProps?.onPress?.(event);
++        };
++      }
+     }
+ 
+     if (sharedState.layout || sharedState.containers) {
+diff --git a/src/runtime/native/platform.ts b/src/runtime/native/platform.ts
+new file mode 100644
+index 0000000..672f1ed
+--- /dev/null
++++ b/src/runtime/native/platform.ts
+@@ -0,0 +1,7 @@
++// A platform may supply its own component and subscription hooks. Other targets
++// keep their original component, event and promise behavior.
++export function connect(_registry: unknown) {}
++export function wrap<T>(_base: unknown, component: T): T { return component; }
++export function useSubscription(_subscribe: () => () => void, _dependencies: readonly unknown[]) {}
++export function needsPress(_component: unknown, _onPress: unknown) { return true; }
++export const preferenceError = undefined;

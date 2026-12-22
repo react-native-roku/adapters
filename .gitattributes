@@ -1,0 +1,2 @@
+*.patch whitespace=-blank-at-eol
+fixtures/**/pnpm-lock.yaml linguist-generated=true

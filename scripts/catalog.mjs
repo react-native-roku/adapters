@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+export const root = resolve(import.meta.dirname, "..");
+const read = (path) => JSON.parse(readFileSync(resolve(root, path)));
+export const { renderer, sources, packages } = read("compatibility/catalog.json");
+export const matrix = read("compatibility/matrix.json");
+export const libraries = read("adapters/libraries.json");
+export const toolchain = read("fixtures/toolchain.json");
+
+export function plan(profile, host) {
+  assert.ok(Object.hasOwn(matrix, profile), "Unknown profile");
+  assert.ok(Object.hasOwn(toolchain.hosts, host), "Unknown host");
+  const changes = matrix[profile];
+  const companion = profile !== "published";
+  assert.equal(changes === null, !companion);
+  for (const name of Object.keys(changes ?? {}))
+    assert.ok(Object.hasOwn(libraries, name), "A scoped preview requires a new release: " + name);
+  const pins = { "react-native-roku": { name: "react-native-roku", ...renderer } };
+  const peers = {};
+  for (const [name, p] of Object.entries(packages)) {
+    if (companion && Object.hasOwn(libraries, name)) {
+      const { version, integrity } = changes[name] ?? { version: p.upstream, integrity: p.integrity };
+      pins[name] = { name, version, integrity };
+      peers[name] = version;
+    } else pins[name] = { name: p.preview, version: p.version, integrity: p.previewIntegrity };
+  }
+  const deps = { ...toolchain.shared, "react-native": toolchain.hosts[host] };
+  for (const [name, p] of Object.entries(pins)) {
+    assert.match(p.version, /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/);
+    assert.match(p.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+    deps[name] = p.name === name ? p.version : "npm:" + p.name + "@" + p.version;
+  }
+  return { deps, peers, pins, companion };
+}
+
+// pnpm 11 writes package integrity on the line below its exact package key.
+export function checkLock(text, pins) {
+  const lines = text.split("\n");
+  for (const { name, version, integrity } of Object.values(pins)) {
+    const key = name + "@" + version;
+    const index = lines.findIndex((line) => line === "  " + key + ":" || line === "  '" + key + "':");
+    assert.ok(index >= 0, "Missing " + key);
+    assert.equal(lines[index + 1], "    resolution: {integrity: " + integrity + "}", key + " integrity");
+  }
+  for (const line of lines)
+    if (!line.trimStart().startsWith("deprecated:"))
+      assert.doesNotMatch(line, /file:\/|link:\/|tarball:|git\+|https?:\/\//);
+}

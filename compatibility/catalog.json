@@ -1,0 +1,246 @@
+{
+  "renderer": {
+    "version": "0.88.4-rc.0",
+    "integrity": "sha512-Vf+P/qGAZ+3LmuYece7QZB9YLKP/qgbZSTMJT1pgEB7yVVLm1Q5pqtmWr2L2s873C4Kt/gnVP5L+Wqg6Hlblrw=="
+  },
+  "sources": {
+    "react-native-gesture-handler": {
+      "base": "fb1089bb392feb9d4f9d16abd41578e232f938e5",
+      "commit": "83f755b948b33c2c233cfd4f3ab290730f5fa639"
+    },
+    "react-native-screens": {
+      "base": "9d7da8f17e40143c8be83f218ab2968b4c4fd1e4",
+      "commit": "b3f1a1f1cf0bd9302c8cdc298328413e63744bfe"
+    },
+    "expo": {
+      "base": "19106b0dc66402581ae8df1a9bd267606cd50f59",
+      "commit": "db66a83d059bf6b82d494db0c37e32df436c483e"
+    },
+    "react-native-video": {
+      "base": "cb579dd4aed9d9d4e5f47c3ab7ddd6b9c079b550",
+      "commit": "039b6f48dbbb75b129aef3aff3d288b2bed73a4e"
+    },
+    "async-storage": {
+      "base": "3c9560c8874cabb1200b5121815f932b397cf89e",
+      "commit": "92b244709b0c43bbc4cb65cff0835e42f8959dca"
+    },
+    "react-native-safe-area-context": {
+      "base": "3d08f365c80ba1a1ab9c9ca922dcdfa21ef61df6",
+      "commit": "183e9e8d5d25be65f6d86b379554f8062d40ae80"
+    },
+    "react-native-reanimated": {
+      "base": "5fd93c32624c64c4020fb089171afde88a511d92",
+      "commit": "5aa7f31fd698348c2df3ab4d1701dfcc22178921"
+    },
+    "react-native-svg": {
+      "base": "876509108002caa993da27d76eacf32b2c050411",
+      "commit": "76b4e0273cf93c3d0e7f7a0fc88bd64e843f5f29"
+    },
+    "nativewind": {
+      "base": "35e054a9f328b7dee995a8e7f54456c7cfe7911c",
+      "commit": "db6cf634cadf86a6ba6bac3575174ffb323258eb"
+    }
+  },
+  "packages": {
+    "react-native-gesture-handler": {
+      "repo": "react-native-gesture-handler",
+      "upstream": "3.1.0",
+      "integrity": "sha512-+kWVyZ6vLdtyFa1/aOc/sZncLAVPUKxhji/ttbiLI7hOaSU44bLjhI7p+Ns+pMl2r3RqPXssl5qHReYet9G77g==",
+      "preview": "@react-native-roku/react-native-gesture-handler-roku",
+      "version": "3.1.0",
+      "previewIntegrity": "sha512-rItKtmgsDSDQJ8GSlM8Ak21CmbwvmemuFkUetxc5GdM7zzuP5zOR54njcV85gML18FY3yWu5BRT7xqEGbvyFkA=="
+    },
+    "react-native-screens": {
+      "repo": "react-native-screens",
+      "upstream": "4.30.1",
+      "integrity": "sha512-wLzZSQpvMx3FxIlDnb6raDJjsv2x45tFLGFz8RFUvxHzsKU9dWOkZYv9fy2siWtFf3eWGcRh66hL+o+dHhRJLQ==",
+      "preview": "@react-native-roku/react-native-screens-roku",
+      "version": "4.30.1",
+      "previewIntegrity": "sha512-mTQZZt7D43CbqDswOLKp6P7g92Ci2OZisX+cRwGNAZfhtTc/Wj0QA9TyCNneKybtR9UYPK0K7g5lVCxX3vErmg=="
+    },
+    "expo-asset": {
+      "repo": "expo",
+      "upstream": "58.0.21",
+      "integrity": "sha512-qaJmuTtswggXdBQfiUdpxrVGM7l+tH8iEDHwVDMuxyCF/kAau8sUGVuWrDKYNW4yAx7Z8ncgsT8s27pXjRH5GA==",
+      "preview": "@react-native-roku/expo-asset-roku",
+      "version": "58.0.21",
+      "previewIntegrity": "sha512-Utz6dya5CyeUw52JNpFAYj/840G4I8uJUc5vTNCwNo4FfwBJey1rjcaOAon0YpRqrPYkcSNU9uKQgXQWjaYRTA=="
+    },
+    "expo-font": {
+      "repo": "expo",
+      "upstream": "58.0.12",
+      "integrity": "sha512-5m8TJrQ27DT1815P066HBtcHINgD8yuIqH4ca2ZyYwCsPa4QZ8UzOBDtrHnAMWMAlAgol+PGVj9aKeoYov70JA==",
+      "preview": "@react-native-roku/expo-font-roku",
+      "version": "58.0.12",
+      "previewIntegrity": "sha512-yizBXxjmlElq/8AWKXOd1wbVz0uxdpz7Os095ORIzvBb9Ls70BXC16+JGeHSIOGp/ikBIc1OxOJ7AvunTQDCSw=="
+    },
+    "expo-splash-screen": {
+      "repo": "expo",
+      "upstream": "58.0.15",
+      "integrity": "sha512-yPgRWGhmhdbvF7kVPOymQXtiB6l3yuDYaGM24wQY39QYPDXk004CZul2f0DWZxJwgKcmPKC65LbBrcosqnmmxQ==",
+      "preview": "@react-native-roku/expo-splash-screen-roku",
+      "version": "58.0.15",
+      "previewIntegrity": "sha512-qHxdrDs1CYmeNKRnv/hvZJQ0uAzQwQW4Mbv/2+v8l6MjH/38Gqg9b/3skciMEFGCjJRBOPmtrDoadLtfwsnERQ=="
+    },
+    "expo-web-browser": {
+      "repo": "expo",
+      "upstream": "58.1.0",
+      "integrity": "sha512-WNMMTyrXkKQt6Id7u4GnwrWO8UFw/cVl7oSUUwyo1X14lKdc7uE+1poW9VCuXzOog7QOjmQytBclWdeDW75K1A==",
+      "preview": "@react-native-roku/expo-web-browser-roku",
+      "version": "58.1.0",
+      "previewIntegrity": "sha512-cMaWgHy1+QpkGfE7bUEm8dXWpeaNzHR2YxWP8LDJi0Ceu2aShCwugilsg79X3/VfN2mrcmo/ewu9lGJ22FkJSQ=="
+    },
+    "expo": {
+      "repo": "expo",
+      "upstream": "58.1.1",
+      "integrity": "sha512-gl+ApNzGFJz5GFBAGy8W2heEKx+aAq6REj8PwoRWtn4DRiT5JLHLi/MwJw6lVlw+OPKBmwKXhlI7SDSuEqQdRA==",
+      "preview": "@react-native-roku/expo-roku",
+      "version": "58.1.1",
+      "previewIntegrity": "sha512-xLS4MINUxjKKTa27sRrCzyfqmrHKJzAy1soxz61HRydcYzDwRPuMWnZfvWXu/j2/5cbzATUFgH/3D2213XjwmQ=="
+    },
+    "expo-modules-core": {
+      "repo": "expo",
+      "upstream": "58.2.1",
+      "integrity": "sha512-OxjaJ0/v+PbnAY0UDNa5MY2WOSt+y/ma1ctQZYxJIGnAEi5AJahZ353mlLoblCNbJDENbcxEwFRkXcqal5qGkw==",
+      "preview": "@react-native-roku/expo-modules-core-roku",
+      "version": "58.2.1",
+      "previewIntegrity": "sha512-cNP0MIkrJ12maDGeUZo/QOGbfK4cvPOynqpfXGjz6S+DuET/d5sL/aIvsEMFalWflYWNocTbitKe5KP6OLEzoA=="
+    },
+    "expo-constants": {
+      "repo": "expo",
+      "upstream": "58.0.16",
+      "integrity": "sha512-sVETnE1ktBMclc2Ve3qNrHhOCCio75a9JdghnJYGbqblmKfrrfE+lO9K4g9kNtmslIBLTK9Dyty6PbubkXs3Yw==",
+      "preview": "@react-native-roku/expo-constants-roku",
+      "version": "58.0.16",
+      "previewIntegrity": "sha512-3F89h6ztWhCT/ggUSgAvSAETFaJzyPfZ5erQbyiMf0Wt1ZGC0mhfdVkHlhGuXqCrb675dE53u2Gzgu0+d31mRw=="
+    },
+    "expo-crypto": {
+      "repo": "expo",
+      "upstream": "58.0.9",
+      "integrity": "sha512-+3IFQfHZKpGBxdtKQuCGB24HfnL7ZPq1HAVTjlO5LXwu+cqt4dvgRIDrCs07HPMj+a+ZRQnVrKDbXoo1Yq+PxQ==",
+      "preview": "@react-native-roku/expo-crypto-roku",
+      "version": "58.0.9",
+      "previewIntegrity": "sha512-Qmpk94hkNiXBEtLoGfH9Nqdo5U6vcsi3OC8HBLOPZN6ciEjlrhNrA9Hy1DHSpI6kroV2IHkpWUtUHXonWLfaRA=="
+    },
+    "expo-document-picker": {
+      "repo": "expo",
+      "upstream": "58.0.5",
+      "integrity": "sha512-DHv8GhjDwu2BbDWhV2j52iaqwWsA9P7n5nAwreiKRGQSxv0wpF/C0Cqpqj1B72io8E2KXddwxxKPWVPlV/kgtA==",
+      "preview": "@react-native-roku/expo-document-picker-roku",
+      "version": "58.0.5",
+      "previewIntegrity": "sha512-cVSrjTstA2dqzXr3UmooY5kcSqBIfJerwkCGQ31v5pR6EpCfllntaDLbl/f7Lf/8Mp+lCP3LWaCoHL6LhgIvjw=="
+    },
+    "expo-file-system": {
+      "repo": "expo",
+      "upstream": "58.0.16",
+      "integrity": "sha512-7EKsoXw1QETu7emMh09LX2Na4HLFZv51jBVN1mhVizABOX4TOOBHcgYQlufCIi3fGHZkJJH7R97HvcwOXdbLXA==",
+      "preview": "@react-native-roku/expo-file-system-roku",
+      "version": "58.0.16",
+      "previewIntegrity": "sha512-8tBJI1+Zco9AbQA5nlW5xih+lXTV/PAPNBZEzD0f9M913vPB6HfNpfNylEpvNWI19hyWd3ey/cfpN9qiN5IYhA=="
+    },
+    "expo-image": {
+      "repo": "expo",
+      "upstream": "58.0.19",
+      "integrity": "sha512-coIyqT5vv1wAcHnfqMyKeeyqj2vjGvVhihf5BTbcyf1sqLVU7tkCWyO+AA9ilmqCF0/1NkhevNLW/iu6bGaaVg==",
+      "preview": "@react-native-roku/expo-image-roku",
+      "version": "58.0.19",
+      "previewIntegrity": "sha512-MqDVSGafrJ2eZo0APVOwrxx9VxkgvVeh0MU2Kyg/psK6kXFhwQQQOHkRzhdkLuCNL3FiOcc3AeRe5skWahqlkA=="
+    },
+    "expo-linear-gradient": {
+      "repo": "expo",
+      "upstream": "58.0.4",
+      "integrity": "sha512-Zn6SilYGJPZ7jPZTksTS5i6Se7/rGjSurCEVFXLBAY+smdcLmbeiy8YV+svZDpAW0N2pFBi8LlgFzHTVshuRfg==",
+      "preview": "@react-native-roku/expo-linear-gradient-roku",
+      "version": "58.0.4",
+      "previewIntegrity": "sha512-jqLKjjIYYzjOrfBpjiRybExp+6M5b23Sog3KFSH6wFHft92ZBYUKs1kV7iS2fd53WrmLXmigUipzT/E33K/o5A=="
+    },
+    "expo-linking": {
+      "repo": "expo",
+      "upstream": "58.0.17",
+      "integrity": "sha512-NFOt1L+FdW1uwjnwvvW+1oZ8j0W1IpYydKKuqny7tCiDVmHLxDYiYgXbyuHNAMLdQYjCBknq4910DmTM1x/XGw==",
+      "preview": "@react-native-roku/expo-linking-roku",
+      "version": "58.0.17",
+      "previewIntegrity": "sha512-xQ6OHZjL8imZind2a6l3R22MK8mEVBnylmXs2+cf9baEs6Cu+l8eefm0sHXzTLvQDilP7I0lhnM9Zg5mzgF/iQ=="
+    },
+    "expo-router": {
+      "repo": "expo",
+      "upstream": "58.0.34",
+      "integrity": "sha512-Wo6x2L6QKKIwiPq5wuIQMwlNfRV1BLmwWFcoFHtc0UVV2kQc8r6iu3DxRV+mw0rlIlzQfCQXa7jh4So/1rXvKw==",
+      "preview": "@react-native-roku/expo-router-roku",
+      "version": "58.0.34",
+      "previewIntegrity": "sha512-P3T7LtK5/66mhLfjT5PY5oPHni8hpb5U7xOCJF/wYy6yIgZL2JJjgDT2TkvM+anltcE5jN77KilvwNnuGBIuEg=="
+    },
+    "expo-secure-store": {
+      "repo": "expo",
+      "upstream": "58.0.3",
+      "integrity": "sha512-RpubZfqJREEcwKbx3HFoWbtDd31t+yESMj7Ei5/mGQp5vViwUBzL4nUCZRLFyt+O690mT8We7dDtIUZeIk6LbQ==",
+      "preview": "@react-native-roku/expo-secure-store-roku",
+      "version": "58.0.3",
+      "previewIntegrity": "sha512-oKiLBz45qqKwJZ9jiMAJeiaUjDTJt02QomgS1odfmyhzCth0y/0M1cHKhFI8iWgMjlDoxaHFXTrklbltv9WDDQ=="
+    },
+    "expo-status-bar": {
+      "repo": "expo",
+      "upstream": "58.0.5",
+      "integrity": "sha512-Lq1h7QpNY2FY7+Dyrn15atrFZs1Yd4IfMfhwyyWb3TqWc+vwtYZH54W9VhhjqXtgitXe+RVAX7YZoCekjbLmug==",
+      "preview": "@react-native-roku/expo-status-bar-roku",
+      "version": "58.0.5",
+      "previewIntegrity": "sha512-LhJZho2u51D6AbGIGHAmV0nc8kd7V1+bfybcI5OfImNT0MrpZ+nd42P8Pk2lvAYDpRCDZ43rLWzXlaZRApbM6g=="
+    },
+    "react-native-video": {
+      "repo": "react-native-video",
+      "upstream": "6.20.0",
+      "integrity": "sha512-jzZM8j6swpHx+17xgBf7L3mBQt2+DEoZ4rRA3q00r7FL7GIdKoLDUtYAAJm+Rygdffyne4rW/NChd4jzCYHiBg==",
+      "preview": "@react-native-roku/react-native-video-roku",
+      "version": "6.20.0-roku.1",
+      "previewIntegrity": "sha512-Itb7ZfidnaqlbjoBv4w0e1OIG3uiUYFTOd4s2+Y0emewh0X07PY6Y/5RP91uIlrpIttpqOnLOCd2kayz4j+Ylg=="
+    },
+    "@react-native-async-storage/async-storage": {
+      "repo": "async-storage",
+      "upstream": "2.2.0",
+      "integrity": "sha512-gvRvjR5JAaUZF8tv2Kcq/Gbt3JHwbKFYfmb445rhOj6NUMx3qPLixmDx5pZAyb9at1bYvJ4/eTUipU5aki45xw==",
+      "preview": "@react-native-roku/async-storage-roku",
+      "version": "2.2.0-roku.1",
+      "previewIntegrity": "sha512-8VVKv9+hjjo8JXoi7P7Bq64+2VEbmvigHzjAE9g1oGPUcKZAKll4Jky5GWgrJv0lN3RwMIWmmxV7wZ/K7926fA=="
+    },
+    "react-native-safe-area-context": {
+      "repo": "react-native-safe-area-context",
+      "upstream": "5.11.1",
+      "integrity": "sha512-yCltXXwhwp42vMqfhAsH5BWgAysbLNgwfn3PDwNpOn/CgwfM+eMWgScZIbHbMzJYNLi5bKJEOIUEG4RwKNiECA==",
+      "preview": "@react-native-roku/react-native-safe-area-context-roku",
+      "version": "5.11.1",
+      "previewIntegrity": "sha512-gswDsiBctiZxeOQRIVNs3ZDZPIxC32LM5B+VYow51j698fQCjry8Khrpp3I1i5zLvpBgwouopzR3R3rkUpucGw=="
+    },
+    "react-native-reanimated": {
+      "repo": "react-native-reanimated",
+      "upstream": "4.7.1",
+      "integrity": "sha512-HviDFSZ6V4KTRsrLS6hRbBJ4j63l/L8a5az0EoWdJwaMLYnBNyYISTDxwXpEYkMbAbLzCMCviIdiOxXHYQWcNA==",
+      "preview": "@react-native-roku/react-native-reanimated-roku",
+      "version": "4.7.1",
+      "previewIntegrity": "sha512-9kAT2zVzxflbfEDuG2NhwKh3QEY74voGvQzEhrcGZBszJjy8I89y58oDsg3ktqi/j/3G4NtSUO7qn8w0j6x0mw=="
+    },
+    "react-native-worklets": {
+      "repo": "react-native-reanimated",
+      "upstream": "0.13.0",
+      "integrity": "sha512-1OrhAeAKaZF4XrBa4YbPQbKzNOpjh52HDlId8e6ete1OCHNdAlrQHzG4gznJ225EAj3dgQXHViJvK51M9B52jQ==",
+      "preview": "@react-native-roku/react-native-worklets-roku",
+      "version": "0.13.0",
+      "previewIntegrity": "sha512-aqB5spOqnXMQDO7sLuKG0MGEHzsBoT7wPaddHn+owkqOYaIr1TFnrmmrvJQSZVwfX2OdkqEO9UCYmTXRfCHg7w=="
+    },
+    "react-native-svg": {
+      "repo": "react-native-svg",
+      "upstream": "15.16.0",
+      "integrity": "sha512-uh8yktufYeRU3W9Omi8+SPyLF9BVN4JmLflSgc9oOcKkSKk/S5JUmmTjKZq/L8GHfQUtCvcu/W6X4xhEfBBAjQ==",
+      "preview": "@react-native-roku/react-native-svg-roku",
+      "version": "15.16.0",
+      "previewIntegrity": "sha512-gfjf3DeixfMGQvCf5X5HJFFp5wZTpKDHDRU3kEIldNBrffJhcvneuTWaFQ0zSQ2kpYD1/tpzvHNzuYwrAJvUjw=="
+    },
+    "react-native-css-interop": {
+      "repo": "nativewind",
+      "upstream": "0.2.7",
+      "integrity": "sha512-8ztp+gkiUE6tJGLFsnLGGAG1cxxkMDxwtoDx2oe18GMl6QRC1lmZ0b2QcE+Ha0fAdG3VmTJggjDitj8FLeIKTA==",
+      "preview": "@react-native-roku/react-native-css-interop-roku",
+      "version": "0.2.7",
+      "previewIntegrity": "sha512-RbYjCg5mF1jsE1wh/usvFyXKf2rZ7kBJnBV++1hLzcnLKNzUJJVC/KwlHChNkFpwzhsHJ8Yo7jaMO61znT7XhQ=="
+    }
+  }
+}

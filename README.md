@@ -7,6 +7,9 @@ scoped dependencies are Expo Router, Expo File System and CSS Interop.
 The public 0.88.4-rc.0 preview cannot load the expanded companion.
 The stable 0.88.3 renderer still uses its bundled adapters.
 
+See the [architecture and work queue](ARCHITECTURE.md) for provider selection,
+release gates and the criteria for retiring each scoped copy.
+
 ## Local companion workflow
 
 Use Node 24.18.1, pnpm 11.23.0, npm, Git, tar and Python 3.9 or newer.

@@ -52,10 +52,12 @@ pin=$(node -p 'require("./compatibility/catalog.json").developmentRenderer.commi
 git clone --no-checkout https://github.com/react-native-roku/react-native-roku.git ../react-native-roku
 git -C ../react-native-roku checkout --detach "$pin"
 mkdir -p reports
-(cd ../react-native-roku && pnpm setup:repo && pnpm pack --out ../adapters/reports/renderer.tgz)
+archive="$PWD/reports/renderer.tgz"
+(cd ../react-native-roku && pnpm setup:repo && pnpm pack --out "$archive")
+test -s "$archive"
 ```
 
-Use the directory names `adapters` and `react-native-roku` for these examples.
+Use an absolute archive path because pnpm resolves relative output paths from the package’s build directory.
 The development pin checks the clean commit, version and SHA-512 against
 [the catalog](compatibility/catalog.json). The separate `renderer` pin
 retains the released preview for the existing eight frozen consumer jobs.

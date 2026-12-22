@@ -13,5 +13,17 @@
   ],
   "expo-file-system": [
     "./expo-file-system/roku/public.d.ts"
+  ],
+  "expo-router": [
+    "./expo-router/roku/public.d.ts"
+  ],
+  "expo-router/react-navigation": [
+    "./expo-router/roku/navigation.d.ts"
+  ],
+  "expo-router/ui": [
+    "./expo-router/roku/ui.d.ts"
+  ],
+  "expo-router/build/global-state/getRouteInfoFromState": [
+    "./expo-router/roku/routeInfo.d.ts"
   ]
 }

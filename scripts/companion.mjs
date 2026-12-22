@@ -68,6 +68,8 @@ export function pack(directory, archive, profile) {
     add(path.slice(path.indexOf("/") + 1), readFileSync(resolve(root, path)));
   }
   for (const key of folders) assert.ok(files.has(key + "/roku/LICENSE"), "Missing license " + key);
+  assert.ok(listing.split("\0").includes("pilot/project.mjs"));
+  add("project.mjs", readFileSync(resolve(root, "pilot/project.mjs")));
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));
   add("README.md", readFileSync(resolve(root, "COMPANION.md")));
   add(

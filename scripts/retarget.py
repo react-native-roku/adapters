@@ -1,4 +1,4 @@
-"""Make private test copies of the three pinned previews for the new renderer."""
+"""Make private test copies of the remaining pinned previews for the new renderer."""
 import base64
 import gzip
 import hashlib

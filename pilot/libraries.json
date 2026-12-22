@@ -48,7 +48,19 @@
     },
     "expo-file-system": {
       "entry": "./expo-file-system/roku/index.ts"
+    },
+    "expo-router": {
+      "entry": "./expo-router/roku/index.ts",
+      "subpaths": {
+        "head": "./expo-router/roku/expoRouterHead.ts",
+        "react-navigation": "./expo-router/roku/expoRouterReactNavigation.ts",
+        "native-tabs": "./expo-router/roku/expoRouterNativeTabs.ts",
+        "unstable-native-tabs": "./expo-router/roku/expoRouterNativeTabs.ts",
+        "ui": "./expo-router/roku/expoRouterUI.ts",
+        "build/global-state/getRouteInfoFromState": "./expo-router/roku/expoRouterGlobalState.ts",
+        "build/global-state/internalNavigationEvents": "./expo-router/roku/expoRouterGlobalState.ts"
+      }
     }
   },
-  "buildPlugin": "./expo-font/roku/project.mjs"
+  "buildPlugin": "./project.mjs"
 }

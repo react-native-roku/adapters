@@ -1,9 +1,9 @@
 # Roku adapters for React Native
 
-**Start with one private companion for local development.** It connects 23
+**Start with one private companion for local development.** It connects 24
 unchanged upstream libraries to the development renderer. Apps install the
-libraries they need and keep their existing imports. The two remaining
-scoped dependencies are Expo Router and CSS Interop.
+libraries they need and keep their existing imports. CSS Interop remains
+the only scoped dependency.
 The public 0.88.4-rc.0 preview cannot load the expanded companion.
 The stable 0.88.3 renderer still uses its bundled adapters.
 
@@ -33,23 +33,23 @@ is an optional peer pinned to the selected profile. The command checks a
 Video-only app without a plugin, then installs the same archive into fresh
 React Native and TV apps. It checks local and upstream archive integrity,
 strict peers, audits, behavior, types and both bundlers. Only a complete pass
-writes the renderer, companion, two private test copies and `verified.json` under
+writes the renderer, companion, one private test copy and `verified.json` under
 `reports/companion/`. Inspect that report for the exact version to trust.
 The input files determine the version. An updated package needs a new review.
 
-The published Router and CSS Interop packages require exactly
+The published CSS Interop package requires exactly
 0.88.4-rc.0. The [fixture helper](scripts/retarget.py) verifies each published
 archive against the pinned digest. It preserves the files and changes only
 the manifest's renderer peer, local version and private flag for the test.
 The receipt records old and new digests. Keep strict peer checks enabled.
-A public migration needs actual compatible releases of both packages.
+A public migration needs a compatible CSS Interop release.
 See the [installation notes](COMPANION.md).
 
 The second command scans 25 libraries and considers mature patch releases for
-all 23 companion targets. If there is an eligible change it runs both the
+all 24 companion targets. If there is an eligible change it runs both the
 released and local checks in a temporary clone of the clean checkout. Read
 `reports/weekly/summary.md`. It offers one patch only after the checks pass.
-The ten additional targets only affect development installs. Both commands
+The eleven additional targets only affect development installs. Both commands
 leave Player, installed devices, Git remotes and npm releases alone.
 
 ### Check behavior with and without the companion
@@ -158,11 +158,11 @@ Each companion fixture runs the adapter behavior tests against its installed ups
 ## How the companion works
 
 The [base registrations](adapters/libraries.json) cover 13 libraries and
-the [additional registrations](pilot/libraries.json) supply ten more.
+the [additional registrations](pilot/libraries.json) supply eleven more.
 The development build uses a single package with both sets. The public
 preview fixtures retain the original 13 and 12 scoped aliases.
 
-The companion uses unmodified upstream packages for 23 libraries. The remaining scoped copies are Expo Router (routing and plugin contracts) and CSS Interop (runtime patch). The project explicitly selects the companion's Font plugin and trusts its exact version. The [type mappings](pilot/paths.json) apply only to the Roku compiler. Video, Reanimated and Worklets access upstream source or declaration subpaths that must be checked when upgrading.
+The companion uses unmodified upstream packages for 24 libraries. CSS Interop still needs a runtime patch. The project explicitly selects the companion's Router and Font plugin and trusts its exact version. The [type mappings](pilot/paths.json) apply only to the Roku compiler. Video, Reanimated and Worklets access upstream source or declaration subpaths that must be checked when upgrading.
 
 Keep this separate from the weekly released-renderer fixtures until a compatible renderer is released and device behavior is qualified. No published package or application needs to switch to the pilot.
 

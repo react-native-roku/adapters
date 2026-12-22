@@ -19,7 +19,7 @@ export async function verify(root, packages, companion, experiment) {
     trustedLibraries: companion
       ? [provider + "@" + (experiment?.version ?? "0.0.1")]
       : ["expo-constants@58.0.16", "expo-modules-core@58.2.1"],
-    buildPlugins: ["expo-router", "react-native-css-interop", experiment ? provider : "expo-font"],
+    buildPlugins: experiment ? [provider, "react-native-css-interop"] : ["expo-router", "react-native-css-interop", "expo-font"],
     entry: "expo-router/entry",
   };
   write("roku.config.json", JSON.stringify(config));

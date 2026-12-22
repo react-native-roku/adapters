@@ -49,7 +49,7 @@ export type { WorkletRuntime } from "react-native-worklets";
 export * from "./layoutAnimations";
 import { keyframeCompletions, noteLayoutAnimation } from "./layoutAnimationNote";
 
-import { Easing } from "react-native-reanimated/src/Easing";
+import { Easing, type EasingFunctionFactory } from "react-native-reanimated/src/Easing";
 export { Easing };
 import { interpolate } from "react-native-reanimated/src/interpolation";
 export {
@@ -64,7 +64,7 @@ export function withTiming(
   to: Animatable,
   options: {
     duration?: number;
-    easing?: (value: number) => number;
+    easing?: ((value: number) => number) | EasingFunctionFactory;
     reduceMotion?: unknown;
   } = {},
   callback?: (finished: boolean, current: Animatable) => void,
@@ -72,11 +72,13 @@ export function withTiming(
   const duration = options.duration ?? 300;
   if (!Number.isFinite(duration) || duration < 0)
     throw new RokuHostError("C06_DURATION", "Animation duration must be finite and nonnegative");
+  // Upstream bezier returns a factory. The renderer samples a callable curve.
+  const easing = options.easing ?? Easing.inOut(Easing.quad);
   return {
     kind: "timing",
     to,
     duration,
-    easing: options.easing ?? Easing.inOut(Easing.quad),
+    easing: typeof easing === "function" ? easing : easing.factory(),
     callback,
   };
 }

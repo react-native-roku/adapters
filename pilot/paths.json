@@ -1,0 +1,14 @@
+{
+  "react-native-video": [
+    "./node_modules/roku-companion-fixture/react-native-video/roku/public.d.ts"
+  ],
+  "react-native-reanimated": [
+    "./node_modules/roku-companion-fixture/react-native-reanimated/roku/public.d.ts"
+  ],
+  "react-native-worklets": [
+    "./node_modules/roku-companion-fixture/react-native-worklets/roku/public.d.ts"
+  ],
+  "react-native-gesture-handler/Swipeable": [
+    "./node_modules/roku-companion-fixture/react-native-gesture-handler/roku/gestureHandlerSwipeable.ts"
+  ]
+}

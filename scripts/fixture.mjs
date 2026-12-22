@@ -15,11 +15,15 @@ import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { root, plan, libraries, packages, matrix, toolchain, checkLock } from "./catalog.mjs";
 import { verify } from "./verify.mjs";
+import { expand, checkPilotLock } from "./pilot.mjs";
+import { behavior } from "./behavior.mjs";
 
-const [command, profile = "all", host = "all", ...extra] = process.argv.slice(2);
+const [command, arg = "all", host = "all", ...extra] = process.argv.slice(2);
+const pilot = command === "pilot";
+const profile = pilot ? "baseline" : arg;
 assert.ok(
-  ["check", "lock", "audit"].includes(command) && !extra.length,
-  "Usage: node scripts/fixture.mjs check|lock|audit [profile] [rn|tv]",
+  ["check", "lock", "audit", "pilot"].includes(command) && !extra.length && (!pilot || arg !== "all"),
+  "Usage: node scripts/fixture.mjs check|lock|audit [profile] [rn|tv] or pilot <renderer.tgz> [rn|tv]",
 );
 assert.equal(execFileSync("pnpm", ["--version"], { cwd: tmpdir(), encoding: "utf8" }).trim(), "11.23.0");
 const registry = "--registry=https://registry.npmjs.org";
@@ -40,18 +44,22 @@ async function run(app, profile, host, { deps, peers, pins, companion }) {
   const write = (file, data) => writeFileSync(resolve(app, file), JSON.stringify(data, null, 2) + "\n");
   const pnpm = (...args) =>
     execFileSync("pnpm", args, { cwd: app, stdio: "inherit", env: { ...process.env, NODE_PATH: "" } });
-  const dependencies = { ...deps, "fixture-tsc": "npm:typescript@7.0.2", "@typescript/typescript6": "6.0.2" };
+  let experiment;
+  const dependencies = { "fixture-tsc": "npm:typescript@7.0.2", "@typescript/typescript6": "6.0.2" };
   if (companion) {
     cpSync(resolve(root, "adapters"), resolve(app, "companion"), { recursive: true });
+    if (pilot) experiment = expand(app, resolve(arg), { deps, peers, pins });
+
     write("companion/package.json", {
       name: "roku-companion-fixture",
       version: "0.0.1",
       private: true,
       peerDependencies: peers,
-      "react-native-roku": { libraries },
+      "react-native-roku": experiment?.fields ?? { libraries },
     });
     dependencies["roku-companion-fixture"] = "file:./companion";
   }
+  Object.assign(dependencies, deps);
   write("package.json", { name: "roku-consumer", private: true, dependencies });
   write("pnpm-workspace.yaml", {
     overrides: { ...deps, ...toolchain.overrides },
@@ -63,8 +71,13 @@ async function run(app, profile, host, { deps, peers, pins, companion }) {
   const file = resolve(locks, "pnpm-lock.yaml");
   const local = resolve(app, "pnpm-lock.yaml");
   const install = ["install", "--strict-peer-dependencies", "--ignore-scripts", "--prefer-offline", registry];
+
   if (process.env.ROKU_STORE) install.push("--store-dir=" + resolve(process.env.ROKU_STORE));
-  if (existsSync(file)) copyFileSync(file, local);
+  if (existsSync(file) && !pilot) copyFileSync(file, local);
+  if (pilot) {
+    pnpm(...install, "--lockfile-only", "--no-frozen-lockfile");
+    checkPilotLock(readFileSync(local, "utf8"), pins, experiment.integrity);
+  }
   if (command === "lock") {
     pnpm(...install, "--lockfile-only", "--no-frozen-lockfile");
     checkLock(readFileSync(local, "utf8"), pins);
@@ -72,7 +85,8 @@ async function run(app, profile, host, { deps, peers, pins, companion }) {
     copyFileSync(local, file);
     return;
   }
-  checkLock(readFileSync(local, "utf8"), pins);
+  if (pilot) pnpm("audit", registry);
+  else checkLock(readFileSync(local, "utf8"), pins);
   if (command === "audit") {
     pnpm("audit", registry);
     return;
@@ -85,6 +99,7 @@ async function run(app, profile, host, { deps, peers, pins, companion }) {
     assert.equal(pkg.version, pin.version, name);
     if (Object.hasOwn(peers, name)) assert.equal(pkg["react-native-roku"], undefined, name);
   }
-  await verify(app, packages, companion);
-  console.log("PASS", profile, host);
+  if (companion) behavior(app, pilot);
+  await verify(app, packages, companion, experiment);
+  console.log("PASS", pilot ? "pilot" : profile, host, Object.keys(peers).length, "companion libraries");
 }

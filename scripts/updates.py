@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -91,6 +92,40 @@ def changed(a, b):
     return sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
 
 
+def version_tuple(value):
+    return tuple(map(int, value.split(".")))
+
+
+def eligible_patch(history, current, now):
+    """Track the supported minor even after npm latest moves to another line."""
+    floor = version_tuple(current)
+    choices = []
+    for version, published in history.get("time", {}).items():
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            continue
+        key = version_tuple(version)
+        if key[:2] != floor[:2] or key <= floor:
+            continue
+        if version not in history["versions"] or history["versions"][version].get("deprecated"):
+            continue
+        if datetime.fromisoformat(published.replace("Z", "+00:00")) <= now - timedelta(days=7):
+            choices.append(version)
+    return max(choices, key=version_tuple, default=None)
+
+
+def patch_candidate(row, matrix):
+    name = row["name"]
+    current = matrix["candidate"].get(name, {}).get("version", row["base"])
+    history = json.loads(download(REGISTRY + quote(name, safe="@"), 48 << 20))
+    target = eligible_patch(history, current, datetime.now(timezone.utc))
+    if not target:
+        return None
+    candidate = row if row["target"] == target else compare((name, target))
+    if candidate["integrity"] != history["versions"][target]["dist"]["integrity"]:
+        raise ValueError("Registry digest changed for " + name)
+    return candidate
+
+
 def compare(item):
     name, version = item
     pin = PACKAGES[name]
@@ -137,6 +172,18 @@ def candidate_patch(rows):
                                         fromfile="a/" + path, tofile="b/" + path))
 
 
+def scan(targets):
+    matrix = json.loads((ROOT / "compatibility/matrix.json").read_text())
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        rows = sorted(pool.map(compare, (targets or dict.fromkeys(PACKAGES, "latest")).items()),
+                      key=lambda r: (r["group"], r["name"]))
+        if targets:
+            return rows, rows
+        patches = pool.map(lambda row: patch_candidate(row, matrix),
+                           [row for row in rows if row["companion"]])
+        return rows, [r for r in patches if r]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("targets", nargs="*", help="name@x.y.z, default all latest")
@@ -147,12 +194,11 @@ def main():
         if name not in PACKAGES or name in targets or not re.fullmatch(r"\d+\.\d+\.\d+", version):
             parser.error("Expected one exact version per known library")
         targets[name] = version
-    if not targets:
-        targets = dict.fromkeys(PACKAGES, "latest")
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        rows = sorted(pool.map(compare, targets.items()), key=lambda r: (r["group"], r["name"]))
     report = ROOT / "reports"
     report.mkdir(exist_ok=True)
+    for file in ("updates.json", "proposal.json", "candidate.patch"):
+        (report / file).unlink(missing_ok=True)
+    rows, patches = scan(targets)
     for row in rows:
         if row["base"] != row["target"] or "patchApplies" in row:
             print(row["group"], row["name"], row["base"], "->", row["target"],
@@ -160,10 +206,10 @@ def main():
                   len(row["files"]), "changed declarations or native source files",
                   "patch=" + str(row.get("patchApplies", "n/a")))
     proposal = {r["name"]: dict(version=r["target"], integrity=r["integrity"])
-                for r in rows if r["companion"] and r["base"] != r["target"]}
+                for r in patches if r["companion"] and r["base"] != r["target"]}
     (report / "updates.json").write_text(json.dumps(rows, indent=2) + "\n")
     (report / "proposal.json").write_text(json.dumps(proposal, indent=2) + "\n")
-    (report / "candidate.patch").write_text(candidate_patch(rows))
+    (report / "candidate.patch").write_text(candidate_patch(patches))
     print("Compared", len(rows), "packages. Review proposals before changing the matrix.")
     if any(r.get("patchApplies") is False for r in rows):
         raise SystemExit("CSS Interop patch requires manual review")

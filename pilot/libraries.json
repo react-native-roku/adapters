@@ -1,0 +1,51 @@
+{
+  "libraries": {
+    "expo-font": {
+      "nativeModules": {
+        "ExpoFontLoader": "./expo-font/roku/ExpoFontLoader.ts"
+      },
+      "files": {
+        "build/ExpoFontLoader": "./expo-font/roku/files/ExpoFontLoader.ts",
+        "build/FontHooks": "./expo-font/roku/files/FontHooks.ts"
+      }
+    },
+    "expo-document-picker": {
+      "entry": "./expo-document-picker/roku/index.ts"
+    },
+    "expo-image": {
+      "entry": "./expo-image/roku/index.ts"
+    },
+    "react-native-screens": {
+      "entry": "./react-native-screens/roku/index.ts"
+    },
+    "react-native-gesture-handler": {
+      "entry": "./react-native-gesture-handler/roku/index.ts",
+      "subpaths": {
+        "Swipeable": "./react-native-gesture-handler/roku/gestureHandlerSwipeable.ts",
+        "ReanimatedSwipeable": "./react-native-gesture-handler/roku/gestureHandlerSwipeable.ts"
+      }
+    },
+    "react-native-svg": {
+      "entry": "./react-native-svg/roku/index.ts",
+      "subpaths": {
+        "css": "./react-native-svg/roku/svgCss.ts"
+      }
+    },
+    "react-native-video": {
+      "entry": "./react-native-video/roku/index.tsx",
+      "nativeModules": {
+        "VideoManager": "./react-native-video/roku/VideoManager.ts"
+      },
+      "nativeComponents": {
+        "RCTVideo": "./react-native-video/roku/RCTVideo.tsx"
+      }
+    },
+    "react-native-reanimated": {
+      "entry": "./react-native-reanimated/roku/index.ts"
+    },
+    "react-native-worklets": {
+      "entry": "./react-native-worklets/roku/index.ts"
+    }
+  },
+  "buildPlugin": "./expo-font/roku/project.mjs"
+}

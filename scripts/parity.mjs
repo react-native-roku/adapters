@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 
-export function checkAPIs(root) {
+export function checkAPIs(root, paths) {
   const req = createRequire(resolve(root, "package.json"));
   const ts = req("@typescript/typescript6");
   const { library } = req("react-native-roku/build/project").prepareLibraryBindings(root);
@@ -15,7 +15,7 @@ export function checkAPIs(root) {
   const options = ts.parseJsonConfigFileContent(
     {
       extends: "./node_modules/react-native-roku/tsconfig.consumer.json",
-      compilerOptions: { types: ["react"] },
+      compilerOptions: { types: ["react"], ...(paths ? { paths } : {}) },
     },
     ts.sys,
     root,

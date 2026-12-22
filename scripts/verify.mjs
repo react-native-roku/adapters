@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-export async function verify(root, packages, companion) {
+export async function verify(root, packages, companion, experiment) {
   const req = createRequire(resolve(root, "package.json"));
   const nm = resolve(root, "node_modules");
   const read = (file) => JSON.parse(readFileSync(file));
@@ -17,7 +17,7 @@ export async function verify(root, packages, companion) {
     trustedLibraries: companion
       ? ["roku-companion-fixture@0.0.1"]
       : ["expo-constants@58.0.16", "expo-modules-core@58.2.1"],
-    buildPlugins: ["expo-router", "react-native-css-interop", "expo-font"],
+    buildPlugins: ["expo-router", "react-native-css-interop", experiment ? "roku-companion-fixture" : "expo-font"],
     entry: "expo-router/entry",
   };
   write("roku.config.json", JSON.stringify(config));
@@ -87,12 +87,18 @@ void [ImageNativeModule, ImageRef, useImage];
     "tsconfig.json",
     JSON.stringify({
       extends: "./node_modules/react-native-roku/tsconfig.consumer.json",
-      compilerOptions: { types: ["react"] },
+      compilerOptions: { types: ["react"], paths: experiment?.paths },
       files: ["consumer.ts"],
     }),
   );
   run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", root]);
-  checkAPIs(root);
+  const imports = checkAPIs(root, experiment?.paths);
+  if (experiment) {
+    const entries = [...ports.library.entries].filter(([name]) => experiment.fields.libraries[name.split("/")[0]]);
+    assert.ok(entries.length >= 11);
+    for (const [key, file] of entries) assert.ok(file.includes("/roku-companion-fixture/"), key);
+    write("all-exports.ts", imports.join("\n"));
+  }
   write(
     "standard.ts",
     `
@@ -137,7 +143,8 @@ import {RokuRouterProvider} from "expo-router";
   write("heading.ttf", "invalid font");
   write(
     "app/index.tsx",
-    'import {Text} from "react-native"; import {useFonts} from "expo-font"; export default function Screen(){useFonts({Heading:require("../heading.ttf")}); return <Text>Ready</Text>;}',
+    (experiment ? 'import * as probes from "../all-exports"; console.log(Object.keys(probes).length);' : "") +
+      'import {Text} from "react-native"; import {useFonts} from "expo-font"; export default function Screen(){useFonts({Heading:require("../heading.ttf")}); return <Text>Ready</Text>;}',
   );
   write("tailwind.config.js", 'module.exports={content:[{raw:"<View className=\\"p-4\\"/>"}]};');
   write("style.css", "@tailwind utilities;");
@@ -162,6 +169,20 @@ import {RokuRouterProvider} from "expo-router";
       result.warnings.some((warning) => warning.includes('asks expo-font for "Heading"')),
       bundler + " font plugin",
     );
+    if (experiment) {
+      const meta = read(
+        resolve(result.generated, bundler === "metro" ? "frontend.metro.json" : "frontend.metafile.json"),
+      );
+      const files = Object.keys((meta.metafile ?? meta).inputs);
+      for (const [name, spec] of Object.entries(experiment.fields.libraries)) {
+        for (const relative of [spec.entry, ...Object.values(spec.subpaths ?? {})].filter(Boolean)) {
+          assert.ok(
+            files.some((f) => f.endsWith("/roku-companion-fixture/" + relative.slice(2))),
+            bundler + " missing " + name + " " + relative,
+          );
+        }
+      }
+    }
     console.log(bundler, "independent consumer passed");
   }
 }

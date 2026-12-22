@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from scripts.operations import run_operations
 from scripts.updates import ROOT, scan, patch_updates
 
 OUTPUT = ROOT / "reports" / "weekly"
@@ -21,7 +22,7 @@ def review_diff(before, after):
         fromfile="a/" + name, tofile="b/" + name)) for name in FILES)
 
 
-def validate(matrix, run=subprocess.run, renderer=None):
+def validate(matrix, run=subprocess.run, renderer=None, scan_root=None):
     before = {file: (ROOT / file).read_text() for file in FILES}
     with tempfile.TemporaryDirectory(prefix="roku-weekly-") as directory:
         scratch = Path(directory)
@@ -49,6 +50,11 @@ def validate(matrix, run=subprocess.run, renderer=None):
             check("node", "scripts/fixture.mjs", "check", "candidate", host)
         if renderer:
             check("node", "scripts/fixture.mjs", "companion", str(renderer), "all", "candidate")
+            if scan_root:
+                receipts = list((scratch / "reports/companion").glob("*/verified.json"))
+                if len(receipts) != 1 or json.loads(receipts[0].read_text())["profile"] != "candidate":
+                    raise ValueError("Expected one freshly verified candidate pair")
+                run_operations(scan_root, receipts[0].parent, OUTPUT / "operations")
         if after != {file: (scratch / file).read_text() for file in FILES}:
             raise ValueError("Candidate inputs changed during validation")
         return review_diff(before, after)
@@ -76,7 +82,7 @@ def dashboard(rows, candidate, changes, status):
     return "\n".join(lines)
 
 
-def main(renderer=None):
+def main(renderer=None, scan_root=None):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name in ("review.patch", "summary.md", "upstream.json"):
         (OUTPUT / name).unlink(missing_ok=True)
@@ -85,6 +91,8 @@ def main(renderer=None):
     current = dict(matrix["candidate"])
     status = "Registry comparison failed. No patch was prepared."
     try:
+        if scan_root and (not renderer or not (scan_root / "scripts/library-scan.mjs").is_file()):
+            raise ValueError("Use --scan-root with --companion and a reviewed renderer checkout")
         if renderer and not renderer.is_file():
             raise ValueError("Provide a reviewed local renderer archive")
         rows, patches = scan({}, expanded=bool(renderer))
@@ -98,7 +106,11 @@ def main(renderer=None):
             status = "No patch to review. The current candidate stays pinned."
         else:
             status = "Candidate checks failed. Keep the current pins and inspect the failing step."
-            diff = validate(matrix, renderer=renderer)
+            try:
+                diff = validate(matrix, renderer=renderer, scan_root=scan_root)
+            except ValueError as error:
+                status += "\n\n" + str(error)
+                raise
             subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=ROOT, text=True, check=True)
             (OUTPUT / "review.patch").write_text(diff)
             status = "Both hosts passed. Inspect `review.patch` before applying it to the candidate."
@@ -116,5 +128,6 @@ def main(renderer=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--companion", nargs="?", const="reports/renderer.tgz", type=Path)
+    parser.add_argument("--scan-root", type=Path, help="Also run paired operation checks on a new candidate")
     args = parser.parse_args()
-    main(args.companion.resolve() if args.companion else None)
+    main(args.companion.resolve() if args.companion else None, args.scan_root)

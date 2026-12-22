@@ -75,11 +75,12 @@ reviews. These milestones describe proposed work unless marked as existing.
 | 5 | **Use the pair in one real app.** Keep upstream versions fixed first. | Product workflows, performance and device gates pass on the exact artifacts. Restore the previous snapshot if any critical path regresses. |
 | 6 | **Transfer one adapter upstream.** Start with AsyncStorage after storage continuity passes. | Move the same factory and tests into a sample upstream checkout. Confirm Android and iOS consumers need no renderer. Keep the companion until a released upstream version passes the same tests. |
 
-### First review to open
+### First local checks
 
-Add an operation result alongside the renderer's existing build and first-draw
-results. Use its recording host and the adapter repository's isolated apps.
-Keep the report machine-readable and show only regressions in the weekly summary.
+The [local operation checks](README.md#check-behavior-with-and-without-the-companion)
+cover the three cases below. They record build, first draw, operation and cleanup
+separately. The local weekly command can block a candidate on either bundler.
+The next review covers provider selection and packaging in row 2.
 
 | Probe | Run without a companion | Run with the intended provider |
 | --- | --- | --- |
@@ -91,9 +92,10 @@ A probe can record a known limitation and still be useful. Record build,
 host behavior, degradation and device evidence separately. Keep failures and
 unrun steps visible. Reuse the renderer's `scan:libraries`, `auditCompatibility`
 and test host. The checked-in broad scan is historical. Refresh it on the
-chosen archive before quoting a compatibility percentage. Align the library
-health reader with the companion's actual `<library>/roku/coverage.ts` layout
-before using its totals.
+chosen archive before quoting a compatibility percentage. The baseline health
+report recognizes all 22 targets. Fifteen have a per-library coverage file.
+The other seven have no recorded totals. Reading a declaration does not
+exercise its operations.
 
 ## Release and update policy
 

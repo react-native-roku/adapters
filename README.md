@@ -41,6 +41,31 @@ released and local checks in a temporary clone of the clean checkout. Read
 The nine additional targets only affect development installs. Both commands
 leave Player, installed devices, Git remotes and npm releases alone.
 
+### Check behavior with and without the companion
+
+Use a reviewed local renderer checkout that supports `scan:libraries --operations`.
+The scanner runs code from that checkout and the supplied archives. Replace
+`<version>` with the folder printed by `pnpm companion`.
+
+```sh
+pnpm operations ../roku-companion-renderer reports/companion/<version>
+pnpm maintain:companion --scan-root ../roku-companion-renderer
+```
+
+The first command checks the exact pair on esbuild and Metro. Each bundler
+builds two isolated apps per library with identical library pins. Zustand
+vanilla must work in both. The control may lack a Video surface or a browser
+global on AsyncStorage's first write. The companion must handle both libraries,
+including errors and cleanup. Inspect the printed `reports/operations/run-*/summary.md`
+and the linked reports. Raw results include selected files, provider, steps
+and failures. These checks use a recording host and simulated events.
+
+Use the second command for ongoing local maintenance. It runs the same
+checks only when there is an eligible update, using the freshly verified
+candidate in the temporary clone. Failures appear in `reports/weekly/summary.md`
+and block the review patch. Details stay under `reports/weekly/operations/`.
+The scheduled public workflow still uses the released preview.
+
 For a specific archive, an older profile or a quick host check use these commands.
 
 ```sh

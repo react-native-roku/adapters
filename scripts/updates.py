@@ -143,10 +143,7 @@ def patch_candidate(row, matrix):
     target = eligible_patch(history, current, datetime.now(timezone.utc))
     if not target:
         return None
-    if name in CONTRACT_FILES and current != row["base"]:
-        candidate = compare((name, target), matrix["candidate"][name])
-    else:
-        candidate = row if row["target"] == target else compare((name, target))
+    candidate = row if row["target"] == target else compare((name, target), matrix["candidate"].get(name))
     if candidate["integrity"] != history["versions"][target]["dist"]["integrity"]:
         raise ValueError("Registry digest changed for " + name)
     candidate["companion"] = row["companion"]
@@ -206,8 +203,15 @@ def candidate_patch(rows):
 
 def scan(targets, expanded=False):
     matrix = json.loads((ROOT / "compatibility/matrix.json").read_text())
+    # The released fixture uses scoped copies for the extra development peers.
+    active = LIBRARIES.keys() | DEVELOPMENT.keys() if expanded else LIBRARIES.keys()
+
+    def compare_input(item):
+        name = item[0]
+        return compare(item, matrix["candidate"].get(name) if name in active else None)
+
     with ThreadPoolExecutor(max_workers=3) as pool:
-        rows = sorted(pool.map(compare, (targets or dict.fromkeys(PACKAGES, "latest")).items()),
+        rows = sorted(pool.map(compare_input, (targets or dict.fromkeys(PACKAGES, "latest")).items()),
                       key=lambda r: (r["group"], r["name"]))
         if expanded:
             for row in rows:

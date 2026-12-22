@@ -4,22 +4,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
-import {
-  libraries,
-  packages,
-  developmentRenderer as renderer,
-  root,
-  plan,
-  additional as extra,
-} from "./catalog.mjs";
+import { libraries, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
 import paths from "../pilot/paths.json" with { type: "json" };
 
 export const name = "@react-native-roku/adapters";
 export const fields = { ...extra, libraries: { ...libraries, ...extra.libraries } };
 export const targets = Object.keys(fields.libraries);
 export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key));
-export const integrity = (file) =>
-  "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
+export const integrity = (file) => "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
 
 export function manifest(profile) {
   const { peers, companion } = plan(profile, "rn", true);
@@ -39,16 +31,16 @@ export function pack(directory, archive, profile) {
   mkdirSync(source);
   const runtime = resolve(directory, "renderer.tgz");
   copyFileSync(archive, runtime);
+  const rendererIntegrity = integrity(runtime);
+  assert.equal(rendererIntegrity, renderer.integrity, "Renderer integrity mismatch");
   const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
   assert.ok(
     provenance.name === "react-native-roku" &&
       provenance.version === renderer.version &&
       provenance.clean === true &&
-      provenance.commit === renderer.commit &&
-      integrity(runtime) === renderer.integrity,
+      provenance.commit === renderer.commit,
     "Use a clean, reviewed renderer archive",
   );
-  const rendererIntegrity = integrity(runtime);
   const pkg = manifest(profile);
   const files = new Map();
   const add = (path, bytes) => {

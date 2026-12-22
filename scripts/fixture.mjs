@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   realpathSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -31,9 +32,24 @@ assert.ok(
 );
 assert.equal(execFileSync("pnpm", ["--version"], { cwd: tmpdir(), encoding: "utf8" }).trim(), "11.23.0");
 const registry = "--registry=https://registry.npmjs.org";
+function sourceState() {
+  const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+  return {
+    adapterCommit: git("rev-parse", "HEAD"),
+    adapterClean: !git("status", "--porcelain"),
+    matrixIntegrity: integrity(resolve(root, "compatibility/matrix.json")),
+  };
+}
+
 const directory = realpathSync(mkdtempSync(resolve(tmpdir(), "roku-matrix-")));
 try {
+  const initial = pilot && host === "all" ? sourceState() : undefined;
   const build = pilot ? pack(directory, resolve(arg ?? "reports/renderer.tgz"), profile) : undefined;
+  const out = initial && resolve(root, "reports/companion", build.version);
+  if (out) {
+    // A failed retry of this exact version must not look like a new pass.
+    rmSync(resolve(out, "verified.json"), { force: true });
+  }
   if (build) {
     build.localPackages = JSON.parse(
       execFileSync("python3", ["-B", "-m", "scripts.retarget", directory, ...exceptions], { cwd: root }),
@@ -51,8 +67,8 @@ try {
       rmSync(app, { recursive: true, force: true });
     }
   }
-  if (build && host === "all") {
-    const out = resolve(root, "reports/companion", build.version);
+  if (out) {
+    assert.deepEqual(sourceState(), initial, "Adapter inputs changed during verification");
     mkdirSync(out, { recursive: true });
     for (const [source, file, digest] of [
       [build.companion, "adapters.tgz", build.companionIntegrity],
@@ -69,9 +85,7 @@ try {
     const { name, version, commit, rendererIntegrity, companionIntegrity } = build;
     const report = {
       profile,
-      adapterClean: !execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim(),
-      matrixIntegrity: integrity(resolve(root, "compatibility/matrix.json")),
-      adapterCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+      ...initial,
       name,
       version,
       commit,
@@ -83,7 +97,9 @@ try {
       trustedLibraries: [name + "@" + version],
       types: name + "/tsconfig.json",
     };
-    writeFileSync(resolve(out, "verified.json"), JSON.stringify(report, null, 2) + "\n");
+    const pending = resolve(out, "verified-" + process.pid + ".tmp");
+    writeFileSync(pending, JSON.stringify(report, null, 2) + "\n");
+    renameSync(pending, resolve(out, "verified.json"));
     console.log("Verified local package", out, report);
   }
 } finally {
@@ -181,11 +197,5 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
   }
   if (companion) behavior(app, experiment);
   await verify(app, packages, companion, experiment);
-  console.log(
-    "PASS",
-    pilot ? "companion " + profile : profile,
-    host,
-    Object.keys(peers).length,
-    "companion libraries",
-  );
+  console.log("PASS", pilot ? "companion " + profile : profile, host, Object.keys(peers).length, "companion libraries");
 }

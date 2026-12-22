@@ -22,6 +22,7 @@ class MaintenanceTest(unittest.TestCase):
 
     def test_no_work_means_no_install_or_stale_patch(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(maintain, "OUTPUT", Path(directory)), \
+                patch.object(maintain, "check_registry", return_value=[]), \
                 patch.object(maintain, "scan", return_value=([], [])), patch.object(maintain, "validate") as run, \
                 patch("builtins.print"), patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):
             output = Path(directory)
@@ -34,6 +35,7 @@ class MaintenanceTest(unittest.TestCase):
     def test_failed_validation_cannot_offer_an_update(self):
         row = dict(name="expo", base="58.1.1", target="58.1.999", companion=True, integrity="test")
         with tempfile.TemporaryDirectory() as directory, patch.object(maintain, "OUTPUT", Path(directory)), \
+                patch.object(maintain, "check_registry", return_value=[]), \
                 patch.object(maintain, "scan", return_value=([row], [row])), \
                 patch.object(maintain, "validate", side_effect=subprocess.CalledProcessError(1, "audit")), \
                 patch("builtins.print"), patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):
@@ -62,13 +64,15 @@ class MaintenanceTest(unittest.TestCase):
         self.assertNotIn("58.1.999", (maintain.ROOT / maintain.MATRIX).read_text())
 
     def test_expanded_scanner_includes_all_optional_peers_only_when_selected(self):
-        def compare(pair):
+        def compare(pair, current):
             name, _ = pair
-            return dict(name=name, group="group", companion=name in updates.LIBRARIES)
+            return dict(name=name, group="group", companion=name in updates.LIBRARIES, pin=current)
         with patch.object(updates, "compare", side_effect=compare), \
                 patch.object(updates, "patch_candidate", side_effect=lambda row, matrix: row):
             _, default = updates.scan({})
             _, expanded = updates.scan({}, expanded=True)
+        self.assertTrue(next(row["pin"] for row in default if row["name"] == "expo"))
+        self.assertTrue(next(row["pin"] for row in expanded if row["name"] == "react-native-svg"))
         self.assertEqual(len(default), 13)
         self.assertEqual(len(expanded), 24)
         self.assertEqual(set(updates.PACKAGES) - {row["name"] for row in expanded},

@@ -1,23 +1,61 @@
 # Roku adapters for React Native
 
-**Start with one private companion for local development.** It connects 24
-unchanged upstream libraries to the development renderer. Apps install the
-libraries they need and keep their existing imports. CSS Interop remains
-the only scoped dependency.
-The public 0.88.4-rc.0 preview cannot load the expanded companion.
-The stable 0.88.3 renderer still uses its bundled adapters.
+This independent project maintains Roku support for third-party React Native libraries.
+It has no affiliation with Roku, Meta, the React Foundation or the upstream projects.
 
-See the [architecture and work queue](ARCHITECTURE.md) for provider selection,
-release gates and the criteria for retiring each scoped copy.
+| If you need | Use |
+| --- | --- |
+| A working app that relies on bundled adapters | Keep `react-native-roku@0.88.3` and its existing lockfile. |
+| A trial of the published preview | Use `react-native-roku@0.88.4-rc.0` and [exact aliases](#try-the-published-preview) for the libraries you use. |
+| To develop a Roku implementation | Read the [architecture plan](ARCHITECTURE.md) and [build a local companion](#local-companion-workflow). |
+
+## Try the published preview
+
+Work in a separate app or branch. Save the original manifest, lockfile and Roku
+configuration together. **Do not install a bare scoped package.** A default install
+can return `0.0.0-stage`, a placeholder with no implementation. Use the original
+library name as the dependency key so your imports stay the same.
+
+From this checkout, use Node 24.18.1 to list the catalog and print exact
+dependencies for the libraries you need. These commands only print text.
+
+```sh
+node scripts/aliases.mjs --help
+node scripts/aliases.mjs react-native-video @react-native-async-storage/async-storage
+```
+
+Merge the selected entries into the test app's dependencies. Review the upstream
+libraries' other dependencies and peers, including native build plugins. The
+[consumer configuration](fixtures/toolchain.json) shows the exact React Native
+and TV versions and overrides we test. A transitive copy can still resolve to
+upstream code. Inspect your lockfile for duplicate versions and use the same
+aliases in overrides where required. Keep a shared mobile installation separate
+until you verify both platforms. [Reproduce the checks](#reproduce-released-preview-checks)
+before relying on an operation. A successful bundle cannot establish playback,
+storage durability or physical device behavior.
+
+The development companion serves **24 unmodified upstream libraries** in one
+private package. CSS Interop still needs a scoped copy. The published preview
+cannot load this expanded companion. A public source checkout does not mean
+the companion is available on npm.
 
 ## Local companion workflow
 
 Use Node 24.18.1, pnpm 11.23.0, npm, Git, tar and Python 3.9 or newer.
 Run `pnpm install --frozen-lockfile --ignore-scripts` in this repository.
-Use the 0.88.4-rc.1 development renderer at
-`9c8bad8379a51b5c5ad9e7bbd43bf04b86cc0cfd`. From its clean checkout, run
-`pnpm pack --out /absolute/path/to/renderer.tgz`. Copy that development
-archive to `reports/renderer.tgz` here. Review the source before use.
+Read [the security guidance](SECURITY.md) and review both source trees before running the checks. From the adapter checkout, clone the
+[renderer](https://github.com/react-native-roku/react-native-roku) into an
+unused sibling directory and select the exact development revision.
+
+```sh
+pin=$(node -p 'require("./compatibility/catalog.json").developmentRenderer.commit')
+git clone --no-checkout https://github.com/react-native-roku/react-native-roku.git ../react-native-roku
+git -C ../react-native-roku checkout --detach "$pin"
+mkdir -p reports
+(cd ../react-native-roku && pnpm setup:repo && pnpm pack --out ../adapters/reports/renderer.tgz)
+```
+
+Use the directory names `adapters` and `react-native-roku` for these examples.
 The development pin checks the clean commit, version and SHA-512 against
 [the catalog](compatibility/catalog.json). The separate `renderer` pin
 retains the released preview for the existing eight frozen consumer jobs.
@@ -27,6 +65,8 @@ The checks execute the supplied renderer and build plugins.
 pnpm companion
 pnpm maintain:companion
 ```
+
+Starting a full retry of a packed version clears its earlier receipt. A failed retry can leave archives without a receipt.
 
 The first command packs **@react-native-roku/adapters** locally. Each library
 is an optional peer pinned to the selected profile. The command checks a
@@ -45,22 +85,22 @@ The receipt records old and new digests. Keep strict peer checks enabled.
 A public migration needs a compatible CSS Interop release.
 See the [installation notes](COMPANION.md).
 
-The second command scans 25 libraries and considers mature patch releases for
+`pnpm maintain:companion` scans 25 libraries and considers mature patch releases for
 all 24 companion targets. If there is an eligible change it runs both the
 released and local checks in a temporary clone of the clean checkout. Read
 `reports/weekly/summary.md`. It offers one patch only after the checks pass.
-The eleven additional targets only affect development installs. Both commands
-leave Player, installed devices, Git remotes and npm releases alone.
+The eleven additional targets only affect development installs. Neither command
+changes a device, pushes Git refs or publishes a package.
 
 ### Check behavior with and without the companion
 
-Use a reviewed local renderer checkout that supports `scan:libraries --operations`.
-The scanner runs code from that checkout and the supplied archives. Replace
-`<version>` with the folder printed by `pnpm companion`.
+Use the clean renderer checkout at the exact commit in the catalog. The maintenance command verifies the archive digest and scanner checkout even when no update is eligible.
+The scanner runs code from that checkout and the supplied archives. Set
+`PAIR` to the full directory printed by `pnpm companion`.
 
 ```sh
-pnpm operations ../roku-companion-renderer reports/companion/<version>
-pnpm maintain:companion --scan-root ../roku-companion-renderer
+pnpm operations ../react-native-roku "${PAIR:?Set PAIR to the verified pair directory}"
+pnpm maintain:companion --scan-root ../react-native-roku
 ```
 
 The first command checks the exact pair on esbuild and Metro. Each bundler
@@ -119,7 +159,7 @@ Use a public-only environment without secrets. Dependency installation disables 
 
 ## Review an update
 
-The Actions artifact is named `upstream-review`. Extract it under `reports/weekly/` in a clean review checkout at the tested revision. A local maintenance run puts its findings there directly. Read `summary.md` first. `upstream.json` lists changed paths and metadata. A tested `review.patch` is present only when an eligible change passed.
+The Actions artifact is named `upstream-review`. Extract it under `reports/weekly/` in a clean review checkout at the tested revision. A local maintenance run puts its findings there directly. Read `summary.md` first. `registry.json` records the published preview tags, default installs and renderer peers. Unexpected tag changes, deprecations and integrity drift stop the proposal. `upstream.json` lists changed paths and metadata. A tested `review.patch` is present only when an eligible change passed.
 
 ```sh
 git apply --stat reports/weekly/review.patch
@@ -132,10 +172,12 @@ Review the changes together before committing. The candidate patch leaves publis
 
 ## Reproduce released preview checks
 
-Use Node 24.18.1, pnpm 11.23.0, Python 3.9 or later, Git and tar on macOS or Linux. Start from a clean checkout. The harness uses built-in modules and needs no root install.
+Use Node 24.18.1, pnpm 11.23.0, Python 3.9 or later, Git and tar on macOS or Linux. Start from a clean checkout. The contract tests require the pinned TypeScript tools.
 
 ```sh
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm test
+pnpm run check:registry
 pnpm run check baseline rn
 pnpm run check candidate tv
 pnpm run audit:fixtures
@@ -173,8 +215,34 @@ pnpm run updates
 pnpm run updates expo-router@58.0.35 react-native-css-interop@0.2.6
 ```
 
-The optional arguments select exact versions. These commands never install candidate code. They write raw `updates.json`, `proposal.json` and an **untested** `candidate.patch` in `reports/`, separate from the weekly output. The scanner compares manifests, declaration files and selected source paths. That heuristic cannot establish runtime behavior. For a deliberate change edit exact pins in the matrix, run `pnpm run lock candidate`, inspect both lockfiles, then run `pnpm test`, `pnpm run audit:fixtures candidate` and `pnpm run check candidate`. Treat related libraries as a group, especially Expo Router with Linking and Reanimated with Worklets.
+The optional arguments select exact versions. These commands never install candidate code. They write raw `updates.json`, `proposal.json` and an **untested** `candidate.patch` in `reports/`, separate from the weekly output. The scanner compares against the selected candidate for active companion libraries and the pinned baseline for the other packages. It checks manifests, declaration files and selected source paths. That heuristic cannot establish runtime behavior. For a deliberate change edit exact pins in the matrix, run `pnpm run lock candidate`, inspect both lockfiles, then run `pnpm test`, `pnpm run audit:fixtures candidate` and `pnpm run check candidate`. Treat related libraries as a group, especially Expo Router with Linking and Reanimated with Worklets.
 
 ## Companion layout and attribution
 
 [The registration map](adapters/libraries.json) points to the original Roku sources under `adapters/`. The [packaging script](scripts/companion.mjs) collects tracked Roku sources and their licenses. For source provenance use the repository and commit recorded for each package in the catalog under the [React Native Roku organization](https://github.com/react-native-roku). The adapter files retain their licenses. The CSS Interop patch includes upstream context covered by [its license](patches/LICENSE).
+
+## Preparing the CSS Interop exception
+
+For the 0.88.4-rc.1 renderer review, build the scoped 0.2.7-roku.1
+candidate from the **published** 0.2.7 archive. The baseline profile
+continues to use its private test copy. Do not publish that copy.
+
+```sh
+mkdir -p reports
+npm pack --ignore-scripts --pack-destination reports @react-native-roku/react-native-css-interop-roku@0.2.7
+python3 -B -m scripts.css_preview \
+  reports/react-native-roku-react-native-css-interop-roku-0.2.7.tgz reports/css-preview.tgz
+npm pack --dry-run --ignore-scripts --json ./reports/css-preview.tgz
+```
+
+The command checks the catalog integrity and source commit, writes a new
+file, and prints its SHA-512 integrity. Compare the dry run with that value.
+Only README and package metadata change. All code and notices come from
+the previous verified release. The renderer peer stays exact and the npm
+tag stays on `next`. This command has no staging or publication step.
+
+Review a version change explicitly when the renderer or upstream package
+moves. Use the regular source review and build if runtime code changes.
+For this candidate, require one shared CSS registry, Metro and esbuild
+tests, behavior checks and installed rollback before adoption. The scoped
+release alone does not make the private companion publicly installable.

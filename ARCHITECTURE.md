@@ -1,6 +1,6 @@
 # Roku library compatibility roadmap
 
-Local development plan updated 22 December 2026. This plan describes local development.
+Development plan updated 22 December 2026.
 The [README](README.md) owns runnable commands and the [companion notes](COMPANION.md)
 describe installation. Release approval and device qualification remain separate.
 
@@ -83,7 +83,9 @@ The local fixtures now test provider selection and package isolation in row 2.
 Row 3 checks native declarations, event payloads and required paths for
 Video and AsyncStorage. Add other contracts when a change warrants it.
 The remaining public migration in row 4 depends on a compatible release of
-CSS Interop. A private fixture copy tests the new renderer peer.
+CSS Interop. A private fixture copy tests the new renderer peer. A separate
+[scoped candidate](README.md#preparing-the-css-interop-exception) can be prepared
+from the published Roku archive for installed trials.
 
 | Probe | Run without a companion | Run with the intended provider |
 | --- | --- | --- |

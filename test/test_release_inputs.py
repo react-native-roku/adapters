@@ -50,6 +50,7 @@ class ReleaseInputTest(unittest.TestCase):
         updates.patch_updates([row], matrix)
         self.assertEqual(matrix["candidate"], {})
         with tempfile.TemporaryDirectory() as directory, patch.object(maintain, "OUTPUT", Path(directory)), \
+                patch.object(maintain, "check_registry", return_value=[]), \
                 patch.object(maintain, "scan", return_value=([row], [row])), patch("builtins.print"), \
                 patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}), patch.object(maintain, "validate") as run:
             with self.assertRaisesRegex(ValueError, "required API"):

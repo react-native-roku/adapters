@@ -9,6 +9,8 @@ import tempfile
 from pathlib import Path
 
 from scripts.operations import run_operations
+from scripts.retarget import digest
+from scripts.registry import check_registry, summary as registry_summary
 from scripts.updates import ROOT, scan, patch_updates, LIBRARIES, DEVELOPMENT
 
 OUTPUT = ROOT / "reports" / "weekly"
@@ -61,7 +63,7 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None):
         return review_diff(before, after)
 
 
-def dashboard(rows, candidate, changes, status):
+def dashboard(rows, changes, status):
     lines = ["# Roku adapter maintenance", "", status, "",
              "## Companion patches", ""]
     for row in changes:
@@ -82,8 +84,8 @@ def dashboard(rows, candidate, changes, status):
               "", "| Group | Library | Tested input | Latest | Changes to inspect |",
               "|---|---|---|---|---|"]
     for r in rows:
-        pin = candidate.get(r["name"], {}).get("version", r["base"])
-        if r["target"] in (pin, r["base"]) or any(
+        pin = r["base"]
+        if r["target"] == pin or any(
                 u["name"] == r["name"] and u["target"] == r["target"] for u in changes):
             continue
         fields = r["fields"] + [str(len(r["files"])) + " source or declaration files"]
@@ -92,19 +94,40 @@ def dashboard(rows, candidate, changes, status):
     return "\n".join(lines)
 
 
+def check_inputs(renderer, scan_root):
+    if scan_root and (not renderer or not (scan_root / "scripts/library-scan.mjs").is_file()):
+        raise ValueError("Use --scan-root with --companion and a reviewed renderer checkout")
+    if not renderer:
+        return
+    pin = json.loads((ROOT / "compatibility/catalog.json").read_text())["developmentRenderer"]
+    if not renderer.is_file() or digest(renderer.read_bytes()) != pin["integrity"]:
+        raise ValueError("Provide the renderer archive pinned in compatibility/catalog.json")
+    if scan_root:
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=scan_root, text=True).strip()
+
+        if git("rev-parse", "HEAD") != pin["commit"] or git("status", "--porcelain"):
+            raise ValueError("Use a clean scanner checkout at the pinned renderer commit")
+
+
 def main(renderer=None, scan_root=None):
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name in ("review.patch", "summary.md", "upstream.json"):
+    for name in ("review.patch", "summary.md", "upstream.json", "registry.json"):
         (OUTPUT / name).unlink(missing_ok=True)
-    rows, patches = [], []
+    rows, patches, releases = [], [], []
     matrix = json.loads((ROOT / MATRIX).read_text())
     current = dict(matrix["candidate"])
-    status = "Registry comparison failed. No patch was prepared."
+    status = "Could not verify local inputs. No patch was prepared."
     try:
-        if scan_root and (not renderer or not (scan_root / "scripts/library-scan.mjs").is_file()):
-            raise ValueError("Use --scan-root with --companion and a reviewed renderer checkout")
-        if renderer and not renderer.is_file():
-            raise ValueError("Provide a reviewed local renderer archive")
+        check_inputs(renderer, scan_root)
+        status = "Registry comparison failed. No patch was prepared."
+        try:
+            releases = check_registry()
+        except ValueError as error:
+            status += " " + str(error)
+            raise
+        (OUTPUT / "registry.json").write_text(json.dumps(releases, indent=2) + "\n")
+        status = "Upstream comparison failed. No patch was prepared."
         rows, patches = scan({}, expanded=bool(renderer))
         (OUTPUT / "upstream.json").write_text(json.dumps(
             {"latest": rows, "eligible": patches}, indent=2) + "\n")
@@ -130,7 +153,9 @@ def main(renderer=None, scan_root=None):
     finally:
         scope = (f"{len(LIBRARIES.keys() | DEVELOPMENT.keys())} companion targets with the local renderer" if renderer else
                  f"{len(LIBRARIES)} companion targets with the released preview")
-        summary = dashboard(rows, current, patches, "Patch review covers " + scope + ".\n\n" + status)
+        summary = dashboard(rows, patches, "Patch review covers " + scope + ".\n\n" + status)
+        if releases:
+            summary += "\n## Published packages\n\n" + registry_summary(releases) + " See `registry.json` for each tag.\n"
         (OUTPUT / "summary.md").write_text(summary)
         print(summary)
         if os.environ.get("GITHUB_STEP_SUMMARY"):

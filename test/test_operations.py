@@ -91,9 +91,33 @@ class OperationTest(unittest.TestCase):
             self.assertEqual(len(seen), 1)
             self.assertFalse(seen[0].exists())
 
-    def test_weekly_report_surfaces_regression_and_withholds_patch(self):
+    def test_local_archive_and_scanner_checked_even_without_updates(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(maintain, "OUTPUT", Path(directory)), \
+                patch.object(maintain, "check_registry") as registry, patch("builtins.print"), \
+                patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):
+            tmp = Path(directory)
+            (tmp / "scripts").mkdir()
+            (tmp / "scripts/library-scan.mjs").touch()
+            archive = tmp / "renderer.tgz"
+            archive.write_bytes(b"unexpected")
+            (tmp / "review.patch").touch()
+            with self.assertRaisesRegex(ValueError, "renderer archive"):
+                maintain.main(archive, tmp)
+            self.assertFalse((tmp / "review.patch").exists())
+            self.assertIn("verify local inputs", (tmp / "summary.md").read_text())
+            pin = json.loads((maintain.ROOT / "compatibility/catalog.json").read_text())["developmentRenderer"]
+            with patch.object(maintain, "digest", return_value=pin["integrity"]):
+                for head, state in [("other", ""), (pin["commit"], " M scripts/library-scan.mjs")]:
+                    with patch.object(subprocess, "check_output", side_effect=[head, state]), \
+                            self.assertRaisesRegex(ValueError, "clean scanner"):
+                        maintain.main(archive, tmp)
+            registry.assert_not_called()
+
+    @patch.object(maintain, "check_inputs", return_value=None)
+    def test_weekly_report_surfaces_regression_and_withholds_patch(self, _):
         row = dict(name="expo", base="58.1.1", target="58.1.999", companion=True, integrity="test")
         with tempfile.TemporaryDirectory() as directory, patch.object(maintain, "OUTPUT", Path(directory)), \
+                patch.object(maintain, "check_registry", return_value=[]), \
                 patch.object(maintain, "scan", return_value=([row], [row])), \
                 patch.object(maintain, "validate", side_effect=ValueError("metro failed at seek")) as validate, \
                 patch("builtins.print"), patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):

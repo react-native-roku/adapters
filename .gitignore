@@ -4,3 +4,6 @@ reports/
 .env*
 *.log
 __pycache__/
+*.tgz
+*.zip
+.npmrc

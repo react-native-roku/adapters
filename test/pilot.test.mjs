@@ -1,18 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { statSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import {
-  root,
-  packages,
-  libraries,
-  matrix,
-  plan,
-  developmentRenderer as renderer,
-} from "../scripts/catalog.mjs";
+import { root, packages, libraries, matrix, plan, developmentRenderer as renderer } from "../scripts/catalog.mjs";
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
-import { manifest, name, exceptions, targets } from "../scripts/companion.mjs";
+import { tmpdir } from "node:os";
+import { pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
 import { checkPilotLock } from "../scripts/pilot.mjs";
 
 test("pilot keeps only the remaining alias and all source paths are local", () => {
@@ -91,10 +85,17 @@ test("the install must resolve both reviewed local archives", () => {
   const lock =
     "  react-native-roku@file:renderer.tgz:\n    resolution: {integrity: sha512-renderer, tarball: file:renderer.tgz}\n" +
     "  '@react-native-roku/adapters@file:adapters.tgz':\n    resolution: {integrity: sha512-good, tarball: file:adapters.tgz}\n";
-  const check = (text) =>
-    checkPilotLock(text, {}, "sha512-renderer", { name, companionIntegrity: "sha512-good" });
+  const check = (text) => checkPilotLock(text, {}, "sha512-renderer", { name, companionIntegrity: "sha512-good" });
   check(lock);
   assert.throws(() => check(lock.replace("good", "other")), /integrity/);
   assert.throws(() => check(lock.replace("file:adapters.tgz", "file:other.tgz")), /integrity/);
   assert.throws(() => check(lock + "  tarball: https://example.org/a.tgz"));
+});
+
+test("reject an unreviewed renderer before reading any archive members", (t) => {
+  const dir = mkdtempSync(resolve(tmpdir(), "adapter-integrity-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const archive = resolve(dir, "bad.tgz");
+  writeFileSync(archive, "not an archive");
+  assert.throws(() => pack(dir, archive, "baseline"), /Renderer integrity mismatch/);
 });

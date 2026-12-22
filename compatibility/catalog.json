@@ -5,8 +5,8 @@
   },
   "developmentRenderer": {
     "version": "0.88.4-rc.1",
-    "commit": "9c8bad8379a51b5c5ad9e7bbd43bf04b86cc0cfd",
-    "integrity": "sha512-cfA/rxflzVspklvVVTFG2ePos5+Pwz7EOY71JkihieAJET6QRWfh17Pv4GVDvynQygrjauqAw3KH1lU7aQiHXA=="
+    "commit": "47e3080684b594456f28b054c689f879cd8bc1db",
+    "integrity": "sha512-NQ4HAJO8Lvu3Z5TTFwMCEIrP52Vz4uqUMwXy1KxxnCyCLsnECfY+Sczeg1ZAWij4ZaNFQI+zbucvbWVqcZoFKw=="
   },
   "sources": {
     "react-native-gesture-handler": {

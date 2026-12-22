@@ -12,19 +12,20 @@ export async function verify(root, packages, companion, experiment) {
   const write = (name, content) => writeFileSync(resolve(root, name), content);
   const run = (cmd, args) => execFileSync(cmd, args, { cwd: root, stdio: "inherit" });
   const { prepareLibraryBindings, prepareRokuProject } = req("react-native-roku/build/project");
+  const provider = experiment?.name ?? "roku-companion-fixture";
   const config = {
     name: "Example",
     trustedLibraries: companion
-      ? ["roku-companion-fixture@0.0.1"]
+      ? [provider + "@" + (experiment?.version ?? "0.0.1")]
       : ["expo-constants@58.0.16", "expo-modules-core@58.2.1"],
-    buildPlugins: ["expo-router", "react-native-css-interop", experiment ? "roku-companion-fixture" : "expo-font"],
+    buildPlugins: ["expo-router", "react-native-css-interop", experiment ? provider : "expo-font"],
     entry: "expo-router/entry",
   };
   write("roku.config.json", JSON.stringify(config));
   const ports = prepareLibraryBindings(root);
   assert.deepEqual(
     [...ports.library.packages].sort(),
-    [...Object.keys(packages), ...(companion ? ["roku-companion-fixture"] : [])].sort(),
+    [...Object.keys(packages), ...(companion ? [provider] : [])].sort(),
   );
   let plugins = 0;
   for (const name of ports.library.packages) {
@@ -86,17 +87,21 @@ void [ImageNativeModule, ImageRef, useImage];
   write(
     "tsconfig.json",
     JSON.stringify({
-      extends: "./node_modules/react-native-roku/tsconfig.consumer.json",
-      compilerOptions: { types: ["react"], paths: experiment?.paths },
+      extends: experiment
+        ? provider + "/tsconfig.json"
+        : "./node_modules/react-native-roku/tsconfig.consumer.json",
+      compilerOptions: { types: ["react"] },
       files: ["consumer.ts"],
     }),
   );
   run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", root]);
-  const imports = checkAPIs(root, experiment?.paths);
+  const imports = checkAPIs(root, experiment?.name);
   if (experiment) {
-    const entries = [...ports.library.entries].filter(([name]) => experiment.fields.libraries[name.split("/")[0]]);
+    const entries = [...ports.library.entries].filter(
+      ([name]) => experiment.fields.libraries[name.split("/")[0]],
+    );
     assert.ok(entries.length >= 11);
-    for (const [key, file] of entries) assert.ok(file.includes("/roku-companion-fixture/"), key);
+    for (const [key, file] of entries) assert.ok(file.includes("/" + provider + "/"), key);
     write("all-exports.ts", imports.join("\n"));
   }
   write(
@@ -177,7 +182,7 @@ import {RokuRouterProvider} from "expo-router";
       for (const [name, spec] of Object.entries(experiment.fields.libraries)) {
         for (const relative of [spec.entry, ...Object.values(spec.subpaths ?? {})].filter(Boolean)) {
           assert.ok(
-            files.some((f) => f.endsWith("/roku-companion-fixture/" + relative.slice(2))),
+            files.some((f) => f.endsWith("/" + provider + "/" + relative.slice(2))),
             bundler + " missing " + name + " " + relative,
           );
         }
@@ -185,4 +190,40 @@ import {RokuRouterProvider} from "expo-router";
     }
     console.log(bundler, "independent consumer passed");
   }
+}
+
+export async function verifyVideo(root, { name, version }) {
+  const req = createRequire(resolve(root, "package.json"));
+  const { prepareLibraryBindings, prepareRokuProject } = req("react-native-roku/build/project");
+  const write = (file, data) => writeFileSync(resolve(root, file), JSON.stringify(data));
+  const config = { name: "VideoOnly", entry: "App.tsx" };
+  write("roku.config.json", config);
+  assert.throws(() => prepareLibraryBindings(root), /trustedLibraries/);
+  write("roku.config.json", { ...config, trustedLibraries: [name + "@" + version] });
+  const { library } = prepareLibraryBindings(root);
+  assert.deepEqual([...library.packages].sort(), [name, "react-native-video"].sort());
+  writeFileSync(
+    resolve(root, "App.tsx"),
+    `
+    import Video, { type RokuVideoRef } from "react-native-video";
+    import { useRef } from "react";
+    export default function App() {
+      const ref = useRef<RokuVideoRef>(null);
+      return <Video ref={ref} paused source={{uri:"https://example.org/test.mp4"}} />;
+    }`,
+  );
+  write("tsconfig.json", { extends: name + "/tsconfig.json", files: ["App.tsx"] });
+  execFileSync(resolve(root, "node_modules/fixture-tsc/bin/tsc"), ["-p", root], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  const result = await prepareRokuProject(root);
+  const graph = JSON.parse(readFileSync(resolve(result.generated, "frontend.metafile.json")));
+  const files = Object.keys((graph.metafile ?? graph).inputs);
+  for (const file of [name + "/react-native-video/roku/index.tsx", "react-native-video/src/Video.tsx"])
+    assert.ok(
+      files.some((f) => f.endsWith("/" + file)),
+      file,
+    );
+  console.log("PASS Video-only app with exact trust and no build plugins");
 }

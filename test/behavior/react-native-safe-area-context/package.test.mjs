@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 import { library } from "./testSupport.mjs";
 import { names } from "../../../adapters/react-native-safe-area-context/roku/coverage.ts";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "../../../adapters/react-native-safe-area-context");
+const root = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../adapters/react-native-safe-area-context",
+);
 import libraries from "../../../adapters/libraries.json" with { type: "json" };
 const lib = library();
 const section = libraries["react-native-safe-area-context"];
@@ -35,7 +38,9 @@ test("the declared names are exactly the native names the coverage file classifi
 test("the installed library matches the companion peer", () => {
   assert.equal(
     manifest.version,
-    JSON.parse(readFileSync(join(process.cwd(), "companion/package.json"))).peerDependencies[lib.name],
+    JSON.parse(
+      readFileSync(join(process.cwd(), "node_modules", process.env.ROKU_COMPANION_NAME, "package.json")),
+    ).peerDependencies[lib.name],
   );
 });
 

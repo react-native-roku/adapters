@@ -13,6 +13,8 @@
     "lock": "node scripts/fixture.mjs lock",
     "audit:fixtures": "node scripts/fixture.mjs audit",
     "maintain": "python3 -B -m scripts.maintain",
+    "maintain:companion": "python3 -B -m scripts.maintain --companion",
+    "companion": "node scripts/fixture.mjs companion",
     "pilot": "node scripts/fixture.mjs pilot",
     "updates": "python3 scripts/updates.py"
   }

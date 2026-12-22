@@ -1,8 +1,56 @@
-# Roku adapter compatibility
+# Roku adapters for React Native
 
-This repository checks 25 libraries from nine upstream projects against the modular **react-native-roku 0.88.4-rc.0** preview. It includes a private companion prototype for 13 libraries. Existing applications can keep using the released previews. The stable 0.88.3 renderer uses its bundled adapters and has a separate release process.
+**Start with one private companion for local development.** It connects 22
+unchanged upstream libraries to the development renderer. Apps install the
+libraries they need and keep their existing imports. The three remaining
+scoped dependencies are Expo Router, Expo File System and CSS Interop.
+The public 0.88.4-rc.0 preview cannot load the expanded companion.
+The stable 0.88.3 renderer still uses its bundled adapters.
 
-## Weekly maintenance
+## Local companion workflow
+
+Use Node 24.18.1, pnpm 11.23.0, npm, Git, tar and Python 3.9 or newer.
+From a clean, reviewed renderer checkout with companion entry support
+(tested with `448addeaa8647e87b5c72146487bc91c125c128b`), run
+`pnpm pack --out /absolute/path/to/renderer.tgz`. Copy that development
+archive to `reports/renderer.tgz` here. Review the source before use.
+The checks execute the supplied renderer and build plugins.
+
+```sh
+pnpm companion
+pnpm maintain:companion
+```
+
+The first command packs **@react-native-roku/adapters** locally. Each library
+is an optional peer pinned to the selected profile. The command checks a
+Video-only app without a plugin, then installs the same archive into fresh
+React Native and TV apps. It checks local and upstream archive integrity,
+strict peers, audits, behavior, types and both bundlers. Only a complete pass
+writes a pair of tarballs and `verified.json` in a versioned folder under
+`reports/companion/`. Inspect that report for the exact version to trust.
+The input files determine the version. An updated package needs a new review.
+See the [installation notes](COMPANION.md).
+
+The second command scans 25 libraries and considers mature patch releases for
+all 22 companion targets. If there is an eligible change it runs both the
+released and local checks in a temporary clone of the clean checkout. Read
+`reports/weekly/summary.md`. It offers one patch only after the checks pass.
+The nine additional targets only affect development installs. Both commands
+leave Player, installed devices, Git remotes and npm releases alone.
+
+For a specific archive, an older profile or a quick host check use these commands.
+
+```sh
+pnpm companion /absolute/path/to/renderer.tgz all previous
+pnpm companion /absolute/path/to/renderer.tgz all candidate
+pnpm companion /absolute/path/to/renderer.tgz tv
+```
+
+A single host run produces no verified pair. A previous or candidate profile
+pins a separate package to that exact set of peers. No version range or
+device behavior is inferred. `pnpm pilot` remains an alias.
+
+## Weekly maintenance for the released preview
 
 Start with the **Adapter compatibility** workflow summary. On the default branch the scheduled run is Monday at 06:23 UTC. A manual run uses the same checks. Locally use `pnpm maintain` in a clean checkout. This produces [a short report](#review-an-update) under `reports/weekly/` and leaves tracked files alone.
 
@@ -30,7 +78,7 @@ git diff -- compatibility/matrix.json fixtures/candidate
 
 Review the changes together before committing. The candidate patch leaves published and historical profiles untouched. Require device testing before changing advertised support. A green build does not promote an npm release.
 
-## Run locally
+## Reproduce released preview checks
 
 Use Node 24.18.1, pnpm 11.23.0, Python 3.9 or later, Git and tar on macOS or Linux. Start from a clean checkout. The harness uses built-in modules and needs no root install.
 
@@ -55,15 +103,12 @@ Each runs on React Native 0.88.1 (`rn`) and React Native TV 0.88.1-0 (`tv`). [Th
 
 Each companion fixture runs the adapter behavior tests against its installed upstream packages. The harness checks library discovery, JavaScript exports against declarations, type isolation between Roku and standard consumers, Expo plugins and template, CSS and font integration, and Metro and esbuild bundles. A passing row establishes build compatibility for that exact combination. It does not establish runtime behavior, all intervening versions or support on physical hardware. Require focused device checks for affected features before expanding published support.
 
-## Expanded companion pilot
+## How the companion works
 
-The [pilot](pilot/libraries.json) adds nine libraries to the 13-library prototype. It requires a local renderer with companion entry support. The original renderer preview cannot consume these declarations. Build a development archive from renderer commit `dde0235842e8605ae4f2d9b3b5708432859359c1` with `pnpm pack --out /absolute/path/renderer.tgz`. Use a trusted archive and run the following from this repository.
-
-```sh
-pnpm run pilot /absolute/path/renderer.tgz
-```
-
-The pilot runs both hosts, or accepts a final `rn` or `tv` argument. It creates disposable locks, verifies upstream pins and the local archive digest, runs strict peers and audits, and checks all public value imports with both bundlers. The replacement entries must appear in the generated dependency graphs. Video and Font add host behavior tests to the baseline suite.
+The [base registrations](adapters/libraries.json) cover 13 libraries and
+the [additional registrations](pilot/libraries.json) supply nine more.
+The development build uses a single package with both sets. The public
+preview fixtures retain the original 13 and 12 scoped aliases.
 
 The companion uses unmodified upstream packages for 22 libraries. The remaining scoped copies are Expo Router (routing and plugin contracts), Expo File System (internal FileMode imports and types) and CSS Interop (runtime patch). The project explicitly selects the companion's Font plugin and trusts its exact version. The [type mappings](pilot/paths.json) apply only to the Roku compiler. Video, Reanimated and Worklets access upstream source or declaration subpaths that must be checked when upgrading.
 
@@ -80,4 +125,4 @@ The optional arguments select exact versions. These commands never install candi
 
 ## Companion layout and attribution
 
-[The registration map](adapters/libraries.json) points to the original Roku sources under `adapters/`. The runner creates a private package with exact peers in a temporary directory. It explicitly trusts this fixture for the duration of the check. The released-renderer profiles use 12 scoped previews alongside the companion. The additional pilot sources are maintained here and do not need nine new upstream builds. For source provenance use the repository and commit recorded for each package in the catalog under the [React Native Roku organization](https://github.com/react-native-roku). The adapter files retain their licenses. The CSS Interop patch includes upstream context covered by [its license](patches/LICENSE).
+[The registration map](adapters/libraries.json) points to the original Roku sources under `adapters/`. The [packaging script](scripts/companion.mjs) collects tracked Roku sources and their licenses. For source provenance use the repository and commit recorded for each package in the catalog under the [React Native Roku organization](https://github.com/react-native-roku). The adapter files retain their licenses. The CSS Interop patch includes upstream context covered by [its license](patches/LICENSE).

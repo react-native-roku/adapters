@@ -60,3 +60,27 @@ class MaintenanceTest(unittest.TestCase):
                          [("lock", "candidate"), ("audit", "candidate"),
                           ("check", "candidate", "rn"), ("check", "candidate", "tv")])
         self.assertNotIn("58.1.999", (maintain.ROOT / maintain.MATRIX).read_text())
+
+    def test_expanded_scanner_includes_all_optional_peers_only_when_selected(self):
+        def compare(pair):
+            name, _ = pair
+            return dict(name=name, group="group", companion=name in updates.LIBRARIES)
+        with patch.object(updates, "compare", side_effect=compare), \
+                patch.object(updates, "patch_candidate", side_effect=lambda row, matrix: row):
+            _, default = updates.scan({})
+            _, expanded = updates.scan({}, expanded=True)
+        self.assertEqual(len(default), 13)
+        self.assertEqual(len(expanded), 22)
+        self.assertEqual(set(updates.PACKAGES) - {row["name"] for row in expanded},
+                         {"expo-router", "expo-file-system", "react-native-css-interop"})
+
+    def test_older_eligible_development_patch_retains_companion_classification(self):
+        row = dict(name="react-native-svg", base="15.16.0", target="16.0.0", companion=True)
+        history = {"versions": {"15.16.2": {"dist": {"integrity": "digest"}}}}
+        with patch.object(updates, "download", return_value=json.dumps(history)), \
+                patch.object(updates, "eligible_patch", return_value="15.16.2"), \
+                patch.object(updates, "compare", return_value=dict(row, target="15.16.2",
+                                                                  companion=False, integrity="digest")):
+            candidate = updates.patch_candidate(row, {"candidate": {}})
+        self.assertTrue(candidate["companion"])
+        self.assertEqual(candidate["target"], "15.16.2")

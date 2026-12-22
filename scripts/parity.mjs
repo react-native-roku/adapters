@@ -5,17 +5,19 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 
-export function checkAPIs(root, paths) {
+export function checkAPIs(root, companion) {
   const req = createRequire(resolve(root, "package.json"));
   const ts = req("@typescript/typescript6");
   const { library } = req("react-native-roku/build/project").prepareLibraryBindings(root);
-  const projects = [...library.packages].filter((n) => n !== "roku-companion-fixture").sort();
+  const projects = [...library.packages].filter((n) => n !== (companion ?? "roku-companion-fixture")).sort();
   assert.equal(projects.length, 25);
   const entries = new Map(library.entries);
   const options = ts.parseJsonConfigFileContent(
     {
-      extends: "./node_modules/react-native-roku/tsconfig.consumer.json",
-      compilerOptions: { types: ["react"], ...(paths ? { paths } : {}) },
+      extends: companion
+        ? companion + "/tsconfig.json"
+        : "./node_modules/react-native-roku/tsconfig.consumer.json",
+      compilerOptions: { types: ["react"] },
     },
     ts.sys,
     root,
@@ -106,7 +108,8 @@ type HostMembers = {
       console.error(name, "missing", missing.join(", "));
       failed = true;
     }
-    for (const key of declared) imports.push(`export { ${key} as value${count++} } from ${JSON.stringify(name)};`);
+    for (const key of declared)
+      imports.push(`export { ${key} as value${count++} } from ${JSON.stringify(name)};`);
   }
   assert.ok(!failed, "Public declarations and packed JavaScript disagree");
   console.log(

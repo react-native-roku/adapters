@@ -19,6 +19,7 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = json.loads((ROOT / "compatibility/catalog.json").read_text())["packages"]
 LIBRARIES = json.loads((ROOT / "adapters/libraries.json").read_text())
+DEVELOPMENT = json.loads((ROOT / "pilot/libraries.json").read_text())["libraries"]
 CSS = "react-native-css-interop"
 FIELDS = ("exports", "main", "react-native", "types", "peerDependencies",
           "peerDependenciesMeta", "dependencies", "engines", "codegenConfig")
@@ -123,6 +124,7 @@ def patch_candidate(row, matrix):
     candidate = row if row["target"] == target else compare((name, target))
     if candidate["integrity"] != history["versions"][target]["dist"]["integrity"]:
         raise ValueError("Registry digest changed for " + name)
+    candidate["companion"] = row["companion"]
     return candidate
 
 
@@ -172,11 +174,15 @@ def candidate_patch(rows):
                                         fromfile="a/" + path, tofile="b/" + path))
 
 
-def scan(targets):
+def scan(targets, expanded=False):
     matrix = json.loads((ROOT / "compatibility/matrix.json").read_text())
     with ThreadPoolExecutor(max_workers=3) as pool:
         rows = sorted(pool.map(compare, (targets or dict.fromkeys(PACKAGES, "latest")).items()),
                       key=lambda r: (r["group"], r["name"]))
+        if expanded:
+            for row in rows:
+                if row["name"] in DEVELOPMENT:
+                    row["companion"] = True
         if targets:
             return rows, rows
         patches = pool.map(lambda row: patch_candidate(row, matrix),

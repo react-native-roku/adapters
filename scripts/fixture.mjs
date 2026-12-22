@@ -14,48 +14,95 @@ import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { root, plan, libraries, packages, matrix, toolchain, checkLock } from "./catalog.mjs";
-import { verify } from "./verify.mjs";
+import { verify, verifyVideo } from "./verify.mjs";
 import { expand, checkPilotLock } from "./pilot.mjs";
+import { pack, exceptions, integrity } from "./companion.mjs";
 import { behavior } from "./behavior.mjs";
 
-const [command, arg = "all", host = "all", ...extra] = process.argv.slice(2);
-const pilot = command === "pilot";
-const profile = pilot ? "baseline" : arg;
+const [command, arg, host = "all", selected, ...extra] = process.argv.slice(2);
+const pilot = command === "pilot" || command === "companion";
+const profile = pilot ? (selected ?? "baseline") : (arg ?? "all");
 assert.ok(
-  ["check", "lock", "audit", "pilot"].includes(command) && !extra.length && (!pilot || arg !== "all"),
-  "Usage: node scripts/fixture.mjs check|lock|audit [profile] [rn|tv] or pilot <renderer.tgz> [rn|tv]",
+  !extra.length &&
+    (pilot
+      ? ["previous", "baseline", "candidate"].includes(profile)
+      : !selected && ["check", "lock", "audit"].includes(command)),
+  "Usage: node scripts/fixture.mjs check|lock|audit [profile] [rn|tv] or companion [renderer.tgz] [rn|tv|all] [profile]",
 );
 assert.equal(execFileSync("pnpm", ["--version"], { cwd: tmpdir(), encoding: "utf8" }).trim(), "11.23.0");
 const registry = "--registry=https://registry.npmjs.org";
-for (const p of profile === "all" ? Object.keys(matrix) : [profile]) {
-  for (const h of host === "all" ? Object.keys(toolchain.hosts) : [host]) {
-    const spec = plan(p, h);
-    const app = realpathSync(mkdtempSync(resolve(tmpdir(), "roku-consumer-")));
-    try {
-      await run(app, p, h, spec);
-    } finally {
+const directory = realpathSync(mkdtempSync(resolve(tmpdir(), "roku-matrix-")));
+try {
+  const build = pilot ? pack(directory, resolve(arg ?? "reports/renderer.tgz"), profile) : undefined;
+  if (build && host === "all") {
+    const video = mkdtempSync(resolve(directory, "video-"));
+    await run(video, profile, "rn", plan(profile, "rn", true), build, true);
+    rmSync(video, { recursive: true, force: true });
+  }
+  for (const p of profile === "all" ? Object.keys(matrix) : [profile]) {
+    for (const h of host === "all" ? Object.keys(toolchain.hosts) : [host]) {
+      const app = mkdtempSync(resolve(directory, "consumer-"));
+      await run(app, p, h, plan(p, h, pilot), build);
       rmSync(app, { recursive: true, force: true });
     }
   }
+  if (build && host === "all") {
+    const out = resolve(root, "reports/companion", build.version);
+    mkdirSync(out, { recursive: true });
+    for (const [source, file, digest] of [
+      [build.companion, "adapters.tgz", build.companionIntegrity],
+      [build.runtime, "renderer.tgz", build.rendererIntegrity],
+    ]) {
+      assert.equal(integrity(source), digest);
+      copyFileSync(source, resolve(out, file));
+    }
+    const { name, version, commit, rendererIntegrity, companionIntegrity } = build;
+    const report = {
+      profile,
+      name,
+      version,
+      commit,
+      rendererIntegrity,
+      companionIntegrity,
+      hosts: ["rn", "tv", "video-only rn"],
+      exceptions,
+      trustedLibraries: [name + "@" + version],
+      types: name + "/tsconfig.json",
+    };
+    writeFileSync(resolve(out, "verified.json"), JSON.stringify(report, null, 2) + "\n");
+    console.log("Verified local package", out, report);
+  }
+} finally {
+  rmSync(directory, { recursive: true, force: true });
 }
 
-async function run(app, profile, host, { deps, peers, pins, companion }) {
-  console.log(command, profile, host);
+async function run(app, profile, host, { deps, peers, pins, companion }, experiment, videoOnly = false) {
+  console.log(command, profile, host, videoOnly ? "video only" : "full");
   const write = (file, data) => writeFileSync(resolve(app, file), JSON.stringify(data, null, 2) + "\n");
   const pnpm = (...args) =>
     execFileSync("pnpm", args, { cwd: app, stdio: "inherit", env: { ...process.env, NODE_PATH: "" } });
-  let experiment;
   const dependencies = { "fixture-tsc": "npm:typescript@7.0.2", "@typescript/typescript6": "6.0.2" };
-  if (companion) {
+  if (experiment) {
+    expand(app, experiment, deps);
+    dependencies[experiment.name] = "file:./adapters.tgz";
+    if (videoOnly) {
+      for (const key of Object.keys(packages))
+        if (key !== "react-native-video") {
+          delete deps[key];
+          delete peers[key];
+          delete pins[key];
+        }
+      delete deps.nativewind;
+    }
+  } else if (companion) {
     cpSync(resolve(root, "adapters"), resolve(app, "companion"), { recursive: true });
-    if (pilot) experiment = expand(app, resolve(arg), { deps, peers, pins });
 
     write("companion/package.json", {
       name: "roku-companion-fixture",
       version: "0.0.1",
       private: true,
       peerDependencies: peers,
-      "react-native-roku": experiment?.fields ?? { libraries },
+      "react-native-roku": { libraries },
     });
     dependencies["roku-companion-fixture"] = "file:./companion";
   }
@@ -76,7 +123,7 @@ async function run(app, profile, host, { deps, peers, pins, companion }) {
   if (existsSync(file) && !pilot) copyFileSync(file, local);
   if (pilot) {
     pnpm(...install, "--lockfile-only", "--no-frozen-lockfile");
-    checkPilotLock(readFileSync(local, "utf8"), pins, experiment.integrity);
+    checkPilotLock(readFileSync(local, "utf8"), pins, experiment.rendererIntegrity, experiment);
   }
   if (command === "lock") {
     pnpm(...install, "--lockfile-only", "--no-frozen-lockfile");
@@ -99,7 +146,22 @@ async function run(app, profile, host, { deps, peers, pins, companion }) {
     assert.equal(pkg.version, pin.version, name);
     if (Object.hasOwn(peers, name)) assert.equal(pkg["react-native-roku"], undefined, name);
   }
-  if (companion) behavior(app, pilot);
+  if (experiment) {
+    const installed = JSON.parse(readFileSync(resolve(app, "node_modules", experiment.name, "package.json")));
+    assert.equal(installed.version, experiment.version);
+    assert.deepEqual(installed["react-native-roku"], experiment.fields);
+  }
+  if (videoOnly) {
+    await verifyVideo(app, experiment);
+    return;
+  }
+  if (companion) behavior(app, experiment);
   await verify(app, packages, companion, experiment);
-  console.log("PASS", pilot ? "pilot" : profile, host, Object.keys(peers).length, "companion libraries");
+  console.log(
+    "PASS",
+    pilot ? "companion " + profile : profile,
+    host,
+    Object.keys(peers).length,
+    "companion libraries",
+  );
 }

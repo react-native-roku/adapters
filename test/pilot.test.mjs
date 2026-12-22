@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { root, packages, libraries } from "../scripts/catalog.mjs";
+import { root, packages, libraries, matrix, plan, renderer } from "../scripts/catalog.mjs";
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
+import { manifest, name, exceptions, targets } from "../scripts/companion.mjs";
 import { checkPilotLock } from "../scripts/pilot.mjs";
 
 test("pilot keeps only the three remaining aliases and all source paths are local", () => {
@@ -31,8 +32,8 @@ test("pilot keeps only the three remaining aliases and all source paths are loca
   );
   assert.ok(statSync(resolve(root, "pilot", extra.buildPlugin)).isFile());
   for (const [key, [path]] of Object.entries(paths)) {
-    assert.ok(path.startsWith("./node_modules/roku-companion-fixture/" + key.split("/")[0] + "/roku/"));
-    assert.ok(statSync(resolve(root, "pilot", path.split("roku-companion-fixture/")[1])).isFile());
+    assert.ok(path.startsWith("./" + key.split("/")[0] + "/roku/"));
+    assert.ok(statSync(resolve(root, "pilot", path)).isFile());
   }
 });
 test("only the supplied renderer archive can enter the pilot graph", () => {
@@ -41,4 +42,52 @@ test("only the supplied renderer archive can enter the pilot graph", () => {
   checkPilotLock(lock, {}, "sha512-local");
   assert.throws(() => checkPilotLock(lock, {}, "sha512-other"), /integrity/);
   assert.throws(() => checkPilotLock(lock + "  tarball: file:extra.tgz", {}, "sha512-local"));
+});
+
+test("the private package makes every target optional and leaves the renderer required", () => {
+  for (const profile of ["previous", "baseline", "candidate"]) {
+    const pkg = manifest(profile);
+    assert.equal(pkg.name, "@react-native-roku/adapters");
+    assert.equal(pkg.private, true);
+    assert.equal(pkg.scripts, undefined);
+    assert.equal(pkg.dependencies, undefined);
+    assert.equal(pkg.peerDependencies["react-native-roku"], renderer.version);
+    assert.equal(targets.length, 22);
+    assert.deepEqual(Object.keys(pkg.peerDependenciesMeta), targets);
+    for (const key of targets) {
+      assert.equal(pkg.peerDependenciesMeta[key].optional, true);
+      assert.equal(pkg.peerDependencies[key], matrix[profile][key]?.version ?? packages[key].upstream);
+    }
+    const { deps } = plan(profile, "tv", true);
+    for (const key of exceptions) assert.match(deps[key], /^npm:@react-native-roku\//);
+  }
+  assert.throws(() => manifest("published"));
+});
+
+test("development updates never change the released renderer fixture", () => {
+  const key = "react-native-svg";
+  const old = matrix.candidate[key];
+  const before = plan("candidate", "rn");
+  try {
+    matrix.candidate[key] = { version: "15.16.999", integrity: packages[key].integrity };
+    assert.deepEqual(plan("candidate", "rn"), before);
+    assert.equal(plan("candidate", "tv", true).deps[key], "15.16.999");
+    assert.equal(manifest("candidate").peerDependencies[key], "15.16.999");
+    assert.equal(manifest("baseline").peerDependencies[key], packages[key].upstream);
+  } finally {
+    if (old) matrix.candidate[key] = old;
+    else delete matrix.candidate[key];
+  }
+});
+
+test("the install must resolve both reviewed local archives", () => {
+  const lock =
+    "  react-native-roku@file:renderer.tgz:\n    resolution: {integrity: sha512-renderer, tarball: file:renderer.tgz}\n" +
+    "  '@react-native-roku/adapters@file:adapters.tgz':\n    resolution: {integrity: sha512-good, tarball: file:adapters.tgz}\n";
+  const check = (text) =>
+    checkPilotLock(text, {}, "sha512-renderer", { name, companionIntegrity: "sha512-good" });
+  check(lock);
+  assert.throws(() => check(lock.replace("good", "other")), /integrity/);
+  assert.throws(() => check(lock.replace("file:adapters.tgz", "file:other.tgz")), /integrity/);
+  assert.throws(() => check(lock + "  tarball: https://example.org/a.tgz"));
 });

@@ -1,40 +1,27 @@
-// The development renderer adds entry and subpath declarations to companions.
-// Keep this work out of every released-renderer fixture.
-import { createHash } from "node:crypto";
-import { readFileSync, cpSync, copyFileSync } from "node:fs";
+import { copyFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
-import { packages, libraries, root, checkLock } from "./catalog.mjs";
-import extra from "../pilot/libraries.json" with { type: "json" };
-import paths from "../pilot/paths.json" with { type: "json" };
+import { checkLock } from "./catalog.mjs";
 
-export function expand(app, renderer, { deps, peers, pins }) {
-  const tarball = resolve(app, "renderer.tgz");
-  copyFileSync(renderer, tarball);
-  const integrity = "sha512-" + createHash("sha512").update(readFileSync(tarball)).digest("base64");
+export function expand(app, build, deps) {
+  copyFileSync(build.runtime, resolve(app, "renderer.tgz"));
+  copyFileSync(build.companion, resolve(app, "adapters.tgz"));
   deps["react-native-roku"] = "file:./renderer.tgz";
-  for (const name of Object.keys(extra.libraries)) {
-    const pin = packages[name];
-    cpSync(resolve(root, "pilot", name), resolve(app, "companion", name), { recursive: true });
-    pins[name] = { name, version: pin.upstream, integrity: pin.integrity };
-    deps[name] = peers[name] = pin.upstream;
-  }
-  return {
-    fields: { ...extra, libraries: { ...libraries, ...extra.libraries } },
-    paths: {
-      "react-native": ["./node_modules/react-native-roku/dist/types/react-native/index.d.ts"],
-      ...paths,
-    },
-    integrity,
-  };
 }
 
-export function checkPilotLock(text, pins, integrity) {
-  const resolution = "integrity: " + integrity + ", tarball: file:renderer.tgz";
-  assert.ok(
-    text.includes("react-native-roku@file:renderer.tgz:\n    resolution: {" + resolution + "}"),
-    "Local renderer integrity mismatch",
-  );
+export function checkPilotLock(text, pins, integrity, companion) {
+  function local(name, filename, digest) {
+    const resolution = "integrity: " + digest + ", tarball: file:" + filename;
+    const key = name + "@file:" + filename;
+    const quoted = name.startsWith("@") ? "'" + key + "'" : key;
+    assert.ok(
+      text.includes("  " + quoted + ":\n    resolution: {" + resolution + "}"),
+      name + " local archive integrity mismatch",
+    );
+    text = text.replace(resolution, "integrity: " + digest);
+  }
+  local("react-native-roku", "renderer.tgz", integrity);
+  if (companion) local(companion.name, "adapters.tgz", companion.companionIntegrity);
   const { "react-native-roku": renderer, ...others } = pins;
-  checkLock(text.replace(resolution, "integrity: " + integrity), others);
+  checkLock(text, others);
 }

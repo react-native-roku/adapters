@@ -7,20 +7,28 @@ const read = (path) => JSON.parse(readFileSync(resolve(root, path)));
 export const { renderer, sources, packages } = read("compatibility/catalog.json");
 export const matrix = read("compatibility/matrix.json");
 export const libraries = read("adapters/libraries.json");
+export const additional = read("pilot/libraries.json");
 export const toolchain = read("fixtures/toolchain.json");
 
-export function plan(profile, host) {
+export function plan(profile, host, expanded = false) {
   assert.ok(Object.hasOwn(matrix, profile), "Unknown profile");
   assert.ok(Object.hasOwn(toolchain.hosts, host), "Unknown host");
   const changes = matrix[profile];
   const companion = profile !== "published";
   assert.equal(changes === null, !companion);
   for (const name of Object.keys(changes ?? {}))
-    assert.ok(Object.hasOwn(libraries, name), "A scoped preview requires a new release: " + name);
+    assert.ok(
+      Object.hasOwn(libraries, name) ||
+        (profile === "candidate" && Object.hasOwn(additional.libraries, name)),
+      "A scoped preview requires a new release: " + name,
+    );
   const pins = { "react-native-roku": { name: "react-native-roku", ...renderer } };
   const peers = {};
   for (const [name, p] of Object.entries(packages)) {
-    if (companion && Object.hasOwn(libraries, name)) {
+    if (
+      companion &&
+      (Object.hasOwn(libraries, name) || (expanded && Object.hasOwn(additional.libraries, name)))
+    ) {
       const { version, integrity } = changes[name] ?? { version: p.upstream, integrity: p.integrity };
       pins[name] = { name, version, integrity };
       peers[name] = version;

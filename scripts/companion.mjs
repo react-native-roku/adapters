@@ -1,0 +1,117 @@
+// Build the private companion from the same registrations used by the preview checks.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve, basename, dirname } from "node:path";
+import { libraries, packages, renderer, root, plan, additional as extra } from "./catalog.mjs";
+import paths from "../pilot/paths.json" with { type: "json" };
+
+export const name = "@react-native-roku/adapters";
+export const fields = { ...extra, libraries: { ...libraries, ...extra.libraries } };
+export const targets = Object.keys(fields.libraries);
+export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key));
+export const integrity = (file) =>
+  "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
+
+export function manifest(profile) {
+  const { peers, companion } = plan(profile, "rn", true);
+  assert.ok(companion, "Expected a companion profile");
+  return {
+    name,
+    private: true,
+    license: "MIT",
+    peerDependencies: { "react-native-roku": renderer.version, ...peers },
+    peerDependenciesMeta: Object.fromEntries(targets.map((key) => [key, { optional: true }])),
+    "react-native-roku": fields,
+  };
+}
+
+export function pack(directory, archive, profile) {
+  const source = resolve(directory, "source");
+  mkdirSync(source);
+  const runtime = resolve(directory, "renderer.tgz");
+  copyFileSync(archive, runtime);
+  const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
+  assert.ok(
+    provenance.name === "react-native-roku" &&
+      provenance.version === renderer.version &&
+      provenance.clean === true &&
+      /^[a-f0-9]{40}$/.test(provenance.commit),
+    "Use a clean, reviewed renderer archive",
+  );
+  const rendererIntegrity = integrity(runtime);
+  const pkg = manifest(profile);
+  const files = new Map();
+  const add = (path, bytes) => {
+    assert.ok(!files.has(path), "Duplicate adapter file " + path);
+    files.set(path, bytes);
+  };
+  // The allowlist excludes tests, local configuration and untracked files.
+  const listing = execFileSync("git", ["ls-files", "-z", "--", "adapters", "pilot"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const folders = new Set(targets.map((key) => basename(key)));
+  for (const path of listing.split("\0").sort()) {
+    const [, folder, subdir] = path.split("/");
+    if (!folders.has(folder) || subdir !== "roku") continue;
+    assert.match(path, /(?:\/LICENSE|\.(?:tsx?|mjs))$/);
+    add(path.slice(path.indexOf("/") + 1), readFileSync(resolve(root, path)));
+  }
+  for (const key of folders) assert.ok(files.has(key + "/roku/LICENSE"), "Missing license " + key);
+  add("LICENSE", readFileSync(resolve(root, "LICENSE")));
+  add("README.md", readFileSync(resolve(root, "COMPANION.md")));
+  add(
+    "tsconfig.json",
+    JSON.stringify(
+      {
+        extends: "react-native-roku/tsconfig",
+        compilerOptions: {
+          paths: { "react-native": ["../../react-native-roku/dist/types/react-native/index.d.ts"], ...paths },
+        },
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  // Changing the inputs changes the exact trust grant, even for a second local build.
+  const hash = createHash("sha256").update(JSON.stringify([pkg, rendererIntegrity]));
+  for (const [path, data] of files) {
+    hash.update(path).update("\0").update(data).update("\0");
+    mkdirSync(dirname(resolve(source, path)), { recursive: true });
+    writeFileSync(resolve(source, path), data);
+  }
+  pkg.version = "0.0.0-local.h" + hash.digest("hex").slice(0, 20);
+  writeFileSync(resolve(source, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+  const [result] = JSON.parse(
+    execFileSync(
+      "npm",
+      [
+        "pack",
+        "--offline",
+        "--ignore-scripts",
+        "--json",
+        "--cache",
+        resolve(directory, "npm-cache"),
+        "--pack-destination",
+        directory,
+      ],
+      { cwd: source, encoding: "utf8" },
+    ),
+  );
+  assert.deepEqual(result.files.map((f) => f.path).sort(), [...files.keys(), "package.json"].sort());
+  const companion = resolve(directory, result.filename);
+  assert.equal(integrity(companion), result.integrity);
+  return {
+    name,
+    version: pkg.version,
+    runtime,
+    rendererIntegrity,
+    commit: provenance.commit,
+    companion,
+    companionIntegrity: result.integrity,
+    fields,
+    profile,
+  };
+}

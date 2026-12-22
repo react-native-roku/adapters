@@ -1,4 +1,5 @@
 """Produce one tested update for review, without editing the checkout."""
+import argparse
 import difflib
 import json
 import os
@@ -20,14 +21,20 @@ def review_diff(before, after):
         fromfile="a/" + name, tofile="b/" + name)) for name in FILES)
 
 
-def validate(matrix, run=subprocess.run):
+def validate(matrix, run=subprocess.run, renderer=None):
     before = {file: (ROOT / file).read_text() for file in FILES}
     with tempfile.TemporaryDirectory(prefix="roku-weekly-") as directory:
         scratch = Path(directory)
-        for folder in ("compatibility", "scripts", "test", "adapters", "fixtures", "patches", "pilot"):
-            shutil.copytree(ROOT / folder, scratch / folder, ignore=shutil.ignore_patterns("__pycache__"))
-        for file in ("package.json", "pnpm-lock.yaml"):
-            shutil.copyfile(ROOT / file, scratch / file)
+        if renderer:
+            # Pack only tracked adapter sources from the reviewed checkout.
+            subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=True)
+            subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(scratch)], check=True)
+            subprocess.run(["git", "remote", "remove", "origin"], cwd=scratch, check=True)
+        else:
+            for folder in ("compatibility", "scripts", "test", "adapters", "fixtures", "patches", "pilot"):
+                shutil.copytree(ROOT / folder, scratch / folder, ignore=shutil.ignore_patterns("__pycache__"))
+            for file in ("package.json", "pnpm-lock.yaml"):
+                shutil.copyfile(ROOT / file, scratch / file)
         (scratch / MATRIX).write_text(json.dumps(matrix, indent=2) + "\n")
 
         def check(*args):
@@ -40,6 +47,8 @@ def validate(matrix, run=subprocess.run):
         check("node", "scripts/fixture.mjs", "audit", "candidate")
         for host in ("rn", "tv"):
             check("node", "scripts/fixture.mjs", "check", "candidate", host)
+        if renderer:
+            check("node", "scripts/fixture.mjs", "companion", str(renderer), "all", "candidate")
         if after != {file: (scratch / file).read_text() for file in FILES}:
             raise ValueError("Candidate inputs changed during validation")
         return review_diff(before, after)
@@ -67,7 +76,7 @@ def dashboard(rows, candidate, changes, status):
     return "\n".join(lines)
 
 
-def main():
+def main(renderer=None):
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name in ("review.patch", "summary.md", "upstream.json"):
         (OUTPUT / name).unlink(missing_ok=True)
@@ -76,7 +85,9 @@ def main():
     current = dict(matrix["candidate"])
     status = "Registry comparison failed. No patch was prepared."
     try:
-        rows, patches = scan({})
+        if renderer and not renderer.is_file():
+            raise ValueError("Provide a reviewed local renderer archive")
+        rows, patches = scan({}, expanded=bool(renderer))
         (OUTPUT / "upstream.json").write_text(json.dumps(
             {"latest": rows, "eligible": patches}, indent=2) + "\n")
         if any(r.get("patchApplies") is False for r in rows):
@@ -87,12 +98,14 @@ def main():
             status = "No patch to review. The current candidate stays pinned."
         else:
             status = "Candidate checks failed. Keep the current pins and inspect the failing step."
-            diff = validate(matrix)
+            diff = validate(matrix, renderer=renderer)
             subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=ROOT, text=True, check=True)
             (OUTPUT / "review.patch").write_text(diff)
             status = "Both hosts passed. Inspect `review.patch` before applying it to the candidate."
     finally:
-        summary = dashboard(rows, current, patches, status)
+        scope = ("22 companion targets with the local renderer" if renderer else
+                 "13 companion targets with the released preview")
+        summary = dashboard(rows, current, patches, "Patch review covers " + scope + ".\n\n" + status)
         (OUTPUT / "summary.md").write_text(summary)
         print(summary)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -101,4 +114,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--companion", nargs="?", const="reports/renderer.tgz", type=Path)
+    args = parser.parse_args()
+    main(args.companion.resolve() if args.companion else None)

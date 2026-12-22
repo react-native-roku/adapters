@@ -208,6 +208,22 @@ The companion uses unmodified upstream packages for 24 libraries. CSS Interop st
 
 Keep this separate from the weekly released-renderer fixtures until a compatible renderer is released and device behavior is qualified. No published package or application needs to switch to the pilot.
 
+### What a successful import means
+
+The [entry tests](test/pilot/entries/fallbacks.test.mjs) exercise the installed
+companion on the host. Shared imports do not imply every native feature works.
+
+| Library | Tested boundary |
+| --- | --- |
+| Expo Document Picker | Selection rejects with `ERR_UNAVAILABLE`. |
+| Expo Image | Loading without a source rejects. Cache clearing returns `false`. |
+| React Native Worklets | Scheduled work runs in order in one JavaScript runtime. Asynchronous failures reject the promise. |
+| React Native Screens | The screen and freeze settings are independent. The freeze flag does not suspend a screen. |
+| React Native Gesture Handler | A touch gesture preserves its children. A TV app still needs remote controls for the same action. |
+
+See [the companion notes](COMPANION.md) for Expo File System limitations and
+[operation checks](#check-behavior-with-and-without-the-companion) for Video and storage.
+
 ## Inspect a release manually
 
 ```sh

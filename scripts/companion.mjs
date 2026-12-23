@@ -4,14 +4,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
-import { libraries, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
+import { developmentLibraries, withoutBinding, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
 import ts from "@typescript/typescript6";
 import paths from "../pilot/paths.json" with { type: "json" };
 
 export const name = "@react-native-roku/adapters";
-export const fields = { ...extra, libraries: { ...libraries, ...extra.libraries } };
+export const fields = { ...extra, libraries: developmentLibraries };
 export const targets = Object.keys(fields.libraries);
-export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key));
+export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key) && !withoutBinding.includes(key));
 export const integrity = (file) => "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
 
 // Resolve against the archive allowlist. Bundlers erase broken type imports
@@ -75,19 +75,24 @@ export function pack(directory, archive, profile) {
     files.set(path, bytes);
   };
   // The allowlist excludes tests, local configuration and untracked files.
-  const listing = execFileSync("git", ["ls-files", "-z", "--", "adapters", "pilot"], {
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "adapters", "pilot"], {
     cwd: root,
     encoding: "utf8",
-  });
+  }).split("\0").sort();
+  for (const file of ["LICENSE", "classes.ts", "coverage.ts", "errors.ts"]) {
+    const path = "adapters/expo-shared/" + file;
+    assert.ok(tracked.includes(path), "Missing shared Expo file " + path);
+    add("expo-shared/" + file, readFileSync(resolve(root, path)));
+  }
   const folders = new Set(targets.map((key) => basename(key)));
-  for (const path of listing.split("\0").sort()) {
+  for (const path of tracked) {
     const [, folder, subdir] = path.split("/");
     if (!folders.has(folder) || subdir !== "roku") continue;
     assert.match(path, /(?:\/LICENSE|\.(?:tsx?|mjs))$/);
     add(path.slice(path.indexOf("/") + 1), readFileSync(resolve(root, path)));
   }
   for (const key of folders) assert.ok(files.has(key + "/roku/LICENSE"), "Missing license " + key);
-  assert.ok(listing.split("\0").includes("pilot/project.mjs"));
+  assert.ok(tracked.includes("pilot/project.mjs"));
   add("project.mjs", readFileSync(resolve(root, "pilot/project.mjs")));
   checkRelativeImports(files);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));

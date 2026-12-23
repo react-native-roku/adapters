@@ -47,12 +47,15 @@ export async function verify(root, packages, companion, experiment) {
         }
     }
   }
+  const registered = experiment
+    ? [...Object.keys(experiment.fields.libraries), ...Object.keys(experiment.localPackages)]
+    : Object.keys(packages);
   assert.deepEqual(
     [...ports.library.packages].sort(),
-    [...Object.keys(packages), ...(companion ? [provider] : [])].sort(),
+    [...registered, ...(companion ? [provider] : [])].sort(),
   );
   let plugins = 0;
-  for (const name of ports.library.packages) {
+  for (const name of Object.keys(packages)) {
     const manifest = read(resolve(nm, name, "package.json"));
     if (manifest.exports?.["./plugin"]) {
       assert.ok(req(name + "/plugin"));
@@ -250,7 +253,7 @@ import {RokuRouterProvider} from "expo-router";
     write("roku.config.json", JSON.stringify({ ...config, bundler, buildPlugins: [provider] }));
     const result = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", "router-" + bundler) });
     const files = graphFiles(result.generated, bundler);
-    for (const file of ["expo-router", "expo-router/build/ExpoRoot", "expo-router/build/global-state/internalNavigationEvents"])
+    for (const file of ["expo-status-bar", "expo-router", "expo-router/build/ExpoRoot", "expo-router/build/global-state/internalNavigationEvents"])
       assert.ok(files.includes(req.resolve(file).split("node_modules/").at(-1)), bundler + " missing " + file);
     runHost(root, host, result, "router");
   }

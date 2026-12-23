@@ -53,7 +53,12 @@ test("the private package makes every target optional and leaves the renderer re
     assert.equal(pkg.scripts, undefined);
     assert.equal(pkg.dependencies, undefined);
     assert.equal(pkg.peerDependencies["react-native-roku"], renderer.version);
-    assert.equal(targets.length, 24);
+    assert.equal(targets.length, 23);
+    assert.ok(!targets.includes("expo-status-bar"));
+    assert.equal(pkg.peerDependencies["expo-status-bar"], undefined);
+    assert.equal(pkg["react-native-roku"].withoutBinding, undefined);
+    assert.equal(plan(profile, "rn").peers["expo-status-bar"], plan(profile, "rn", true).deps["expo-status-bar"]);
+    assert.deepEqual(exceptions, ["react-native-css-interop"]);
     assert.deepEqual(Object.keys(pkg.peerDependenciesMeta), targets);
     for (const key of targets) {
       assert.equal(pkg.peerDependenciesMeta[key].optional, true);
@@ -61,6 +66,8 @@ test("the private package makes every target optional and leaves the renderer re
     }
     for (const host of ["rn", "tv"]) {
       const { deps, pins } = plan(profile, host, true);
+      assert.equal(pins["expo-status-bar"].name, "expo-status-bar");
+      assert.equal(deps["expo-status-bar"], matrix[profile]["expo-status-bar"]?.version ?? packages["expo-status-bar"].upstream);
       for (const key of targets) {
         assert.equal(deps[key], pkg.peerDependencies[key], key + " must install directly from upstream");
         assert.equal(pins[key].name, key);

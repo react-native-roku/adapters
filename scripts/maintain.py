@@ -59,7 +59,11 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None, notes=No
                     raise ValueError("Expected one freshly verified candidate pair")
                 report = run_operations(scan_root, receipts[0].parent, OUTPUT / "operations")
                 if notes is not None:
-                    note = removal_note(json.loads((report / "summary.json").read_text()))
+                    summary = json.loads((report / "summary.json").read_text())
+                    if summary.get("unchanged"):
+                        notes.append("Verified without a binding on both bundlers for the tested operation — " +
+                                     ", ".join(summary["unchanged"]))
+                    note = removal_note(summary)
                     if note:
                         notes.append(note)
         if after != {file: (scratch / file).read_text() for file in FILES}:

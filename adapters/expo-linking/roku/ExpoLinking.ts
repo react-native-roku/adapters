@@ -11,7 +11,7 @@
  * read unbound by the library (`useState(ExpoLinking.getLinkingURL)`), so both
  * functions are plain closures that do not use `this`.
  */
-import { NativeModule } from "./classes.ts";
+import { NativeModule } from "../../expo-shared/classes.ts";
 
 /** The part of react-native-roku's platform object this module uses. */
 type RokuPlatform = {

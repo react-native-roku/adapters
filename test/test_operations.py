@@ -86,6 +86,7 @@ class OperationTest(unittest.TestCase):
                     out = operations.run_operations(tmp, tmp, tmp)
                 result = json.loads((out / "summary.json").read_text())
                 expected = [] if only_one else ["@react-native-async-storage/async-storage"]
+                self.assertEqual(result["unchanged"], [] if only_one else ["zustand"])
                 self.assertEqual(result["reviewRemoval"], expected)
                 self.assertEqual("Review whether" in (out / "summary.md").read_text(), bool(expected))
 

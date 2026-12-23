@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checkRelativeImports, fields } from "../scripts/companion.mjs";
+import { libraries } from "../scripts/catalog.mjs";
 import paths from "../pilot/paths.json" with { type: "json" };
 import { deepImports, inventory, report } from "../scripts/ownership.mjs";
 
@@ -30,7 +31,7 @@ test("ownership compares identities even when counts stay the same", () => {
   assert.match(result, /a .* -30 lines, restored entry, imports changed/);
   assert.match(result, /b .* added/);
   assert.match(result, /c .* removed/);
-  assert.match(result, /Outside the companion .* c/);
+  assert.match(result, /Scoped exceptions .* c/);
   assert.doesNotMatch(report({ current }), /added|removed/);
 });
 
@@ -46,17 +47,19 @@ test("packed source cannot rely on a fork's unpublished type files", () => {
 
 // Compare identities, not totals. Every exception needs a failing operation,
 // an owner and a removal test in ARCHITECTURE.md before changing this list.
-test("the companion keeps replacements, private imports and startup access within review", () => {
+test("every library, native binding, replacement, private import and permission is reviewed", () => {
   const { rows, exceptions } = inventory();
   assert.deepEqual(exceptions, ["react-native-css-interop"]);
-  const reviewed = {};
+  const reviewed = new Map();
   const replacements = new Set();
   assert.equal(fields.buildPlugin, "./project.mjs");
   for (const [name, row] of Object.entries(rows)) {
     if (row.entry) replacements.add(name);
     for (const part of row.subpaths) replacements.add(name + "/" + part);
-    const spec = fields.libraries[name];
-    const changes = [
+    const spec = fields.libraries[name] ?? libraries[name];
+    reviewed.set(name, [
+      ...Object.entries(spec.nativeModules ?? {}).map(([key, file]) => (file === null ? "absent " : "module ") + key),
+      ...Object.entries(spec.nativeComponents ?? {}).map(([key, file]) => (file === null ? "absent view " : "view ") + key),
       ...(row.entry ? ["entry"] : []),
       ...(spec.setup ? ["setup " + spec.setup] : []),
       ...(spec.nativeFiles === false ? ["skip native files"] : []),
@@ -64,23 +67,37 @@ test("the companion keeps replacements, private imports and startup access withi
       ...row.subpaths.map((key) => "subpath " + key),
       ...row.files.map((key) => "file " + key),
       ...row.imports.map((key) => "import " + key),
-    ];
-    if (changes.length) reviewed[name] = changes;
+    ]);
   }
   for (const key of Object.keys(paths))
     assert.ok(replacements.has(key), "Type override without matching JavaScript replacement: " + key);
-  assert.deepEqual(reviewed, {
+  assert.deepEqual(Object.fromEntries(reviewed), {
     expo: ["skip native files", "file build/async-require/messageSocket"],
-    "expo-asset": ["skip native files"],
-    "expo-constants": ["app manifest"],
-    "expo-modules-core": ["setup ./expo-modules-core/roku/setup.ts", "file build/ts-declarations/global"],
-    "expo-linear-gradient": ["file build/NativeLinearGradient"],
-    "expo-font": ["file build/ExpoFontLoader", "file build/FontHooks"],
+    "expo-asset": ["module ExpoAsset", "skip native files"],
+    "expo-constants": ["module ExponentConstants", "app manifest"],
+    "expo-modules-core": [
+      "module ExpoModulesCore",
+      "absent ExpoGo", "absent ExpoUpdates", "absent ExpoModulesCoreJSLogger",
+      "absent ExpoFontUtils", "absent ExpoObserve", "absent ExpoDevMenu", "absent ExpoAppMetrics",
+      "absent NativeModulesProxy", "absent NativeUnimoduleProxy", "absent EXDevLauncher", "absent ExponentKernel",
+      "setup ./expo-modules-core/roku/setup.ts", "file build/ts-declarations/global",
+    ],
+    "expo-linear-gradient": ["view ViewManagerAdapter_ExpoLinearGradient", "file build/NativeLinearGradient"],
+    "expo-font": ["module ExpoFontLoader", "file build/ExpoFontLoader", "file build/FontHooks"],
+    "expo-crypto": ["module ExpoCrypto", "module ExpoCryptoAES"],
+    "expo-document-picker": ["module ExpoDocumentPicker"],
+    "expo-linking": ["module ExpoLinking"],
+    "expo-secure-store": ["module ExpoSecureStore"],
+    "expo-splash-screen": ["module ExpoSplashScreen"],
+    "expo-status-bar": ["absent ExpoStatusBar"], // Published preview fixture only.
+    "expo-web-browser": ["module ExpoWebBrowser"],
+    "@react-native-async-storage/async-storage": ["module RNCAsyncStorage"],
+    "react-native-safe-area-context": ["module RNCSafeAreaContext", "view RNCSafeAreaProvider", "view RNCSafeAreaView"],
     "expo-image": ["entry"],
     "react-native-screens": ["entry", "import react-native-screens/src/flags"],
     "react-native-gesture-handler": ["entry", "subpath ReanimatedSwipeable", "subpath Swipeable"],
     "react-native-svg": ["entry", "subpath css"],
-    "react-native-video": ["import react-native-video/src/specs/NativeVideoManager"],
+    "react-native-video": ["module VideoManager", "view RCTVideo", "import react-native-video/src/specs/NativeVideoManager"],
     "react-native-reanimated": [
       "entry",
       "import react-native-reanimated/lib/typescript/index",

@@ -5,7 +5,7 @@
  * hold and release the AppLaunchComplete signal, so Roku records the launch as
  * complete when the app says it is ready.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

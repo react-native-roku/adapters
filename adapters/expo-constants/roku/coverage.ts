@@ -6,7 +6,7 @@
  * `Constants`, and derives `expoConfig`, `expoGoConfig`, `easConfig`, `manifest` and
  * `manifest2` from `manifest`. Every member of `Constants` is classified here.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

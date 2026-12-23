@@ -5,7 +5,7 @@
  * The rest of its calls go to react-native's `Linking`, which react-native-roku provides
  * itself; they are listed so the whole boundary is in one place.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

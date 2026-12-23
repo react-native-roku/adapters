@@ -5,7 +5,7 @@
  * random port, SHA-1 and SHA-256 in JavaScript). `ExpoCryptoAES` has the shape the library
  * needs to load and refuses every operation: react-native-roku has no AES.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkClassified, library, membersRead, nativeMembers, printCounts } from "../expo.mjs";
-import { NativeModule } from "../../../adapters/expo-linking/roku/classes.ts";
+import { NativeModule } from "../../../adapters/expo-shared/classes.ts";
 import {
   count,
   module as moduleTable,

@@ -9,9 +9,10 @@ It has no affiliation with Roku, Meta, the React Foundation or the upstream proj
 | A trial of the published preview | Use `react-native-roku@0.88.4-rc.0` and [exact aliases](#try-the-published-preview) for the libraries you use. |
 | To develop a Roku implementation | Read the [strategy and responsibilities](ARCHITECTURE.md) and [build a local companion](#local-companion-workflow). |
 
-**The default is zero work for upstream maintainers.** We own the bindings,
-version checks and releases. Reuse what works in the original library.
-Before taking on more code, [identify who owns the operation](ARCHITECTURE.md#where-changes-belong).
+**Keep new packages out of this companion.** Try the original import first.
+The [ownership policy](ARCHITECTURE.md#freeze-new-library-ownership) explains
+when to delete a binding or fix a shared platform gap. Apps and community
+maintainers can supply independent bindings without modifying the library.
 For an existing override, start with its [removal test](ARCHITECTURE.md#current-exceptions-and-the-next-smaller-test).
 
 ## Try the published preview
@@ -43,8 +44,9 @@ storage durability or physical device behavior.
 It removes the custom store and provider exports. Keep apps relying on those
 exports on their current pair. See [scope and migration risks](ARCHITECTURE.md#retiring-a-replacement).
 
-The development companion serves **24 unmodified upstream libraries** in one
-private package. CSS Interop still needs a scoped copy. The published preview
+The development app installs **24 original libraries**. The private companion
+serves 23 of them. Expo Status Bar needs no dedicated binding. CSS Interop
+still needs a scoped copy. The published preview
 cannot load this expanded companion. A public source checkout does not mean
 the companion is available on npm.
 
@@ -98,7 +100,7 @@ A public migration needs a compatible CSS Interop release.
 See the [installation notes](COMPANION.md).
 
 `pnpm maintain:companion` scans 25 libraries and considers mature patch releases for
-all 24 companion targets. If there is an eligible change it runs both the
+all 24 original packages, including Expo Status Bar. If there is an eligible change it runs both the
 released and local checks in a temporary clone of the clean checkout. Read
 `reports/weekly/summary.md`. It offers one patch only after the checks pass.
 The eleven additional targets only affect development installs. Neither command
@@ -122,6 +124,10 @@ global on AsyncStorage's first write. The companion must handle both libraries,
 including errors and cleanup. Inspect the printed `reports/operations/run-*/summary.md`
 and the linked reports. Raw results include selected files, provider, steps
 and failures. These checks use a recording host and simulated events.
+The summary lists operations that passed without any library provider in
+both apps separately from bindings ready for a removal review. Both bundlers
+must agree on versions, steps and cleanup. This measures tested operations
+only. A pass does not guarantee the rest of a package works.
 
 Use the second command for ongoing local maintenance. It runs the same
 checks only when there is an eligible update, using the freshly verified
@@ -140,10 +146,12 @@ Without that history it shows current counts only. See
 
 The table includes both development manifests, even when the released preview
 tests fewer libraries. It counts source and declaration lines under each
-library's `roku/` folder, including comments and blank lines. Shared build
+library's `roku/` folder, including comments and blank lines. Common Expo
+helpers count once. Preview-only code stays visible until deleted. Shared build
 hooks, tests and licenses are excluded. Deep imports count distinct references
 to catalog packages under `src`, `lib`, `build`, `dist` or `internal`,
-including type imports. A deep import can be public. Review changes to its
+including type imports. The report also flags private React Native imports.
+A deep import can be public. Review changes to its
 path and behavior when upgrading. Counts guide review and never approve a
 release or block a useful fix.
 
@@ -247,7 +255,7 @@ the [additional registrations](pilot/libraries.json) supply eleven more.
 The development build uses a single package with both sets. The public
 preview fixtures retain the original 13 and 12 scoped aliases.
 
-The companion uses unmodified upstream packages for 24 libraries. CSS Interop still needs a runtime patch. The project explicitly selects the companion's Router and Font plugin and trusts its exact version. The [type mappings](pilot/paths.json) apply only to the Roku compiler. Video, Reanimated and Worklets access upstream source or declaration subpaths that must be checked when upgrading.
+The app uses 24 original packages and 23 companion registrations. CSS Interop still needs a runtime patch. The project explicitly selects the companion's Router and Font plugin and trusts its exact version. The [type mappings](pilot/paths.json) apply only to the Roku compiler. Video, Reanimated and Worklets access upstream source or declaration subpaths that must be checked when upgrading.
 
 Keep this separate from the weekly released-renderer fixtures until a compatible renderer is released and device behavior is qualified. No published package or application needs to switch to the pilot.
 

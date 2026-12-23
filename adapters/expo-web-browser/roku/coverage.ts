@@ -5,7 +5,7 @@
  * at once, an authentication session rejects, and the helpers that only prepare a browser
  * answer with nothing so the library does not throw.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

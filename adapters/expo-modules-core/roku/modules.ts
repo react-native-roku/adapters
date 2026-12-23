@@ -23,9 +23,9 @@
  * coverage.test.mjs reads every `requireOptionalNativeModule` name in the installed
  * Expo libraries, so a new probe shows up as a failing test.
  */
-import { UnavailabilityError } from "./shared/errors.ts";
+import { UnavailabilityError } from "../../expo-shared/errors.ts";
 import { warnOnce } from "./shared/warn.ts";
-import type { NativeModule } from "./classes.ts";
+import type { NativeModule } from "../../expo-shared/classes.ts";
 
 /**
  * Modules that Expo libraries ask for to find out whether they exist.

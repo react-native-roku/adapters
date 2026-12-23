@@ -3,11 +3,11 @@
  *
  * On iOS and Android the native side installs `globalThis.expo` before any JavaScript
  * runs. Every name of that object, and every member of the classes on it, is
- * classified here (works / partial / not-on-roku, see ../shared/coverage.ts).
+ * classified here (works / partial / not-on-roku, see ../../expo-shared/coverage.ts).
  * coverage.test.mjs reads the library's own declaration files and fails when a name is
  * missing here, so a new upstream member shows up as a failing test.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

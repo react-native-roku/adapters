@@ -13,7 +13,7 @@
  * library's `UnavailabilityError` (code ERR_UNAVAILABLE). No instance of either class can be
  * made, so the instance methods (bytes, encoded, size, ciphertext, iv, tag, combined...) never run.
  */
-import { UnavailabilityError } from "./shared/errors.ts";
+import { UnavailabilityError } from "../../expo-shared/errors.ts";
 
 const unavailable = (name: string) => new UnavailabilityError("expo-crypto", `AES.${name}`);
 

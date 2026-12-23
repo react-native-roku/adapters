@@ -11,6 +11,10 @@ this companion serves. CSS Interop still needs a compatible release. For a
 private test map `react-native-css-interop` to its verified local archive.
 Keep that peer-adjusted fixture out of releases.
 
+Expo Status Bar needs no dedicated binding or peer in this development
+package. Keep the original import. The Expo runtime still supplies optional
+module lookup, and Roku has no physical status bar.
+
 For ordinary Video calls, import from `react-native-video`. A Video-only app
 needs no build plugin or additional trust entry. For Roku ref methods, Roku
 events or a loader that follows `setSource`, use this import in the Roku file.

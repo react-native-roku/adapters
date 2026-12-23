@@ -4,7 +4,7 @@
  * `ExpoAsset.downloadAsync` is the one native function. A Roku channel's assets are
  * packaged with it, so the address the build gave is the answer.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

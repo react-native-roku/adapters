@@ -33,10 +33,12 @@ export function inventory(base) {
       : readFileSync(resolve(root, file), "utf8");
   const names = Object.keys(JSON.parse(read("compatibility/catalog.json")).packages);
   const rows = Object.create(null);
+  const withoutBinding = [];
   for (const folder of ["adapters", "pilot"]) {
     const manifest = folder + "/libraries.json";
     if (!files.includes(manifest)) continue;
     const data = JSON.parse(read(manifest));
+    if (folder === "pilot") withoutBinding.push(...(data.withoutBinding ?? []));
     for (const [name, spec] of Object.entries(data.libraries ?? data)) {
       const prefix = folder + "/" + basename(name) + "/roku/";
       const imports = new Set();
@@ -56,7 +58,14 @@ export function inventory(base) {
       };
     }
   }
-  return { rows, exceptions: names.filter((name) => !Object.hasOwn(rows, name)) };
+  let sharedLines = 0;
+  for (const file of files.filter((path) => /^adapters\/expo-shared\/.*\.ts$/.test(path))) {
+    const source = read(file);
+    if (ts.preProcessFile(source, true, true).importedFiles.length)
+      throw new Error("Shared Expo helpers must stay self-contained: " + file);
+    sharedLines += source.split("\n").length - Number(source.endsWith("\n"));
+  }
+  return { rows, sharedLines, withoutBinding, exceptions: names.filter((name) => !Object.hasOwn(rows, name)) };
 }
 
 export function report({ base, current, previous }) {
@@ -65,11 +74,11 @@ export function report({ base, current, previous }) {
   const output = [
     "## Companion maintenance",
     "",
-    "Development sources across both manifests. These counts do not establish release coverage.",
+    "Source retained across both manifests, including preview fixtures. Counts do not establish release coverage.",
     "",
     rows.length +
       " libraries, " +
-      sum((r) => r.lines) +
+      (sum((r) => r.lines) + (current.sharedLines ?? 0)) +
       " lines, " +
       sum((r) => Number(r.entry)) +
       " replacement entries, " +
@@ -80,7 +89,11 @@ export function report({ base, current, previous }) {
       sum((r) => r.imports.length) +
       " deep imports.",
     "",
-    "Outside the companion — " + (current.exceptions.join(", ") || "none"),
+    ...(current.sharedLines ? [current.sharedLines + " lines shared across Expo bindings.", ""] : []),
+    ...(current.withoutBinding?.length ? [
+      (rows.length - current.withoutBinding.length) + " libraries with development bindings. Preview only — " + current.withoutBinding.join(", "),
+    ] : []),
+    "Scoped exceptions — " + (current.exceptions.join(", ") || "none"),
     "",
     base ? "Changes since `" + base.slice(0, 10) + "`" : "No earlier snapshot available.",
     "",
@@ -90,6 +103,7 @@ export function report({ base, current, previous }) {
   for (const [name, row] of rows) {
     const old = previous?.rows[name];
     const changes = [];
+    if (current.withoutBinding?.includes(name)) changes.push("preview only");
     if (old) {
       const delta = row.lines - old.lines;
       if (delta) changes.push((delta > 0 ? "+" : "") + delta + " lines");
@@ -118,7 +132,7 @@ export function report({ base, current, previous }) {
     if (!Object.hasOwn(current.rows, name)) output.push("| " + name + " | — | — | — | — | — | removed |");
   output.push(
     "",
-    "Before expanding a large adapter, test the unchanged library on the operation the app needs.",
+    "Keep new packages outside the companion. Test the original import, the operation and cleanup first.",
     "",
   );
   return output.join("\n");

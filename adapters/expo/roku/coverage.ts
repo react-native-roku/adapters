@@ -7,7 +7,7 @@
  * classified here. The library runs unchanged except for one file (see package.json
  * "files"), and on its plain files, not its `.native` ones (see the README).
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

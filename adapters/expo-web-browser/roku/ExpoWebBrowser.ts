@@ -18,7 +18,7 @@
  * `maybeCompleteAuthSession` and `cancelPendingBrowserOpen` are not defined on iOS
  * either, and the library handles their absence itself.
  */
-import { CodedError } from "./shared/errors.ts";
+import { CodedError } from "../../expo-shared/errors.ts";
 import { warnOnce } from "./shared/warn.ts";
 
 export default function createExpoWebBrowser() {

@@ -23,7 +23,7 @@
  *   documentsDir                                         undefined: a channel has no documents folder
  */
 import { warnOnce } from "./shared/warn.ts";
-import { EventEmitter, NativeModule, SharedObject, SharedRef } from "./classes.ts";
+import { EventEmitter, NativeModule, SharedObject, SharedRef } from "../../expo-shared/classes.ts";
 import { createModules } from "./modules.ts";
 import { createUuidFunctions } from "./uuid.ts";
 

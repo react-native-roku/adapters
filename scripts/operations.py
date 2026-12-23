@@ -33,11 +33,11 @@ def inspect_report(data, bundler, receipt):
         elif (row["operation"]["status"] != "passed" or
               any(item["operation"]["cleanup"] != "passed" for item in (row, control))):
             failures.append(name + " — incomplete operation or cleanup")
-        elif (receipt.get("name") and row.get("provider") == receipt["name"] and
-              control["provider"] is None and control["operation"]["status"] == "passed"):
+        elif (receipt.get("name") and "provider" in row and row["provider"] in (None, receipt["name"])
+              and control["provider"] is None and control["operation"]["status"] == "passed"):
             steps = row["operation"]["steps"]
             if steps and control["operation"]["steps"] == steps:
-                portable.add((name, pins[name], tuple(steps)))
+                portable.add((name, pins[name], tuple(steps), row["provider"]))
     return pins, failures, portable
 
 
@@ -82,15 +82,19 @@ def run_operations(scanner, pair, output=ROOT / "reports" / "operations"):
     pins = results["esbuild"][0]
     if pins != results["metro"][0]:
         failures.append("The two bundlers did not verify the same library versions.")
-    matched = results["esbuild"][2] & results["metro"][2]
+    matched = set() if failures else results["esbuild"][2] & results["metro"][2]
     summary = {"pair": receipt, "versions": {b: pins for b, (pins, _, _) in results.items()},
-               "reviewRemoval": [] if failures else sorted(name for name, _, _ in matched),
+               "unchanged": sorted(name for name, _, _, provider in matched if provider is None),
+               "reviewRemoval": sorted(name for name, _, _, provider in matched if provider is not None),
                "failures": failures, "deviceQualified": False}
     (report / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     lines = ["# Library operation checks", "", "Development pair `" + receipt["version"] + "`.",
              "", "Recording host only. Playback, audio and persistence still need device checks.", ""]
     lines.extend(["- " + issue for issue in failures] or [
         "Both bundlers passed the paired checks, including the expected control behavior."])
+    if summary["unchanged"]:
+        lines.extend(["", "Both bundlers ran the tested operation and cleanup without a provider for " +
+                      ", ".join(summary["unchanged"]) + "."])
     if note := removal_note(summary):
         lines.extend(["", note])
         print(note)

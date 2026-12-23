@@ -20,7 +20,7 @@
  * Not here: the synchronous `digest` and `digestString` (react-native-roku has only
  * asynchronous digests; the library does not need them, it uses `digestAsync`).
  */
-import { UnavailabilityError } from "./shared/errors.ts";
+import { UnavailabilityError } from "../../expo-shared/errors.ts";
 
 /** The part of `react-native-roku/crypto` this module calls. */
 export interface CryptoSource {

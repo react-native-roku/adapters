@@ -1,4 +1,5 @@
 {
+  "withoutBinding": ["expo-status-bar"],
   "libraries": {
     "expo-font": {
       "nativeModules": {

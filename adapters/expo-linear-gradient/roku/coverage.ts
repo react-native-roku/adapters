@@ -5,7 +5,7 @@
  * `ViewManagerAdapter_ExpoLinearGradient`). react-native-roku draws it with its own gradient,
  * on Roku's OpenGL Effect node (OS 16 and newer).
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

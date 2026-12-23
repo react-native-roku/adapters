@@ -7,7 +7,7 @@
  * `requireOptionalNativeModule`, gets `null`, and skips its optional calls; the
  * `StatusBar` it renders is react-native's, which react-native-roku provides.
  */
-import { no, works, count, type Table } from "./shared/coverage.ts";
+import { no, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

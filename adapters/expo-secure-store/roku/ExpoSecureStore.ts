@@ -22,7 +22,7 @@
  * The accessibility options (`keychainAccessible`) are an iOS setting; Android ignores
  * them, and so does this.
  */
-import { UnavailabilityError } from "./shared/errors.ts";
+import { UnavailabilityError } from "../../expo-shared/errors.ts";
 
 /** The part of react-native-roku's platform object this module uses. */
 type RokuPlatform = {

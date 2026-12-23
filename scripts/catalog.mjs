@@ -8,7 +8,13 @@ const read = (path) => JSON.parse(readFileSync(resolve(root, path)));
 export const { renderer, developmentRenderer, sources, packages } = read("compatibility/catalog.json");
 export const matrix = read("compatibility/matrix.json");
 export const libraries = read("adapters/libraries.json");
-export const additional = read("pilot/libraries.json");
+// Keep the published preview reproducible when the new renderer can drop a binding.
+export const { withoutBinding, ...additional } = read("pilot/libraries.json");
+export const developmentLibraries = { ...libraries, ...additional.libraries };
+for (const name of withoutBinding) {
+  assert.ok(Object.hasOwn(libraries, name), "Unknown preview binding " + name);
+  delete developmentLibraries[name];
+}
 export const toolchain = read("fixtures/toolchain.json");
 
 export function plan(profile, host, expanded = false) {
@@ -32,7 +38,7 @@ export function plan(profile, host, expanded = false) {
     ) {
       const { version, integrity } = changes[name] ?? { version: p.upstream, integrity: p.integrity };
       pins[name] = { name, version, integrity };
-      peers[name] = version;
+      if (!expanded || Object.hasOwn(developmentLibraries, name)) peers[name] = version;
     } else pins[name] = { name: p.preview, version: p.version, integrity: p.previewIntegrity };
   }
   const deps = { ...toolchain.shared, "react-native": toolchain.hosts[host] };

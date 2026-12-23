@@ -19,9 +19,31 @@ example open `docs/porting-a-library.md` in the [pinned renderer checkout](READM
 | Roku implementation | Translate one library's native contract to those services, including errors and cleanup | Bind `RCTVideo`, release the surface on unmount and report native events. |
 
 A companion is a **delivery option** for that last row. When the original
-library ships its own factory, it can use the same contract and tests. By default
-this repository maintains the optional provider, compatibility checks and
-migration instructions. An upstream author can leave their package untouched.
+library ships its own factory, it can use the same contract and tests. Any
+app or community maintainer can supply a binding independently. An upstream
+author can leave their package untouched.
+
+## Freeze new library ownership
+
+Keep new packages out of the central companion. A successful test with the
+original package is the preferred result. If there is no owner for a missing
+operation, document the limitation. A new version or API does not create a
+commitment to implement it.
+
+| Decision | Evidence and action |
+| --- | --- |
+| Delete | Both bundlers run the same operation and cleanup with the original package. Keep the regression test. |
+| Generalize | A React Native example reproduces the failure without the library. Fix the shared capability in the renderer. |
+| Minimize | A consumer needs a specific native call. Bind that contract, preserving public imports and types. |
+| Transfer | An app, community or upstream maintainer volunteers. Verify their provider alone, then remove ours. |
+| Retire | No supported consumer requires the operation. Check indirect imports, document the last working pair and keep rollback available. |
+
+An exception needs a real consumer, a reproducible failure with the stock
+package, evidence that a smaller change fails, a willing maintenance owner
+and a test for deletion. Record these here before updating the reviewed
+identities in the tests. Keep unrelated fixes and new support separate.
+The renderer owns shared platform capabilities. The owner of an independent
+binding handles its own issue reports, version checks and releases.
 
 ## Default to zero upstream maintenance
 
@@ -35,11 +57,11 @@ Start with the public import and type declarations. If only a few consumers
 need extra behavior, let them import it explicitly from the companion. Never
 make all consumers adopt an extension for one app.
 
-The [ownership test](test/ownership.test.mjs) compares specific replacement
-entries, subpaths, files, private imports and startup access. Removing one cannot hide adding
-another. Before changing the list, record the operation, the smaller approach
-that failed, who will test it and what would allow deletion. Remove the record
-when the workaround goes away. A passing check cannot judge the reason.
+The [ownership test](test/ownership.test.mjs) compares package names, native
+modules, views, declared absences, replacement entries, subpaths, files,
+private imports and startup access. Removing one cannot hide adding another.
+Delete its review record when the workaround goes away. The test checks the
+identities. A maintainer still judges whether the exception is justified.
 
 ## Before asking an upstream maintainer for a change
 
@@ -107,6 +129,13 @@ existing test and report. No separate tracking file is required.
 | Security advisory | Triage promptly outside the weekly schedule. Identify affected versions and reachable behavior before choosing the fix. |
 
 ## Retiring a replacement
+
+For example, Expo Status Bar uses an optional native lookup. The existing
+Expo runtime handles the missing module. The development companion omits
+the registration, peer and source folder while the test app keeps the
+original package. Record this transition in `withoutBinding` in
+[pilot/libraries.json](pilot/libraries.json) while older fixtures still
+need the declaration. A library can still use other bindings transitively.
 
 For one binding at a time, compare the last working pair with a candidate
 that omits the local binding. A declaration or a new source file is a lead.
@@ -199,7 +228,7 @@ one device contract. Revisit the binding when the named operation works without 
 | Crypto | Expose renderer-provided operations | Check supported operations and refusal of unavailable ones. |
 | Linking | Supply launch and subsequent URLs | Check initial URL, listener lifetime and cleanup. |
 | Secure Store | Preserve existing registry keys and refuse unsupported authentication | Registry storage lacks keychain protection. Verify migration and rollback before switching. |
-| Status Bar | Declare the optional module absent | Try the unmodified import and optional calls without that declaration. |
+| Status Bar, released preview only | Preserve the older optional absence declaration | The development Router fixture already mounts the original component and checks its optional edge without this binding. Retire the declaration with the preview. |
 | Video | Supply the video view and native commands | Test pause, seek, source changes, event order, unmount and real playback. |
 | AsyncStorage | Bridge asynchronous registry reads and writes | Check failed writes, persistence, upgrade and rollback. |
 | Safe Area Context | Supply viewport insets and views | Verify layout updates without double padding. |
@@ -250,7 +279,7 @@ PRs and a separate dashboard until repeated work justifies them.
 | --- | --- | --- |
 | Stable 0.88.3 | Bundled adapters | Existing rollback option for consumers on this release |
 | Published 0.88.4-rc.0 | Native module and view companions | The existing fixtures exercise 13 upstream packages alongside 12 scoped copies |
-| Development renderer and private companion | 24 upstream packages with optional peers, plus one scoped copy in the full apps | Packed host tests on React Native and React Native TV, Metro and esbuild, and a separate Video-only app |
+| Development renderer and private companion | 23 optional peers, original Status Bar without a binding and one scoped CSS copy | Packed host tests on React Native and React Native TV, Metro and esbuild, and a separate Video-only app |
 
 The development renderer uses 0.88.4-rc.1. The released preview remains
 0.88.4-rc.0. Verify the commit and digest for each local run. Do not substitute

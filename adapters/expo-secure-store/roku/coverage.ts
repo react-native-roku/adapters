@@ -5,7 +5,7 @@
  * channels; it is not a secure enclave, so protection the library promises that Roku
  * cannot keep is refused and not pretended.
  */
-import { no, partial, works, count, type Table } from "./shared/coverage.ts";
+import { no, partial, works, count, type Table } from "../../expo-shared/coverage.ts";
 
 export { count };
 

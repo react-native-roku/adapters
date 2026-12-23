@@ -8,7 +8,7 @@ import {
   NativeModule,
   SharedObject,
   SharedRef,
-} from "../../../adapters/expo-modules-core/roku/classes.ts";
+} from "../../../adapters/expo-shared/classes.ts";
 import { createExpoGlobal, installExpoGlobal } from "../../../adapters/expo-modules-core/roku/install.ts";
 import {
   ABSENT_MODULES,

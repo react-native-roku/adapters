@@ -19,7 +19,7 @@ const app = mountApplication({
   text: { prepare() {}, metrics: () => ({ lineHeight: 24, width: value => value.length * 10 }) },
   onError: error => errors.push(error),
   requestExit: () => errors.push(Error("Unexpected exit")),
-  webTransport: async () => { throw Error("Router test is offline"); },
+  webTransport: async () => { throw Error("Recording test is offline"); },
 });
 
 async function screen(text, active, hidden) {
@@ -29,7 +29,8 @@ async function screen(text, active, hidden) {
         [...scene.nodes.values()].some(node => node.fields.text === text)) return;
     await wait(20);
   }
-  assert.fail("Expected " + text + " with only " + active + " enabled");
+  const labels = [...scene.nodes.values()].map(node => node.fields.text).filter(Boolean);
+  assert.fail(JSON.stringify({ text, labels, active, enabled: app.input.isTargetEnabled(active), hidden }));
 }
 
 async function router() {

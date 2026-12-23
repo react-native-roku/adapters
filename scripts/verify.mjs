@@ -306,7 +306,7 @@ export async function verifyVideo(root, { name }) {
       return <View>
         <Pressable nativeID="replace" onPress={replace}><Text>Replace</Text></Pressable>
         <Video ref={ref} paused source={{uri:"https://fixture.invalid/first.mp4", type:"video/mp4"}}
-          style={{width:320,height:180}}
+          style={{width:640,height:360}}
           renderLoader={({source}) => <Text>{typeof source === "object" && source?.uri}</Text>} />
       </View>;
     }`);

@@ -144,7 +144,7 @@ void [ImageNativeModule, ImageRef, useImage];
     }),
   );
   run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", root]);
-  const imports = checkAPIs(root, experiment?.name);
+  const imports = checkAPIs(root, packages, experiment?.name);
   if (experiment) {
     // Restoring an upstream entry must never require a minimum number of overrides.
     const entries = new Map(ports.library.entries);

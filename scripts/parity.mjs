@@ -5,11 +5,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 
-export function checkAPIs(root, companion) {
+export function checkAPIs(root, packages, companion) {
   const req = createRequire(resolve(root, "package.json"));
   const ts = req("@typescript/typescript6");
   const { library } = req("react-native-roku/build/project").prepareLibraryBindings(root);
-  const projects = [...library.packages].filter((n) => n !== (companion ?? "roku-companion-fixture")).sort();
+  // An original package stays in the API checks after we retire its last binding.
+  const projects = Object.keys(packages).sort();
   assert.equal(projects.length, 25);
   const entries = new Map(library.entries);
   const options = ts.parseJsonConfigFileContent(

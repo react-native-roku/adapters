@@ -51,8 +51,10 @@ project only. Keep the other targets' TypeScript configurations unchanged.
 - **Expo Router** uses Expo's entry and hooks with the companion's route discovery.
   Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need
   migration. Check repeated query values and use a regular Stack with headers hidden.
-- **Reanimated** targets version 4. Check JavaScript consumers for the removed
-  `useAnimatedGestureHandler` hook.
+- **Reanimated** uses React Native Web style helpers on the JavaScript path.
+  Install `react-native-web` alongside Reanimated and Worklets. The reference
+  pins 0.21.4. Use a single-runtime dispatch path for synchronous work.
+  Worklets rejects `runOnUISync` on this target.
 - **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.
   Guard file access on Roku.
 - **CSS Interop** keeps the published alias

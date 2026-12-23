@@ -39,6 +39,11 @@ for (const mode of modes(directory, selected)) {
   // The SDK frontend externalizes TypeScript for a later compilation stage.
   // Node needs the standalone frontend with the same production configuration.
   const { generated } = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku/recording") });
+  if (mode === "pair") {
+    const graph = JSON.parse(readFileSync(resolve(generated, "frontend.metafile.json")));
+    for (const path of Object.keys(graph.inputs))
+      assert.ok(!path.startsWith("../"), "Unexpected input outside the reference app: " + path);
+  }
   const host = resolve(root, "host.mjs");
   req("esbuild").buildSync({
     stdin: { contents: readFileSync(resolve(source, "host.mjs"), "utf8"), resolveDir: root },

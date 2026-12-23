@@ -14,7 +14,7 @@ import {
   type RouteParams,
 } from "./routeTree";
 import type { ParamChanges, RouterHref, RouterSnapshot } from "./RouterStore";
-import { formatHref, normalizeHref, owns, sameParameter, updateQuery } from "./RouterStore";
+import { LocationStore, formatHref, normalizeHref, owns, sameParameter, updateQuery } from "./RouterStore";
 
 /** What the hooks and the imperative `router` need from a location store. The flat
  * `RouterStore` and the file-based `NavigationStore` both provide it. */
@@ -130,19 +130,16 @@ const sameRoute = (route: NavRoute, entry: RouteChainEntry, query: RouteParams) 
  * with its own routes, nested the way the layouts nest. A stack keeps the screens a
  * push covered; tabs keep every tab that was visited. Hooks read it through
  * `RokuRouterProvider`, as they read a `RouterStore`. */
-export class NavigationStore implements RouterLike {
+export class NavigationStore extends LocationStore implements RouterLike {
   readonly root: RouteNode;
   private publicStates = new WeakMap<NavState, FacadeState>();
-  private readonly listeners = new Set<() => void>();
   private readonly navigators = new Map<RouteNode, NavigatorConfig>();
   private readonly routeListeners = new Map<string, Map<RouteEvent, Set<(event: NavigationEvent) => void>>>();
   private readonly routeOptions = new Map<string, Readonly<Record<string, unknown>>>();
-  private sequence = 0;
   private optionsVersion = 0;
   private version = 0;
   private readonly pendingBlur: string[] = [];
   private readonly pendingFocus: string[] = [];
-  private disposed = false;
   private state: NavState = { routes: [], index: 0, history: [] };
   private byKey = new Map<string, NavRoute>();
   private focused = new Set<string>();
@@ -156,6 +153,7 @@ export class NavigationStore implements RouterLike {
     initialHref: RouterHref = "/",
     private readonly options: NavigationOptions = {},
   ) {
+    super();
     this.root = Array.isArray(keys) ? buildRouteTree(keys as string[]) : (keys as RouteNode);
     const chain = this.resolve(initialHref);
     this.state = this.buildState(this.root, chain.entries, 0, chain.query);
@@ -164,14 +162,6 @@ export class NavigationStore implements RouterLike {
 
   // -- reading --------------------------------------------------------------
   getSnapshot = (): RouterSnapshot => this.snapshot;
-  subscribe = (listener: () => void): (() => void) => {
-    this.assertActive();
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-  get listenerCount(): number {
-    return this.listeners.size;
-  }
   /** The state of the navigator held by a layout route (the root layout's by `rootKey`). */
   getNavigatorState(routeKey: string): NavState | undefined {
     return routeKey === this.rootKey ? this.state : this.byKey.get(routeKey)?.state;
@@ -562,10 +552,8 @@ export class NavigationStore implements RouterLike {
     });
     this.commit(update(this.state));
   }
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.listeners.clear();
+  override dispose(): void {
+    super.dispose();
     this.routeListeners.clear();
   }
 
@@ -620,9 +608,6 @@ export class NavigationStore implements RouterLike {
     };
   }
 
-  private newKey(): string {
-    return `roku-route-${++this.sequence}`;
-  }
   private buildRoute(
     chain: readonly RouteChainEntry[],
     index: number,
@@ -988,11 +973,5 @@ export class NavigationStore implements RouterLike {
         ? this.routeListeners.get(event.target)?.get(event.type)
         : new Set(scope?.flatMap((key) => [...(this.routeListeners.get(key)?.get(event.type) ?? [])]));
     if (listeners) for (const listener of [...listeners]) listener(event);
-  }
-  private publish(): void {
-    for (const listener of [...this.listeners]) listener();
-  }
-  private assertActive(): void {
-    if (this.disposed) throw new RokuHostError("C09_ROUTER_DISPOSED", "The router was disposed");
   }
 }

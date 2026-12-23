@@ -25,6 +25,10 @@ const source = Object.entries(entries)
       "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
   )
   .join("\n") + `
+  export { createElement } from "react";
+  export { createNativeRoot } from "react-native-roku";
+  export { RecordingSceneGraph } from "react-native-roku/testing";
+  export { RouterStore, RokuRouterProvider } from ${JSON.stringify(join(provider, libraries["expo-router"].entry))};
   export * as navigation from ${JSON.stringify(join(provider, libraries["expo-router"].subpaths["react-navigation"]))};
   export { default as createPicker } from ${JSON.stringify(factory)};
   export function loadPicker() { return require("expo-document-picker"); }
@@ -34,6 +38,7 @@ const source = Object.entries(entries)
 const { outputFiles } = req("esbuild").buildSync({
   stdin: { contents: source, resolveDir: modules },
   alias: {
+    "react-native-screens": join(provider, libraries["react-native-screens"].entry),
     "react-native": resolveAdapter("react-native"),
     // Exercise Expo's real module lookup without booting the whole Expo app.
     expo: join(modules, "expo-modules-core/build/requireNativeModule.js"),
@@ -43,8 +48,9 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { navigation, createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
-  "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
+const { createElement, createNativeRoot, RecordingSceneGraph, RouterStore, RokuRouterProvider,
+  navigation, createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
+  "data:text/javascript;base64," + Buffer.from(outputFiles[0].text + "\n//# sourceURL=packed-fallback-tests.mjs").toString("base64")
 );
 
 test("remote fallbacks preserve upstream gesture states and directions", () => {
@@ -137,5 +143,65 @@ test("unavailable navigators return independent state and never handle actions",
     }
     assert.equal(router.getStateForAction({}), null);
     assert.equal(router.shouldActionChangeFocus({}), false);
+  }
+});
+
+test("worklets share one queue for named runtimes, IDs and UI work", async () => {
+  const events = [];
+  const runtime = work.createWorkletRuntime("worker", () => events.push("init"));
+  work.scheduleOnRuntime(runtime, () => events.push("runtime"));
+  work.scheduleOnRuntimeWithId(runtime.id, () => events.push("id"));
+  work.runOnJS(() => events.push("js"))();
+  assert.equal(work.runOnRuntimeSyncWithId(runtime.id, (v) => v * 3, 2), 6);
+  assert.deepEqual(events, []);
+  await assert.rejects(work.runOnRuntimeAsyncWithId(runtime.id, () => { throw Error("failed"); }), /failed/);
+  assert.deepEqual(events, ["init", "runtime", "id", "js"]);
+  assert.equal(work.abortWorkletRuntime(runtime.id), true);
+  assert.equal(work.abortWorkletRuntime(runtime.id), false);
+});
+
+test("mounted navigation subscriptions detach and gesture hooks keep instance state", async () => {
+  const store = new RouterStore("/home");
+  const scene = new RecordingSceneGraph();
+  const root = createNativeRoot(scene, {
+    viewport: { width: 800, height: 600 },
+    text: {
+      prepare() {},
+      metrics: () => ({ lineHeight: 20, width: (text) => text.length * 7 }),
+      fontAsset: () => "fixture:/regular.ttf",
+      preparedFieldFont: () => scene.root,
+      readRetainedFontLineHeight: () => 20,
+    },
+  });
+  const ref = navigation.createNavigationContainerRef();
+  const instances = [];
+  function Screen() {
+    instances.push([gestures.useTapGesture(), gestures.useHoverGesture(), gestures.useExclusiveGestures()]);
+    return null;
+  }
+  try {
+    root.render(createElement(RokuRouterProvider, { store }, createElement(Screen), createElement(Screen)));
+    await root.whenCommitted();
+    root.flush();
+    assert.equal(ref.isReady(), true);
+    const [first, second] = instances;
+    assert.notEqual(first[0].gestureRelations.waitFor, second[0].gestureRelations.waitFor);
+    assert.deepEqual(first[1].config, { hoverEffect: 0 });
+    assert.notEqual(first[2].detectorCallbacks, second[2].detectorCallbacks);
+    let events = 0;
+    const listener = () => events++;
+    const old = ref.addListener("state", listener);
+    const stop = ref.addListener("state", listener);
+    old();
+    ref.removeListener("options", listener);
+    store.push("/next");
+    ref.removeListener("state", listener);
+    store.back();
+    assert.equal(events, 1);
+    stop();
+    assert.equal(store.listenerCount, 0);
+  } finally {
+    root.unmount();
+    store.dispose();
   }
 });

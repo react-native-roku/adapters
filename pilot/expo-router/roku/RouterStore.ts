@@ -129,19 +129,12 @@ function normalize(
  * query parameters and its canonical text. Relative and malformed hrefs throw. */
 export const normalizeHref = normalize;
 
-/** Generic location mechanics. Product routes and availability remain catalog-owned. */
-export class RouterStore {
+/** Shared subscription lifetime and route identities for both stores. */
+export abstract class LocationStore {
   private readonly listeners = new Set<() => void>();
   private sequence = 0;
-  private stack: RouterSnapshot[];
   private disposed = false;
-  constructor(
-    initialHref: RouterHref = "/",
-    private readonly resolvePathParams?: (pathname: string) => RouteParams,
-  ) {
-    this.stack = [this.create(initialHref)];
-  }
-  getSnapshot = (): RouterSnapshot => this.stack[this.stack.length - 1];
+
   subscribe = (listener: () => void): (() => void) => {
     this.assertActive();
     this.listeners.add(listener);
@@ -150,6 +143,32 @@ export class RouterStore {
   get listenerCount(): number {
     return this.listeners.size;
   }
+  dispose(): void {
+    this.disposed = true;
+    this.listeners.clear();
+  }
+  protected newKey(): string {
+    return `roku-route-${++this.sequence}`;
+  }
+  protected publish(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+  protected assertActive(): void {
+    if (this.disposed) throw new RokuHostError("C09_ROUTER_DISPOSED", "The router was disposed");
+  }
+}
+
+/** Generic location mechanics. Product routes and availability remain catalog-owned. */
+export class RouterStore extends LocationStore {
+  private stack: RouterSnapshot[];
+  constructor(
+    initialHref: RouterHref = "/",
+    private readonly resolvePathParams?: (pathname: string) => RouteParams,
+  ) {
+    super();
+    this.stack = [this.create(initialHref)];
+  }
+  getSnapshot = (): RouterSnapshot => this.stack[this.stack.length - 1];
   canGoBack(): boolean {
     return this.stack.length > 1;
   }
@@ -213,10 +232,8 @@ export class RouterStore {
     const next = updateQuery(current.queryParams, path, params);
     this.replace({ pathname: current.pathname, params: next });
   }
-  dispose(): void {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.listeners.clear();
+  override dispose(): void {
+    super.dispose();
     this.stack = [this.stack[0]];
   }
   private create(href: RouterHref): RouterSnapshot {
@@ -235,7 +252,7 @@ export class RouterStore {
         );
     return Object.freeze({
       ...route,
-      key: `roku-route-${++this.sequence}`,
+      key: this.newKey(),
       queryParams: route.params,
       params: Object.freeze({
         ...route.params,
@@ -243,11 +260,5 @@ export class RouterStore {
       }),
       segments: Object.freeze(route.pathname.split("/").filter(Boolean)),
     });
-  }
-  private publish() {
-    for (const listener of [...this.listeners]) listener();
-  }
-  private assertActive() {
-    if (this.disposed) throw new RokuHostError("C09_ROUTER_DISPOSED", "The router was disposed");
   }
 }

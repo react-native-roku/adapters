@@ -88,6 +88,11 @@ test("flat and file routers preserve the same URL bindings and query updates", (
     assert.equal(store.getSnapshot().href, "/titles/42/a%2Fb/a%20b?sort=title&tag=one%2Ctwo");
     store.replace(repeated.href);
     assert.deepEqual(store.getSnapshot().queryParams.tag, ["one", "two"]);
+    const stop = store.subscribe(() => assert.fail("disposed store notified"));
     store.dispose();
+    stop();
+    store.dispose();
+    assert.equal(store.listenerCount, 0);
+    assert.throws(() => store.subscribe(() => {}), /disposed/);
   }
 });

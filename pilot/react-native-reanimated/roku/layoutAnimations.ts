@@ -8,50 +8,6 @@ import { keyframeCompletions, noteLayoutAnimation } from "./layoutAnimationNote"
  * returns the builder and nothing is configured. Using one says so once in development.
  */
 
-export interface LayoutAnimationBuilder {
-  duration(...args: unknown[]): this;
-  delay(...args: unknown[]): this;
-  springify(...args: unknown[]): this;
-  damping(...args: unknown[]): this;
-  mass(...args: unknown[]): this;
-  stiffness(...args: unknown[]): this;
-  overshootClamping(...args: unknown[]): this;
-  restDisplacementThreshold(...args: unknown[]): this;
-  restSpeedThreshold(...args: unknown[]): this;
-  dampingRatio(...args: unknown[]): this;
-  energyThreshold(...args: unknown[]): this;
-  easing(...args: unknown[]): this;
-  rotate(...args: unknown[]): this;
-  randomDelay(...args: unknown[]): this;
-  reduceMotion(...args: unknown[]): this;
-  withInitialValues(...args: unknown[]): this;
-  withCallback(...args: unknown[]): this;
-  build(): () => Record<string, never>;
-}
-export interface LayoutAnimationBuilderClass {
-  new (): LayoutAnimationBuilder;
-  duration(...args: unknown[]): LayoutAnimationBuilder;
-  delay(...args: unknown[]): LayoutAnimationBuilder;
-  springify(...args: unknown[]): LayoutAnimationBuilder;
-  damping(...args: unknown[]): LayoutAnimationBuilder;
-  mass(...args: unknown[]): LayoutAnimationBuilder;
-  stiffness(...args: unknown[]): LayoutAnimationBuilder;
-  overshootClamping(...args: unknown[]): LayoutAnimationBuilder;
-  restDisplacementThreshold(...args: unknown[]): LayoutAnimationBuilder;
-  restSpeedThreshold(...args: unknown[]): LayoutAnimationBuilder;
-  dampingRatio(...args: unknown[]): LayoutAnimationBuilder;
-  energyThreshold(...args: unknown[]): LayoutAnimationBuilder;
-  easing(...args: unknown[]): LayoutAnimationBuilder;
-  rotate(...args: unknown[]): LayoutAnimationBuilder;
-  randomDelay(...args: unknown[]): LayoutAnimationBuilder;
-  reduceMotion(...args: unknown[]): LayoutAnimationBuilder;
-  withInitialValues(...args: unknown[]): LayoutAnimationBuilder;
-  withCallback(...args: unknown[]): LayoutAnimationBuilder;
-  build(): () => Record<string, never>;
-  createInstance(): LayoutAnimationBuilder;
-  readonly presetName: string;
-}
-
 const chainable = [
   "duration",
   "delay",
@@ -71,6 +27,19 @@ const chainable = [
   "withInitialValues",
   "withCallback",
 ] as const;
+
+// The same methods are installed on the class and its instances below.
+type Chainable = {
+  [Method in (typeof chainable)[number]]: (...args: unknown[]) => LayoutAnimationBuilder;
+};
+export interface LayoutAnimationBuilder extends Chainable {
+  build(): () => Record<string, never>;
+}
+export interface LayoutAnimationBuilderClass extends LayoutAnimationBuilder {
+  new (): LayoutAnimationBuilder;
+  createInstance(): LayoutAnimationBuilder;
+  readonly presetName: string;
+}
 
 function builder(presetName: string): LayoutAnimationBuilderClass {
   class Builder {

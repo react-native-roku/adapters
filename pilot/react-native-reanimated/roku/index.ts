@@ -7,16 +7,10 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
-import { View, Text } from "react-native";
-import { Image } from "react-native";
-import { FlatList } from "react-native";
+import { FlatList, Image, ScrollView, Text, View } from "react-native";
 const State = { FAILED: 1, BEGAN: 2, CANCELLED: 3, ACTIVE: 4, END: 5 } as const;
-import { ScrollView } from "react-native";
-import { observeScrollOffset } from "react-native-roku/native";
-import { styleComponent } from "react-native-roku/native";
+import { degraded, observeScrollOffset, rokuColor, styleComponent } from "react-native-roku/native";
 import { createDerivedMapper } from "./derivedValue";
-import { degraded } from "react-native-roku/native";
-import { rokuColor } from "react-native-roku/native";
 import { RokuHostError } from "react-native-roku";
 import {
   animationClock,

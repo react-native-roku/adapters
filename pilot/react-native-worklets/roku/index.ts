@@ -50,12 +50,7 @@ export function executeOnUIRuntimeSync<TArgs extends unknown[], TResult>(
 ): Work<TArgs, TResult> {
   return work;
 }
-export function runOnRNSync<TArgs extends unknown[], TResult>(
-  work: Work<TArgs, TResult>,
-  ...args: TArgs
-): TResult {
-  return work(...args);
-}
+export const runOnRNSync = runOnUISync;
 export function scheduleOnRN<TArgs extends unknown[]>(
   work: (...args: TArgs) => unknown,
   ...args: TArgs
@@ -68,30 +63,13 @@ export function runOnJS<TArgs extends unknown[], TResult>(
   return (...args) => scheduleOnRN(work, ...args);
 }
 /** Runs `work` a turn later, as the library runs it on the UI thread. */
-export function scheduleOnUI<TArgs extends unknown[]>(
-  work: (...args: TArgs) => unknown,
-  ...args: TArgs
-): void {
-  later(() => work(...args));
-}
-export function runOnUI<TArgs extends unknown[]>(
-  work: (...args: TArgs) => unknown,
-): (...args: TArgs) => void {
-  return (...args) => scheduleOnUI(work, ...args);
-}
+export const scheduleOnUI = scheduleOnRN;
+export const runOnUI = runOnJS;
 export function runOnUIAsync<TArgs extends unknown[], TResult>(
   work: Work<TArgs, TResult>,
   ...args: TArgs
 ): Promise<TResult> {
-  return new Promise((resolve, reject) => {
-    later(() => {
-      try {
-        resolve(work(...args));
-      } catch (failure) {
-        reject(failure);
-      }
-    });
-  });
+  return Promise.resolve().then(() => work(...args));
 }
 
 /** A named place to run work. On Roku every runtime is the one JS runtime. */
@@ -100,7 +78,8 @@ export interface WorkletRuntime {
   readonly id: number;
 }
 let nextRuntimeId = 4;
-const runtimes = new Map<number, WorkletRuntime>();
+// Never retain the named runtime object or its user-supplied name.
+const runtimeIds = new Set<number>();
 export function createWorkletRuntime(
   config?: string | { name?: string; initializer?: () => void },
   initializer?: () => void,
@@ -108,27 +87,21 @@ export function createWorkletRuntime(
   const name = (typeof config === "string" ? config : config?.name) ?? "anonymous";
   const start = typeof config === "string" ? initializer : (config?.initializer ?? initializer);
   const runtime = Object.freeze({ name, id: nextRuntimeId++ });
-  runtimes.set(runtime.id, runtime);
+  runtimeIds.add(runtime.id);
   if (start) scheduleOnUI(start);
   return runtime;
 }
 export function abortWorkletRuntime(runtimeId: number): boolean {
-  return runtimes.delete(runtimeId);
+  return runtimeIds.delete(runtimeId);
 }
 export function scheduleOnRuntime<TArgs extends unknown[]>(
-  _runtime: WorkletRuntime,
+  _runtime: WorkletRuntime | number,
   work: (...args: TArgs) => unknown,
   ...args: TArgs
 ): void {
   scheduleOnUI(work, ...args);
 }
-export function scheduleOnRuntimeWithId<TArgs extends unknown[]>(
-  _runtimeId: number,
-  work: (...args: TArgs) => unknown,
-  ...args: TArgs
-): void {
-  scheduleOnUI(work, ...args);
-}
+export const scheduleOnRuntimeWithId = scheduleOnRuntime;
 export function runOnRuntime<TArgs extends unknown[]>(
   _runtime: WorkletRuntime,
   work: (...args: TArgs) => unknown,
@@ -136,39 +109,27 @@ export function runOnRuntime<TArgs extends unknown[]>(
   return runOnUI(work);
 }
 export function runOnRuntimeSync<TArgs extends unknown[], TResult>(
-  _runtime: WorkletRuntime,
+  _runtime: WorkletRuntime | number,
   work: Work<TArgs, TResult>,
   ...args: TArgs
 ): TResult {
   return work(...args);
 }
-export function runOnRuntimeSyncWithId<TArgs extends unknown[], TResult>(
-  _runtimeId: number,
-  work: Work<TArgs, TResult>,
-  ...args: TArgs
-): TResult {
-  return work(...args);
-}
+export const runOnRuntimeSyncWithId = runOnRuntimeSync;
 export function runOnRuntimeAsync<TArgs extends unknown[], TResult>(
-  _runtime: WorkletRuntime,
+  _runtime: WorkletRuntime | number,
   work: Work<TArgs, TResult>,
   ...args: TArgs
 ): Promise<TResult> {
   return runOnUIAsync(work, ...args);
 }
-export function runOnRuntimeAsyncWithId<TArgs extends unknown[], TResult>(
-  _runtimeId: number,
-  work: Work<TArgs, TResult>,
-  ...args: TArgs
-): Promise<TResult> {
-  return runOnUIAsync(work, ...args);
-}
+export const runOnRuntimeAsyncWithId = runOnRuntimeAsync;
 
 /** Values are not copied between runtimes, so making one shareable returns it. */
 export const makeShareable = <T>(value: T): T => value;
-export const makeShareableCloneRecursive = <T>(value: T): T => value;
-export const makeShareableCloneOnUIRecursive = <T>(value: T): T => value;
-export const createSerializable = <T>(value: T): T => value;
+export const makeShareableCloneRecursive = makeShareable;
+export const makeShareableCloneOnUIRecursive = makeShareable;
+export const createSerializable = makeShareable;
 export const createShareable = <T>(_runtime: unknown, value: T): T => value;
 export const isShareable = (_value?: unknown): boolean => false;
 export const isShareableRef = (_value?: unknown): boolean => false;
@@ -200,7 +161,7 @@ export function createSynchronizable<T>(initial: T): Synchronizable<T> {
 
 // Use the upstream signatures without a runtime import. A native resolver
 // can select featureFlags.native.ts even for an explicit .ts request.
-type Flags = typeof import("react-native-worklets/src/featureFlags/featureFlags");
+type Flags = typeof import("react-native-worklets");
 export const getStaticFeatureFlag: Flags["getStaticFeatureFlag"] = () => false;
 export const getDynamicFeatureFlag: Flags["getDynamicFeatureFlag"] = () => false;
 export const setDynamicFeatureFlag: Flags["setDynamicFeatureFlag"] = () => undefined;

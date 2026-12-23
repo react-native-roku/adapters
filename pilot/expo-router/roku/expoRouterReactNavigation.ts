@@ -141,10 +141,15 @@ export function Link({
 type ContainerEvent = "state" | "options" | "__unsafe_action__" | "ready";
 /** What `NavigationContainerRef` answers, from whichever router `resolve` gives. */
 function containerRef(resolve: () => RouterLike | undefined) {
-  const ready = () => resolve() !== undefined;
+  // A ref can outlive its provider. Detach from the store used at registration.
+  const subscriptions = new WeakMap<() => void, () => void>();
+  const rootState = () => {
+    const store = resolve();
+    return store ? readRootState(store) : undefined;
+  };
   return {
     current: null as unknown,
-    isReady: ready,
+    isReady: () => resolve() !== undefined,
     navigate: (href: string) => resolve()?.navigate(href),
     goBack: () => resolve()?.back(),
     canGoBack: () => resolve()?.canGoBack() ?? false,
@@ -156,14 +161,8 @@ function containerRef(resolve: () => RouterLike | undefined) {
       }
     },
     /** The state of the root navigator; the same object until it changes. */
-    getRootState: () => {
-      const store = resolve();
-      return store ? readRootState(store) : undefined;
-    },
-    getState: () => {
-      const store = resolve();
-      return store ? readRootState(store) : undefined;
-    },
+    getRootState: rootState,
+    getState: rootState,
     getCurrentRoute: () => {
       const store = resolve();
       return store ? readCurrentRoute(store) : undefined;
@@ -173,9 +172,19 @@ function containerRef(resolve: () => RouterLike | undefined) {
     /** `state` fires after every change of location. The other events never fire. */
     addListener: (type: ContainerEvent, listener: () => void): (() => void) => {
       const store = resolve();
-      return type === "state" && store ? store.subscribe(listener) : () => undefined;
+      if (type !== "state" || !store) return () => undefined;
+      subscriptions.get(listener)?.();
+      const unsubscribe = store.subscribe(() => listener());
+      const stop = () => {
+        unsubscribe();
+        if (subscriptions.get(listener) === stop) subscriptions.delete(listener);
+      };
+      subscriptions.set(listener, stop);
+      return stop;
     },
-    removeListener: (_type: ContainerEvent, _listener: () => void) => undefined,
+    removeListener(type: ContainerEvent, listener: () => void) {
+      if (type === "state") subscriptions.get(listener)?.();
+    },
     resetRoot: (_state?: unknown) => {
       degraded(
         "C32_PLATFORM_API",

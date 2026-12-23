@@ -103,6 +103,16 @@ Image.clearDiskCache();
 void [ImageNativeModule, ImageRef, useImage];
 `,
   );
+  const implementationFiles = [];
+  if (experiment) {
+    const libraries = experiment.fields.libraries;
+    for (const file of [
+      libraries["react-native-worklets"]?.entry,
+      libraries["@react-native-async-storage/async-storage"]?.nativeModules?.RNCAsyncStorage,
+    ]) {
+      if (file) implementationFiles.push(resolve(nm, provider, file));
+    }
+  }
   write(
     "tsconfig.json",
     JSON.stringify({
@@ -110,7 +120,8 @@ void [ImageNativeModule, ImageRef, useImage];
         ? provider + "/tsconfig.json"
         : "./node_modules/react-native-roku/tsconfig.consumer.json",
       compilerOptions: { types: ["react"] },
-      files: ["consumer.ts"],
+      // Check the packed source where the public types hide the implementation.
+      files: ["consumer.ts", ...implementationFiles],
     }),
   );
   run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", root]);

@@ -49,6 +49,7 @@ export type { WorkletRuntime } from "react-native-worklets";
 export * from "./layoutAnimations";
 import { keyframeCompletions, noteLayoutAnimation } from "./layoutAnimationNote";
 
+import * as presets from "react-native-reanimated/src/animation/spring/springConfigs";
 import { Easing, type EasingFunctionFactory } from "react-native-reanimated/src/Easing";
 export { Easing };
 import { interpolate } from "react-native-reanimated/src/interpolation";
@@ -100,21 +101,13 @@ export function withRepeat(
     throw new RokuHostError("C06_ANIMATION_REPEAT", "Repetition count must be an integer");
   return { kind: "repeat", animation, count, reverse, callback };
 }
-/** The spring Reanimated 4 uses when no configuration is given (it settles in about 550 ms). */
-export const GentleSpringConfig = Object.freeze({ damping: 120, mass: 4, stiffness: 900 });
-export const GentleSpringConfigWithDuration = Object.freeze({ duration: 550, dampingRatio: 1 });
-export const Reanimated3DefaultSpringConfig = Object.freeze({
-  damping: 10,
-  mass: 1,
-  stiffness: 100,
-});
-export const WigglySpringConfig = Object.freeze({ damping: 90, mass: 4, stiffness: 900 });
-export const SnappySpringConfig = Object.freeze({
-  damping: 110,
-  mass: 4,
-  stiffness: 900,
-  overshootClamping: true,
-});
+// Copy the installed presets so freezing our exports never mutates upstream state.
+export const GentleSpringConfig = Object.freeze({ ...presets.GentleSpringConfig });
+export const GentleSpringConfigWithDuration = Object.freeze({ ...presets.GentleSpringConfigWithDuration });
+export const Reanimated3DefaultSpringConfig = Object.freeze({ ...presets.Reanimated3DefaultSpringConfig });
+export const WigglySpringConfig = Object.freeze({ ...presets.WigglySpringConfig });
+export const SnappySpringConfig = Object.freeze({ ...presets.SnappySpringConfig });
+
 export type WithSpringConfig = {
   damping?: number;
   mass?: number;
@@ -516,7 +509,7 @@ export function isReanimated3(): boolean {
 }
 /** Reanimated 3 keeps the old probe as an alias for the implementation version. */
 export { isReanimated3 as isConfigured };
-export const reanimatedVersion = "4.7.1";
+export { jsVersion as reanimatedVersion } from "react-native-reanimated/src/platform-specific/jsVersion";
 export function isSharedValue(value: unknown): value is SharedValue<unknown> {
   return (
     !!value &&

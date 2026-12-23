@@ -10,8 +10,7 @@ const before = {
     "type EventData = { position: number }; interface VideoNativeProps { onVideoEnd?: Handler<EventData>; }",
   [manager]: "interface VideoManagerType {seekCmd: (position: number) => void;}",
   "src/Video.tsx": "",
-  "src/VideoDecoderProperties.ts": "",
-  "src/types/index.ts": "",
+  "src/index.ts": "",
   "lib/index.d.ts": "",
 };
 const compare = (changes) => compareContracts(video, before, { ...before, ...changes });
@@ -54,6 +53,8 @@ test("Video graphs reject other adapters and a missing upstream component", () =
   const list = ["index.tsx", "RCTVideo.tsx", "VideoManager.ts"].map(
     (f) => "support/react-native-video/roku/" + f,
   );
+  assert.throws(() => videoGraph(list, "support"), /Missing Video/);
+  list.push("react-native-video/src/index.ts");
   assert.throws(() => videoGraph(list, "support"), /Missing Video/);
   list.push("react-native-video/src/Video.tsx");
   videoGraph(list, "support");

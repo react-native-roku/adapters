@@ -30,6 +30,24 @@ consumer adoption and hardware results are independent gates.
 | This repository | One optional companion, version catalog, exceptions, reusable behavior tests and update reporting | Keep upstream code installed. Isolate the minimum Roku-specific code. |
 | App | Dependency pins, explicit trust, product behavior, integration and device acceptance | Keep Roku-only type mappings scoped to the Roku compiler. |
 
+### Limit ongoing work
+
+Start with an operation a real consumer needs. A new upstream export alone
+creates no obligation to implement it. Keep a reproducible failing case for
+each workaround and use the same case to decide when to remove it. Review
+the [ownership report](README.md#track-how-much-code-we-own) before widening
+an entry replacement.
+
+- **Router** shares URL and parameter handling between its two stores. Check
+  common cases against Expo Router. Keep TV history, focus and Back behavior
+  explicit where the platform differs.
+- **Reanimated and Gesture Handler** reuse portable JavaScript when it works
+  in the host. Compare fallback constants with the installed versions in
+  tests. A remote press cannot stand in for touch input.
+- **Video** delegates props, events and standard refs to the installed React
+  Native entry. Keep the Roku view, device commands and additional ref methods
+  here. Exercise the component with the companion disabled as a control.
+
 ### Deciding how to support an operation
 
 1. Exercise the unchanged library in a clean consumer without the companion.

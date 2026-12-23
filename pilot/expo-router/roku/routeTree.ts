@@ -3,7 +3,8 @@
 // `require.context` gives it: a list of keys such as "./(tabs)/settings.tsx".
 // Nothing here renders or touches a native host.
 
-export type RouteParams = Readonly<Record<string, string | readonly string[]>>;
+export type MutableRouteParams = Record<string, string | readonly string[]>;
+export type RouteParams = Readonly<MutableRouteParams>;
 
 export interface RouteNode {
   /** The route's path from the root layout, such as "(tabs)/settings". "" for the root. */
@@ -35,6 +36,18 @@ const extension = /\.(?:[jt]sx?|mjs|cjs)$/;
 export const isGroup = (segment: string) => /^\([^/]+\)$/.test(segment);
 export const dynamicName = (segment: string) => /^\[(?!\.\.\.)([^\]/]+)\]$/.exec(segment)?.[1];
 export const catchAllName = (segment: string) => /^\[\.\.\.([^\]/]+)\]$/.exec(segment)?.[1];
+
+/** Encode each dynamic part once, retaining boundaries in catch-all parameters. */
+export function routeSegments(pattern: readonly string[], params: RouteParams, keepGroups = false): string[] {
+  return pattern.flatMap((part) => {
+    if (isGroup(part) && !keepGroups) return [];
+    const rest = catchAllName(part);
+    const name = rest ?? dynamicName(part);
+    if (!name) return [part];
+    const value = Object.prototype.hasOwnProperty.call(params, name) ? params[name] : "";
+    return (rest && Array.isArray(value) ? value : [String(value)]).map(encodeURIComponent);
+  });
+}
 
 /** The route file name without its folder-relative prefix and extension, and without
  * the platform suffix the Roku build has already selected. */
@@ -150,7 +163,7 @@ function matchSegments(
   let index = 0,
     explicit = 0;
   const consumed: string[] = [],
-    params: Record<string, string | string[]> = {},
+    params: Record<string, string | string[]> = Object.create(null),
     score: number[] = [];
   for (const part of node.pattern) {
     if (isGroup(part)) {

@@ -6,13 +6,15 @@ import {
   dynamicName,
   defaultChild,
   matchRoute,
+  routeSegments,
   urlSegments,
+  type MutableRouteParams,
   type RouteChainEntry,
   type RouteNode,
   type RouteParams,
 } from "./routeTree";
-import type { RouterHref, RouterSnapshot } from "./RouterStore";
-import { normalizeHref } from "./RouterStore";
+import type { ParamChanges, RouterHref, RouterSnapshot } from "./RouterStore";
+import { formatHref, normalizeHref, owns, sameParameter, updateQuery } from "./RouterStore";
 
 /** What the hooks and the imperative `router` need from a location store. The flat
  * `RouterStore` and the file-based `NavigationStore` both provide it. */
@@ -27,7 +29,7 @@ export interface RouterLike {
   dismiss(count?: number): void;
   dismissTo(href: RouterHref): void;
   dismissAll(): void;
-  setParams(params: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>): void;
+  setParams(params: ParamChanges): void;
 }
 
 type HrefParams = Extract<RouterHref, { readonly pathname: string }>["params"];
@@ -117,13 +119,9 @@ export interface NavigationOptions {
 
 export const lazyTabKey = (owner: string, name: string) => owner + "/tab/" + encodeURIComponent(name);
 const emptyParams: RouteParams = Object.freeze({});
-const sameValue = (a: string | readonly string[], b: string | readonly string[]) =>
-  Array.isArray(a) || Array.isArray(b)
-    ? Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((part, index) => part === b[index])
-    : a === b;
 const sameParams = (a: RouteParams, b: RouteParams) => {
   const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => key in b && sameValue(a[key], b[key]));
+  return keys.length === Object.keys(b).length && keys.every((key) => owns(b, key) && sameParameter(a[key], b[key]));
 };
 const sameRoute = (route: NavRoute, entry: RouteChainEntry, query: RouteParams) =>
   route.node === entry.node && sameParams(route.path, entry.path) && sameParams(route.query, query);
@@ -485,12 +483,12 @@ export class NavigationStore implements RouterLike {
       ...(merge && retained?.query),
       ...normalizeHref({ pathname: "/", params }).params,
     };
-    const path = { ...this.getRoute(owner)?.path, ...retained?.path };
+    const path: MutableRouteParams = Object.assign(Object.create(null), this.getRoute(owner)?.path, retained?.path);
     for (const segment of node.pattern) {
       const rest = catchAllName(segment);
       const name = rest ?? dynamicName(segment);
       if (!name) continue;
-      const value = query[name] ?? path[name];
+      const value = owns(query, name) ? query[name] : path[name];
       // A named file cannot open until its required URL parameters have values.
       if (value == null) return undefined;
       path[name] = rest ? (Array.isArray(value) ? value : [String(value)]) : String(value);
@@ -506,11 +504,11 @@ export class NavigationStore implements RouterLike {
     let state = route.state;
     if (moved && state) {
       const routes = state.routes.map((child) => {
-        const childPath = { ...path };
+        const childPath: MutableRouteParams = Object.assign(Object.create(null), path);
         // Child bindings shadow inherited bindings, just as in buildRoute.
         for (const segment of child.node.pattern) {
           const name = catchAllName(segment) ?? dynamicName(segment);
-          if (name && name in child.path) childPath[name] = child.path[name];
+          if (name && owns(child.path, name)) childPath[name] = child.path[name];
         }
         return this.withAddress(child, Object.freeze(childPath), child.query);
       });
@@ -546,22 +544,11 @@ export class NavigationStore implements RouterLike {
     if (next === null) this.replace(href);
     else if (next !== this.state) this.commit(next);
   }
-  setParams(params: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>): void {
+  setParams(params: ParamChanges): void {
     this.assertActive();
     const leaf = this.leaf;
     if (!leaf) return;
-    for (const [key, value] of Object.entries(params))
-      if (
-        key in leaf.path &&
-        (value === undefined || !sameValue(Array.isArray(value) ? [...value] : String(value), leaf.path[key]))
-      )
-        throw new RokuHostError("C09_PATH_PARAMETER", "Changing a path parameter requires explicit navigation");
-    const query: Record<string, string | readonly string[]> = { ...leaf.query };
-    for (const [key, value] of Object.entries(params)) {
-      if (key in leaf.path) continue;
-      if (value === undefined) delete query[key];
-      else query[key] = Array.isArray(value) ? Object.freeze([...value]) : String(value);
-    }
+    const query = updateQuery(leaf.query, leaf.path, params);
     if (sameParams(query, leaf.query)) return;
     const update = (state: NavState): NavState => ({
       ...state,
@@ -600,18 +587,7 @@ export class NavigationStore implements RouterLike {
     const pathname = typeof href === "string" ? href : href.pathname;
     if (!pathname.startsWith(".") || isBackHref(href)) return href;
     const { segments, params } = this.snapshot;
-    const base = segments
-      .map((part) => {
-        const rest = catchAllName(part);
-        if (rest) {
-          const value = params[rest];
-          return (Array.isArray(value) ? value : [String(value ?? "")]).map(encodeURIComponent).join("/");
-        }
-        const name = dynamicName(part);
-        return name ? encodeURIComponent(String(params[name] ?? "")) : part;
-      })
-      .filter(Boolean)
-      .join("/");
+    const base = routeSegments(segments, params, true).filter(Boolean).join("/");
     const url = new URL(pathname, `https://roku.invalid/${base}${base && relativeToDirectory ? "/" : ""}`);
     const path = url.pathname + url.search;
     return typeof href === "string" ? path : { ...href, pathname: path };
@@ -978,15 +954,7 @@ export class NavigationStore implements RouterLike {
         })
       );
     const pathname = this.pathnameOf(path),
-      search = Object.keys(leaf.query)
-        .sort()
-        .flatMap((key) =>
-          (Array.isArray(leaf.query[key]) ? (leaf.query[key] as string[]) : [leaf.query[key] as string]).map(
-            (value) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
-          ),
-        )
-        .join("&"),
-      href = pathname + (search ? `?${search}` : ""),
+      href = formatHref(pathname, leaf.query),
       segments = path.flatMap((route) => route.node.pattern);
     if (
       previous &&
@@ -1008,19 +976,7 @@ export class NavigationStore implements RouterLike {
 
   /** The URL of the focused path: each route's pattern with its parameters filled in. */
   pathnameOf(path: readonly NavRoute[]): string {
-    const parts: string[] = [];
-    for (const route of path)
-      for (const part of route.node.pattern) {
-        if (/^\([^/]+\)$/.test(part)) continue;
-        const rest = /^\[\.\.\.([^\]]+)\]$/.exec(part)?.[1],
-          one = /^\[([^\]]+)\]$/.exec(part)?.[1];
-        if (rest) {
-          const value = route.path[rest];
-          parts.push(...(Array.isArray(value) ? value : [String(value ?? "")]).map(encodeURIComponent));
-        } else if (one) parts.push(encodeURIComponent(String(route.path[one] ?? "")));
-        else parts.push(part);
-      }
-    return "/" + parts.join("/");
+    return "/" + path.flatMap((route) => routeSegments(route.node.pattern, route.path)).join("/");
   }
 
   private emit(key: string, event: RouteEvent): void {

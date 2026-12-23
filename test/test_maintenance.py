@@ -27,7 +27,12 @@ class MaintenanceTest(unittest.TestCase):
                 patch("builtins.print"), patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):
             output = Path(directory)
             (output / "review.patch").write_text("old")
+            (output / "ownership.json").write_text("stale")
             maintain.main()
+            self.assertIn("Companion maintenance", (output / "summary.md").read_text())
+            inventory = json.loads((output / "ownership.json").read_text())["current"]
+            self.assertIn("expo-router", inventory["rows"])
+            self.assertIn("react-native-css-interop", inventory["exceptions"])
             self.assertFalse((output / "review.patch").exists())
             self.assertIn("No patch", (output / "summary.md").read_text())
             run.assert_not_called()

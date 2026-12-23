@@ -14,6 +14,7 @@
     "audit:fixtures": "node scripts/fixture.mjs audit",
     "check:registry": "python3 -B -m scripts.registry",
     "maintain": "python3 -B -m scripts.maintain",
+    "ownership": "node scripts/ownership.mjs",
     "operations": "python3 -B -m scripts.operations",
     "maintain:companion": "python3 -B -m scripts.maintain --companion",
     "companion": "node scripts/fixture.mjs companion",

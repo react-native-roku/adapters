@@ -10,8 +10,7 @@ const targets = {
     interfaces: ["VideoManagerType", "VideoNativeProps"],
     imports: [
       "src/Video.tsx",
-      "src/VideoDecoderProperties.ts",
-      "src/types/index.ts",
+      "src/index.ts",
       "src/specs/NativeVideoManager.ts",
       "lib/index.d.ts",
     ],

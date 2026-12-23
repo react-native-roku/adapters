@@ -1,0 +1,134 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import ts from "@typescript/typescript6";
+import { root } from "./catalog.mjs";
+
+const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trimEnd();
+
+export function deepImports(source, names) {
+  return ts
+    .preProcessFile(source, true, true)
+    .importedFiles.map(({ fileName }) => fileName)
+    .filter((path) =>
+      names.some(
+        (name) =>
+          path.startsWith(name + "/") && /^(src|lib|build|dist|internal)\//.test(path.slice(name.length + 1)),
+      ),
+    );
+}
+
+// Read historical data as text only. Never load a previous revision's modules.
+function inventory(base) {
+  const files = base
+    ? git("ls-tree", "-r", "--name-only", base, "--", "adapters", "pilot").split("\n")
+    : globSync(["adapters/**/*", "pilot/**/*"], { cwd: root });
+  const read = (file) =>
+    base
+      ? execFileSync("git", ["show", base + ":" + file], { cwd: root, encoding: "utf8" })
+      : readFileSync(resolve(root, file), "utf8");
+  const names = Object.keys(JSON.parse(read("compatibility/catalog.json")).packages);
+  const rows = Object.create(null);
+  for (const folder of ["adapters", "pilot"]) {
+    const manifest = folder + "/libraries.json";
+    if (!files.includes(manifest)) continue;
+    const data = JSON.parse(read(manifest));
+    for (const [name, spec] of Object.entries(data.libraries ?? data)) {
+      const prefix = folder + "/" + basename(name) + "/roku/";
+      const imports = new Set();
+      let lines = 0;
+      for (const file of files) {
+        if (!file.startsWith(prefix) || !/\.[cm]?[jt]sx?$/.test(file)) continue;
+        const source = read(file);
+        lines += source.split("\n").length - Number(source.endsWith("\n"));
+        for (const path of deepImports(source, names)) imports.add(path);
+      }
+      rows[name] = {
+        lines,
+        entry: Boolean(spec.entry),
+        files: Object.keys(spec.files ?? {}).sort(),
+        subpaths: Object.keys(spec.subpaths ?? {}).sort(),
+        imports: [...imports].sort(),
+      };
+    }
+  }
+  return { rows, exceptions: names.filter((name) => !Object.hasOwn(rows, name)) };
+}
+
+export function report({ base, current, previous }) {
+  const rows = Object.entries(current.rows).sort((a, b) => b[1].lines - a[1].lines);
+  const sum = (metric) => rows.reduce((total, [, row]) => total + metric(row), 0);
+  const output = [
+    "## Companion maintenance",
+    "",
+    "Development sources across both manifests. These counts do not establish release coverage.",
+    "",
+    rows.length +
+      " libraries, " +
+      sum((r) => r.lines) +
+      " lines, " +
+      sum((r) => Number(r.entry)) +
+      " replacement entries, " +
+      sum((r) => r.files.length) +
+      " file overrides, " +
+      sum((r) => r.subpaths.length) +
+      " subpaths and " +
+      sum((r) => r.imports.length) +
+      " deep imports.",
+    "",
+    "Outside the companion — " + (current.exceptions.join(", ") || "none"),
+    "",
+    base ? "Changes since `" + base.slice(0, 10) + "`" : "No earlier snapshot available.",
+    "",
+    "| Library | Lines | Entry replaced | Files | Subpaths | Deep imports | Changes |",
+    "| --- | ---: | --- | ---: | ---: | ---: | --- |",
+  ];
+  for (const [name, row] of rows) {
+    const old = previous?.rows[name];
+    const changes = [];
+    if (old) {
+      const delta = row.lines - old.lines;
+      if (delta) changes.push((delta > 0 ? "+" : "") + delta + " lines");
+      if (old.entry !== row.entry) changes.push(row.entry ? "replaced entry" : "restored entry");
+      for (const field of ["files", "subpaths", "imports"]) {
+        if (JSON.stringify(old[field]) !== JSON.stringify(row[field])) changes.push(field + " changed");
+      }
+    } else if (previous) changes.push("added");
+    output.push(
+      [
+        "",
+        name,
+        row.lines,
+        row.entry ? "yes" : "no",
+        row.files.length,
+        row.subpaths.length,
+        row.imports.length,
+        changes.join(", ") || "—",
+        "",
+      ]
+        .join(" | ")
+        .trim(),
+    );
+  }
+  for (const name of Object.keys(previous?.rows ?? {}))
+    if (!Object.hasOwn(current.rows, name)) output.push("| " + name + " | — | — | — | — | — | removed |");
+  output.push(
+    "",
+    "Before expanding a large adapter, test the unchanged library on the operation the app needs.",
+    "",
+  );
+  return output.join("\n");
+}
+
+if (import.meta.main) {
+  const weekly = process.argv[2] === "--weekly";
+  let base;
+  if (existsSync(resolve(root, ".git"))) {
+    base = weekly
+      ? git("rev-list", "--first-parent", "--before=7 days ago", "-1", "HEAD")
+      : git("rev-list", "--first-parent", "-2", "HEAD").split("\n")[1];
+  }
+  const snapshot = { base: base || null, current: inventory(), previous: base ? inventory(base) : null };
+  if (weekly) writeFileSync(process.argv[3], JSON.stringify(snapshot, null, 2) + "\n");
+  process.stdout.write(report(snapshot));
+}

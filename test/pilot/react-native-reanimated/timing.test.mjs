@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
 
-test("packed timing resolves the upstream bezier factory once and preserves callable easing", async () => {
+test("packed animation uses the installed version, spring presets and easing factory", async () => {
   const modules = process.env.EXPO_NODE_MODULES;
   const req = createRequire(join(modules, "../package.json"));
   const provider = join(modules, process.env.ROKU_COMPANION_NAME);
@@ -19,9 +19,25 @@ test("packed timing resolves the upstream bezier factory once and preserves call
     format: "esm",
     write: false,
   });
-  const { Easing, withTiming } = await import(
+  const animation = await import(
     "data:text/javascript;base64," + Buffer.from(result.outputFiles[0].contents).toString("base64")
   );
+  const { Easing, withTiming, withSpring, reanimatedVersion, GentleSpringConfig } = animation;
+  for (const preset of [
+    GentleSpringConfig,
+    animation.Reanimated3DefaultSpringConfig,
+    animation.SnappySpringConfig,
+    animation.WigglySpringConfig,
+  ]) {
+    assert.ok(Object.isFrozen(preset));
+    for (const key of ["damping", "mass", "stiffness"]) assert.ok(preset[key] > 0);
+  }
+  const duration = animation.GentleSpringConfigWithDuration;
+  assert.ok(duration.duration > 0 && duration.dampingRatio > 0);
+  const spring = withSpring(1);
+  assert.equal(spring.kind, "spring");
+  for (const key of ["damping", "mass", "stiffness"]) assert.equal(spring[key], GentleSpringConfig[key]);
+  assert.equal(reanimatedVersion, req("react-native-reanimated/package.json").version);
   const curve = Easing.bezier(0.22, 1, 0.36, 1);
   const sample = curve.factory();
   let calls = 0;

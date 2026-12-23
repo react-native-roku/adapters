@@ -14,6 +14,7 @@ export function videoGraph(files, provider) {
     prefix + "index.tsx",
     prefix + "RCTVideo.tsx",
     prefix + "VideoManager.ts",
+    "react-native-video/src/index.ts",
     "react-native-video/src/Video.tsx",
   ])
     assert.ok(files.includes(path), "Missing Video input " + path);

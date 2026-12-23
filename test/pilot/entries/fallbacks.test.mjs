@@ -22,7 +22,10 @@ const source = Object.entries(entries)
     ([symbol, name]) =>
       "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
   )
-  .join("\n");
+  .join("\n") + `
+  export { State as upstreamState } from "react-native-gesture-handler/src/State";
+  export { Directions as upstreamDirections } from "react-native-gesture-handler/src/Directions";
+`;
 const { outputFiles } = req("esbuild").buildSync({
   stdin: { contents: source, resolveDir: modules },
   alias: { "react-native": resolveAdapter("react-native") },
@@ -31,9 +34,14 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { picker, images, work, screens, gestures } = await import(
+const { picker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
 );
+
+test("remote fallbacks preserve upstream gesture states and directions", () => {
+  assert.deepEqual(gestures.State, upstreamState);
+  assert.deepEqual(gestures.Directions, upstreamDirections);
+});
 
 test("Document picker reports unavailable instead of fabricating a selection", async () => {
   await assert.rejects(picker.getDocumentAsync(), { code: "ERR_UNAVAILABLE" });

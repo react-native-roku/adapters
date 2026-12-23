@@ -49,3 +49,35 @@ test("packed Router restores the previous location on Back and cleans up subscri
   assert.equal(store.listenerCount, 0);
   assert.throws(() => store.push("/details"), /disposed/);
 });
+
+test("flat and file routers preserve the same URL bindings and query updates", () => {
+  const { outputFiles } = req("esbuild").buildSync({
+    stdin: {
+      resolveDir: join(provider, "expo-router/roku"),
+      contents: 'export {RouterStore} from "./RouterStore"; export {NavigationStore} from "./NavigationStore";',
+    },
+    platform: "node", format: "cjs", bundle: true, write: false,
+  });
+  const file = join(process.cwd(), "router-params.cjs");
+  writeFileSync(file, outputFiles[0].contents);
+  const { RouterStore, NavigationStore } = req(file);
+  const href = { pathname: "/titles/[id]/[...rest]", params: { id: 42, rest: ["a/b", "a b"], tag: "first" } };
+  const canonical = req("expo-router/build/link/href").resolveHref(href);
+  for (const store of [
+    new RouterStore(href, () => ({ id: "42", rest: ["a/b", "a b"] })),
+    new NavigationStore(["./titles/[id]/[...rest].tsx"], href),
+  ]) {
+    assert.equal(store.getSnapshot().href, canonical);
+    const values = ["one", "two words"];
+    store.setParams({ tag: values, id: 42, constructor: "own", ["__proto__"]: "key" });
+    values.push("third");
+    const current = store.getSnapshot();
+    assert.equal(current.href, "/titles/42/a%2Fb/a%20b?__proto__=key&constructor=own&tag=one&tag=two%20words");
+    assert.deepEqual(current.queryParams.tag, ["one", "two words"]);
+    assert.throws(() => store.setParams({ tag: "changed", id: 43 }), /path parameter/);
+    assert.equal(store.getSnapshot(), current);
+    store.setParams({ tag: undefined, constructor: undefined, ["__proto__"]: undefined });
+    assert.equal(store.getSnapshot().href, "/titles/42/a%2Fb/a%20b");
+    store.dispose();
+  }
+});

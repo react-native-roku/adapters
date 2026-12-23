@@ -1,11 +1,15 @@
 import { RokuHostError } from "react-native-roku/scene";
 
-export type RouteParams = Readonly<Record<string, string | readonly string[]>>;
+import { isGroup, type MutableRouteParams, type RouteParams } from "./routeTree";
+export type { RouteParams };
+export type ParamChanges = Readonly<
+  Record<string, string | number | boolean | readonly string[] | undefined>
+>;
 export type RouterHref =
   | string
   | {
       readonly pathname: string;
-      readonly params?: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>;
+      readonly params?: ParamChanges;
     };
 export interface RouterSnapshot {
   readonly key: string;
@@ -16,7 +20,7 @@ export interface RouterSnapshot {
   readonly segments: readonly string[];
 }
 
-function sameParameter(
+export function sameParameter(
   value: string | number | boolean | readonly string[] | undefined,
   canonical: string | readonly string[],
 ): boolean {
@@ -30,7 +34,36 @@ function sameParameter(
     );
   return String(value) === canonical;
 }
-const owns = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key);
+export const owns = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key);
+
+// Both flat and file-based stores use the same canonical URL and update rules.
+export function formatHref(pathname: string, params: RouteParams): string {
+  const search = Object.keys(params)
+    .sort()
+    .flatMap((key) => {
+      const value = params[key];
+      return (typeof value === "string" ? [value] : value).map(
+        (item) => `${encodeURIComponent(key)}=${encodeURIComponent(item)}`,
+      );
+    })
+    .join("&");
+  return search ? pathname + "?" + search : pathname;
+}
+
+export function updateQuery(current: RouteParams, path: RouteParams, changes: ParamChanges): RouteParams {
+  const query: MutableRouteParams = Object.assign(Object.create(null), current);
+  for (const [key, value] of Object.entries(changes)) {
+    if (owns(path, key)) {
+      if (!sameParameter(value, path[key]))
+        throw new RokuHostError(
+          "C09_PATH_PARAMETER",
+          "Changing a path parameter requires explicit navigation",
+        );
+    } else if (value === undefined) delete query[key];
+    else query[key] = Array.isArray(value) ? Object.freeze([...value]) : String(value);
+  }
+  return Object.freeze(query);
+}
 
 function normalize(
   href: RouterHref,
@@ -56,7 +89,8 @@ function normalize(
         key = decodeURIComponent((index < 0 ? pair : pair.slice(0, index)).replace(/\+/g, " "));
       const value = decodeURIComponent((index < 0 ? "" : pair.slice(index + 1)).replace(/\+/g, " "));
       const previous = params[key];
-      params[key] = previous == null ? value : Array.isArray(previous) ? [...previous, value] : [previous, value];
+      params[key] =
+        previous == null ? value : Array.isArray(previous) ? [...previous, value] : [previous, value];
     }
     pathname = pathname.slice(0, query);
   }
@@ -65,7 +99,8 @@ function normalize(
       if (value === undefined) continue;
       const placeholder = `[${key}]`,
         catchAll = `[...${key}]`;
-      if (pathname.includes(placeholder)) pathname = pathname.replace(placeholder, encodeURIComponent(String(value)));
+      if (pathname.includes(placeholder))
+        pathname = pathname.replace(placeholder, encodeURIComponent(String(value)));
       else if (pathname.includes(catchAll))
         pathname = pathname.replace(
           catchAll,
@@ -77,24 +112,15 @@ function normalize(
     "/" +
     pathname
       .split("/")
-      .filter((segment) => segment && (keepGroups || !/^\([^/]+\)$/.test(segment)))
+      .filter((segment) => segment && (keepGroups || !isGroup(segment)))
       .join("/");
   if (/\[|\]/.test(pathname)) throw new RokuHostError("C09_HREF", `Missing route parameters for ${pathname}`);
   if (pathname.split("/").some((segment) => segment === "." || segment === ".."))
     throw new RokuHostError("C09_HREF", "Relative path segments require an explicit route adapter");
-  const search = Object.keys(params)
-    .sort()
-    .flatMap((key) => {
-      const value = params[key];
-      return (Array.isArray(value) ? value : [value]).map(
-        (item) => `${encodeURIComponent(key)}=${encodeURIComponent(item)}`,
-      );
-    })
-    .join("&");
   for (const value of Object.values(params)) if (Array.isArray(value)) Object.freeze(value);
   return {
     pathname,
-    href: pathname + (search ? `?${search}` : ""),
+    href: formatHref(pathname, params),
     params: Object.freeze(params),
   };
 }
@@ -181,16 +207,10 @@ export class RouterStore {
   dismissAll(): void {
     this.dismiss(Math.max(1, this.stack.length - 1));
   }
-  setParams(params: Readonly<Record<string, string | number | boolean | readonly string[] | undefined>>): void {
+  setParams(params: ParamChanges): void {
     const current = this.getSnapshot(),
       path = this.resolvePathParams?.(current.pathname) ?? {};
-    for (const [key, value] of Object.entries(params))
-      if (owns(path, key) && !sameParameter(value, path[key]))
-        throw new RokuHostError("C09_PATH_PARAMETER", "Changing a path parameter requires explicit navigation");
-    const next = {
-      ...current.queryParams,
-      ...Object.fromEntries(Object.entries(params).filter(([key]) => !owns(path, key))),
-    };
+    const next = updateQuery(current.queryParams, path, params);
     this.replace({ pathname: current.pathname, params: next });
   }
   dispose(): void {
@@ -209,7 +229,10 @@ export class RouterStore {
     );
     for (const [key, value] of Object.entries(route.params))
       if (owns(path, key) && !sameParameter(value, path[key]))
-        throw new RokuHostError("C09_PATH_PARAMETER", "A query value cannot change a canonical path parameter");
+        throw new RokuHostError(
+          "C09_PATH_PARAMETER",
+          "A query value cannot change a canonical path parameter",
+        );
     return Object.freeze({
       ...route,
       key: `roku-route-${++this.sequence}`,

@@ -66,7 +66,7 @@ def patch_applies(files):
 
 
 CONTRACT_FILES = {
-    "react-native-video": {"src/Video.tsx", "src/VideoDecoderProperties.ts", "src/types/index.ts",
+    "react-native-video": {"src/Video.tsx", "src/index.ts",
                            "src/specs/NativeVideoManager.ts", "src/specs/VideoNativeComponent.ts",
                            "lib/index.d.ts"},
     "@react-native-async-storage/async-storage": {"src/NativeAsyncStorageModule.ts",

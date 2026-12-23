@@ -112,13 +112,17 @@ def check_inputs(renderer, scan_root):
 
 def main(renderer=None, scan_root=None):
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name in ("review.patch", "summary.md", "upstream.json", "registry.json"):
+    for name in ("review.patch", "summary.md", "upstream.json", "registry.json", "ownership.json"):
         (OUTPUT / name).unlink(missing_ok=True)
     rows, patches, releases = [], [], []
     matrix = json.loads((ROOT / MATRIX).read_text())
     current = dict(matrix["candidate"])
     status = "Could not verify local inputs. No patch was prepared."
+    ownership = ""
     try:
+        ownership = subprocess.check_output(
+            ["node", "scripts/ownership.mjs", "--weekly", str(OUTPUT / "ownership.json")],
+            cwd=ROOT, text=True)
         check_inputs(renderer, scan_root)
         status = "Registry comparison failed. No patch was prepared."
         try:
@@ -156,6 +160,8 @@ def main(renderer=None, scan_root=None):
         summary = dashboard(rows, patches, "Patch review covers " + scope + ".\n\n" + status)
         if releases:
             summary += "\n## Published packages\n\n" + registry_summary(releases) + " See `registry.json` for each tag.\n"
+        if ownership:
+            summary += "\n" + ownership
         (OUTPUT / "summary.md").write_text(summary)
         print(summary)
         if os.environ.get("GITHUB_STEP_SUMMARY"):

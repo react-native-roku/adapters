@@ -119,6 +119,24 @@ candidate in the temporary clone. Failures appear in `reports/weekly/summary.md`
 and block the review patch. Details stay under `reports/weekly/operations/`.
 The scheduled workflow still uses the released preview.
 
+### Track how much code we own
+
+Run `pnpm ownership` offline after installing the development dependencies.
+The report compares the checkout with the first parent of HEAD. On a GitHub
+pull request that shows the proposed merge against its base. Weekly maintenance
+compares with the most recent first-parent commit at least seven days old.
+Without that history it shows current counts only. See
+`reports/weekly/ownership.json` for the paths and both snapshots when available.
+
+The table includes both development manifests, even when the released preview
+tests fewer libraries. It counts source and declaration lines under each
+library's `roku/` folder, including comments and blank lines. Shared build
+hooks, tests and licenses are excluded. Deep imports count distinct references
+to catalog packages under `src`, `lib`, `build`, `dist` or `internal`,
+including type imports. A deep import can be public. Review changes to its
+path and behavior when upgrading. Counts guide review and never approve a
+release or block a useful fix.
+
 ### How to read upstream findings
 
 For Video and AsyncStorage the comparison reads TypeScript from verified

@@ -29,3 +29,13 @@ test("measured library costs do not change operation outcomes", () => {
   assert.equal(result.example.pick.status, "unsupported");
   assert.equal(result.example.pick.cost, costs.example);
 });
+
+test("keep testing upstream operations without publishing them as companion code", async () => {
+  const { developmentLibraries, withoutBinding } = await import("../scripts/catalog.mjs");
+  const { default: reference } = await import("../examples/library-reference/operations.json", { with: { type: "json" } });
+  const { default: published } = await import("../roku-support.json", { with: { type: "json" } });
+  assert.deepEqual(Object.keys(published).sort(), Object.keys(developmentLibraries).sort());
+  const upstream = Object.keys(reference).filter((name) => withoutBinding.includes(name));
+  assert.deepEqual(upstream.sort(), ["react-native-reanimated", "react-native-worklets"]);
+  assert.equal(Object.values(reference).flat().length, 33);
+});

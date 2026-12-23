@@ -30,8 +30,11 @@ A binding translates a library's native contract to those services.
 ## Rechecking exceptions
 
 The ownership test lists native names, replacement paths, private imports
-and permissions. The existing entry exceptions cover Reanimated, Worklets,
-SVG, Gesture Handler, Screens, Expo Image and Expo File System.
+and permissions. The remaining entry exceptions cover SVG and
+Expo Image (missing paint), Gesture Handler and Screens (private React
+Native imports), and Expo File System (missing base class). Reanimated
+and Worklets now use upstream code. Keep their operations in the reference
+app to detect regressions.
 For each change compare the original and adapted forms on both bundlers.
 Check types, behavior and cleanup before removing the corresponding files
 and mappings. Repeat affected device operations and retain the prior lockfile
@@ -54,5 +57,6 @@ retired Roku entry. The Ultra console beacon measured 1.49 s more launch
 time. The original entry ran on both devices, so those costs do not justify
 maintaining a second router.
 
-The complete default pair with Expo Router used 12.78 MiB more on the
-Stick and 12.71 MiB more on the Ultra than the same app on 0.88.3.
+Before removing the animation entries, the reference pair with Expo Router
+used 12.78 MiB more on the Stick and 12.71 MiB more on the Ultra than the
+same app on 0.88.3.

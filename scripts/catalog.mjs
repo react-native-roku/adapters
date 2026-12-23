@@ -12,7 +12,10 @@ export const libraries = read("adapters/libraries.json");
 export const { withoutBinding, ...additional } = read("pilot/libraries.json");
 export const developmentLibraries = { ...libraries, ...additional.libraries };
 for (const name of withoutBinding) {
-  assert.ok(Object.hasOwn(libraries, name), "Unknown preview binding " + name);
+  assert.ok(
+    Object.hasOwn(packages, name) && !Object.hasOwn(additional.libraries, name),
+    "Invalid upstream package " + name,
+  );
   delete developmentLibraries[name];
 }
 export const toolchain = read("fixtures/toolchain.json");
@@ -34,7 +37,8 @@ export function plan(profile, host, expanded = false) {
   for (const [name, p] of Object.entries(packages)) {
     if (
       companion &&
-      (Object.hasOwn(libraries, name) || (expanded && Object.hasOwn(additional.libraries, name)))
+      (Object.hasOwn(libraries, name) ||
+        (expanded && (Object.hasOwn(additional.libraries, name) || withoutBinding.includes(name))))
     ) {
       const { version, integrity } = changes[name] ?? { version: p.upstream, integrity: p.integrity };
       pins[name] = { name, version, integrity };

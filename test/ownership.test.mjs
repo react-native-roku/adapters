@@ -101,14 +101,6 @@ test("every library, native binding, replacement, private import and permission 
     "react-native-gesture-handler": ["entry", "subpath ReanimatedSwipeable", "subpath Swipeable"],
     "react-native-svg": ["entry", "subpath css"],
     "react-native-video": ["module VideoManager", "view RCTVideo", "import react-native-video/src/specs/NativeVideoManager"],
-    "react-native-reanimated": [
-      "entry",
-      "import react-native-reanimated/lib/typescript/index",
-      "import react-native-reanimated/src/Easing",
-      "import react-native-reanimated/src/animation/spring/springConfigs",
-      "import react-native-reanimated/src/interpolation",
-    ],
-    "react-native-worklets": ["entry", "import react-native-worklets/lib/typescript/index"],
     "expo-file-system": ["entry"],
     "expo-router": [
       "file build/layouts/experimental-stack/ExperimentalStackView",

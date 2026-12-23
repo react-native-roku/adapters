@@ -65,7 +65,8 @@ export function inventory(base) {
       throw new Error("Shared Expo helpers must stay self-contained: " + file);
     sharedLines += source.split("\n").length - Number(source.endsWith("\n"));
   }
-  return { rows, sharedLines, withoutBinding, exceptions: names.filter((name) => !Object.hasOwn(rows, name)) };
+  const exceptions = names.filter((name) => !Object.hasOwn(rows, name) && !withoutBinding.includes(name));
+  return { rows, sharedLines, withoutBinding, exceptions };
 }
 
 export function report({ base, current, previous }) {
@@ -91,7 +92,8 @@ export function report({ base, current, previous }) {
     "",
     ...(current.sharedLines ? [current.sharedLines + " lines shared across Expo bindings.", ""] : []),
     ...(current.withoutBinding?.length ? [
-      (rows.length - current.withoutBinding.length) + " libraries with development bindings. Preview only — " + current.withoutBinding.join(", "),
+      rows.filter(([name]) => !current.withoutBinding.includes(name)).length +
+        " libraries with development bindings. Unchanged upstream — " + current.withoutBinding.join(", "),
     ] : []),
     "Scoped exceptions — " + (current.exceptions.join(", ") || "none"),
     "",

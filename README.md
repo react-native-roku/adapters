@@ -20,7 +20,8 @@ for a later patch’s prerelease.
 
 The companion uses binding level 1. Its optional peers list the tested minors.
 Review warnings about other versions and check the lockfile for duplicate
-installations. Expo Status Bar uses its original package without a binding.
+installations. Expo Status Bar, Reanimated and Worklets use the original
+packages without a binding.
 
 For Expo Font or file-based routing, review the companion's build plugin and
 include it once in `roku.config.json`. Plugins execute on the build machine.
@@ -73,8 +74,14 @@ We keep a library's JavaScript when it runs, even if it costs more time or
 memory. Across six pairs per TV, Expo Router's original entry used 11.5 MiB
 more on the Stick and 11.4 MiB more on the Ultra than the former Roku entry.
 The Ultra console beacon measured 1.49 s more launch time. Compared with
-0.88.3, the complete prerelease pair used 12.78 MiB more on the Stick and
-12.71 MiB more on the Ultra.
+0.88.3, the reference pair with upstream Router used 12.78 MiB more on the
+Stick and 12.71 MiB more on the Ultra.
+
+That comparison predates removal of the Reanimated and Worklets entries.
+Using Reanimated 4.7.1 and Worklets 0.13.0 directly added 43,101 JavaScript
+bytes in the SDK build. One launch per TV measured 40.12 MiB on Stick and
+41.07 MiB on Ultra at Home. A single observation cannot establish a memory
+or timing difference.
 
 ## Check the operations you use
 

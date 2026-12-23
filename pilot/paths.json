@@ -1,10 +1,4 @@
 {
-  "react-native-reanimated": [
-    "./react-native-reanimated/roku/public.d.ts"
-  ],
-  "react-native-worklets": [
-    "./react-native-worklets/roku/public.d.ts"
-  ],
   "react-native-gesture-handler/Swipeable": [
     "./react-native-gesture-handler/roku/gestureHandlerSwipeable.ts"
   ],

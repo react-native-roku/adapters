@@ -1,5 +1,5 @@
 {
-  "withoutBinding": ["expo-status-bar"],
+  "withoutBinding": ["expo-status-bar", "react-native-reanimated", "react-native-worklets"],
   "libraries": {
     "expo-font": {
       "nativeModules": {
@@ -41,12 +41,6 @@
       "nativeComponents": {
         "RCTVideo": "./react-native-video/roku/RCTVideo.tsx"
       }
-    },
-    "react-native-reanimated": {
-      "entry": "./react-native-reanimated/roku/index.ts"
-    },
-    "react-native-worklets": {
-      "entry": "./react-native-worklets/roku/index.ts"
     },
     "expo-file-system": {
       "entry": "./expo-file-system/roku/index.ts"

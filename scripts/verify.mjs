@@ -96,7 +96,7 @@ file.write;
 import { ImageBackground } from "expo-image";
 import { getStaticFeatureFlag } from "react-native-worklets";
 void [useCanGoBack, useCanDismiss, ImageBackground, getStaticFeatureFlag];
-// @ts-expect-error The Roku animation subset does not expose withClamp.
+${experiment ? "" : "// @ts-expect-error The preview animation subset does not expose withClamp."}
 import {withClamp} from "react-native-reanimated";
 // @ts-expect-error The Roku file API has no directory support.
 import {Directory} from "expo-file-system";
@@ -122,7 +122,6 @@ void [ImageNativeModule, ImageRef, useImage];
   if (experiment) {
     const libraries = experiment.fields.libraries;
     for (const file of [
-      libraries["react-native-worklets"]?.entry,
       libraries["@react-native-async-storage/async-storage"]?.nativeModules?.RNCAsyncStorage,
     ]) {
       if (file) implementationFiles.push(resolve(nm, provider, file));
@@ -226,6 +225,10 @@ import {RokuRouterProvider} from "expo-router";
     );
     if (experiment) {
       const files = graphFiles(result.generated, bundler);
+      for (const name of ["react-native-reanimated", "react-native-worklets"]) {
+        assert.ok(files.some((file) => file.startsWith(name + "/")), bundler + " missing upstream " + name);
+        assert.ok(!files.some((file) => file.startsWith(provider + "/" + name + "/")));
+      }
       assert.ok(files.some((file) => file.startsWith("react-native-css-interop/")), bundler + " missing CSS Interop");
       assert.ok(result.warnings.some((w) => w.includes('react-native-css-interop declares react-native-roku peer "0.88.4-rc.0"')),
         bundler + " expected the published CSS Interop peer warning");

@@ -79,9 +79,9 @@ class MaintenanceTest(unittest.TestCase):
         self.assertTrue(next(row["pin"] for row in default if row["name"] == "expo"))
         self.assertTrue(next(row["pin"] for row in expanded if row["name"] == "react-native-svg"))
         self.assertEqual(len(default), 13)
-        self.assertEqual(len(expanded), 24)
+        self.assertEqual(len(expanded), 22)
         self.assertEqual(set(updates.PACKAGES) - {row["name"] for row in expanded},
-                         {"react-native-css-interop"})
+                         {"react-native-css-interop", "react-native-reanimated", "react-native-worklets"})
 
     def test_older_eligible_development_patch_retains_companion_classification(self):
         row = dict(name="react-native-svg", base="15.16.0", target="16.0.0", companion=True)

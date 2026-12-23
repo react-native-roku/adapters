@@ -15,7 +15,6 @@ assert.equal(picker.entry, undefined);
 const factory = join(provider, picker.nativeModules.ExpoDocumentPicker);
 const entries = {
   images: "expo-image",
-  work: "react-native-worklets",
   screens: "react-native-screens",
   gestures: "react-native-gesture-handler",
 };
@@ -48,7 +47,7 @@ const { outputFiles } = req("esbuild").buildSync({
   write: false,
 });
 const { createElement, Fragment, upstreamFlags, createNativeRoot, RecordingSceneGraph,
-  navigation, createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
+  navigation, createPicker, loadPicker, images, screens, gestures, upstreamState, upstreamDirections } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].text + "\n//# sourceURL=packed-fallback-tests.mjs").toString("base64")
 );
 
@@ -76,27 +75,6 @@ test("Image rejects a missing source and reports unavailable cache controls", as
   await assert.rejects(images.Image.loadAsync(undefined), /needs a source with a URI/);
   assert.equal(await images.Image.clearDiskCache(), false);
   assert.equal(await images.Image.clearMemoryCache(), false);
-});
-
-test("Worklets preserve scheduling order and propagate async failures", async () => {
-  const order = [];
-  assert.equal(
-    work.runOnUISync((n) => n + 1, 1),
-    2,
-  );
-  work.scheduleOnRN(() => order.push("rn"));
-  work.scheduleOnUI(() => order.push("ui"));
-  assert.deepEqual(order, []);
-  await assert.rejects(
-    work.runOnUIAsync(() => {
-      throw Error("fixture rejection");
-    }),
-    /fixture rejection/,
-  );
-  assert.deepEqual(order, ["rn", "ui"]);
-  assert.equal(await work.runOnUIAsync((n) => n * 3, 4), 12);
-  assert.equal(work.isRNRuntime(), true);
-  assert.equal(work.isUIRuntime(), false);
 });
 
 test("Screen and freeze settings are independent and reversible", () => {
@@ -158,20 +136,6 @@ test("Expo owns the stack, tab and drawer transitions", () => {
     const unknown = router.getStateForAction(initial, { type: "UNKNOWN" }, options);
     assert.equal(navigation.isActionHandled(unknown), false);
   }
-});
-
-test("worklets share one queue for named runtimes, IDs and UI work", async () => {
-  const events = [];
-  const runtime = work.createWorkletRuntime("worker", () => events.push("init"));
-  work.scheduleOnRuntime(runtime, () => events.push("runtime"));
-  work.scheduleOnRuntimeWithId(runtime.id, () => events.push("id"));
-  work.runOnJS(() => events.push("js"))();
-  assert.equal(work.runOnRuntimeSyncWithId(runtime.id, (v) => v * 3, 2), 6);
-  assert.deepEqual(events, []);
-  await assert.rejects(work.runOnRuntimeAsyncWithId(runtime.id, () => { throw Error("failed"); }), /failed/);
-  assert.deepEqual(events, ["init", "runtime", "id", "js"]);
-  assert.equal(work.abortWorkletRuntime(runtime.id), true);
-  assert.equal(work.abortWorkletRuntime(runtime.id), false);
 });
 
 test("mounted gesture hooks keep instance state", async () => {

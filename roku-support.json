@@ -311,21 +311,6 @@
       ]
     }
   },
-  "react-native-reanimated": {
-    "makeMutable": {
-      "status": "tv",
-      "devices": [
-        {
-          "model": "4850X",
-          "os": "16.0.4"
-        },
-        {
-          "model": "3840R",
-          "os": "16.0.4"
-        }
-      ]
-    }
-  },
   "react-native-safe-area-context": {
     "insets": {
       "status": "tv",
@@ -358,21 +343,6 @@
   },
   "react-native-svg": {
     "render": {
-      "status": "tv",
-      "devices": [
-        {
-          "model": "4850X",
-          "os": "16.0.4"
-        },
-        {
-          "model": "3840R",
-          "os": "16.0.4"
-        }
-      ]
-    }
-  },
-  "react-native-worklets": {
-    "scheduleOnRN": {
       "status": "tv",
       "devices": [
         {

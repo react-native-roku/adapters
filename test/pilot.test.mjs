@@ -24,6 +24,7 @@ test("pilot keeps only the remaining alias and all source paths are local", () =
     }
     check(spec);
   }
+  for (const name of extra.withoutBinding) active.add(name);
   assert.equal(active.size, 24);
   assert.deepEqual(
     Object.keys(packages)
@@ -58,7 +59,12 @@ test("binding level 1 ships tested optional peers and only the baseline is publi
     assert.equal(pkg.scripts, undefined);
     assert.equal(pkg.dependencies, undefined);
     assert.equal(pkg.peerDependencies["react-native-roku"], ">=0.88.4-rc.0 <0.89.0-0");
-    assert.equal(targets.length, 23);
+    assert.equal(targets.length, 21);
+    for (const name of ["react-native-reanimated", "react-native-worklets"]) {
+      assert.equal(pkg.peerDependencies[name], undefined);
+      assert.equal(plan(profile, "rn", true).pins[name].name, name);
+      assert.equal(paths[name], undefined);
+    }
     assert.ok(!targets.includes("expo-status-bar"));
     assert.equal(pkg.peerDependencies["expo-status-bar"], undefined);
     assert.equal(pkg["react-native-roku"].withoutBinding, undefined);

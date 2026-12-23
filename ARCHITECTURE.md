@@ -82,13 +82,21 @@ and artifacts available and rehearse restoring them. Preserve regression tests.
 Retire bundled migration fixtures only after a real consumer has migrated and
 its rollback is proven.
 
-**Worked decision.** Expo Document Picker used to replace the whole package
+**Restore the original entry.** Expo Document Picker used to replace the whole package
 entry to report a missing system picker. The installed library already normalizes
 options and calls `ExpoDocumentPicker`. The [native factory](pilot/expo-document-picker/roku/ExpoDocumentPicker.ts)
 now rejects with `ERR_UNAVAILABLE`. The [host test](test/pilot/entries/fallbacks.test.mjs)
 checks delegation and refusal. The [consumer checks](scripts/verify.mjs)
 verify that both bundlers include the original entry and the factory. The
 application decides which alternative to offer.
+
+**Keep a narrow exception.** In Expo Router 58.0.34 and 58.0.35, the
+`resolveHref` helper produces `tag=one%2Ctwo` for both `["one", "two"]` and
+`"one,two"`. The Roku stores distinguish `tag=one&tag=two` from that single
+value. Parsing the collapsed URL again cannot recover the two values.
+The [Router regression](test/pilot/expo-router/router.test.mjs) checks both
+stores. Reconsider the helper when it preserves those distinct destinations.
+Successful substitution of a simple path parameter alone is insufficient.
 
 ### Current exceptions and the next smaller test
 
@@ -118,9 +126,10 @@ Review one report. Resolve regressions and security issues first. Prefer
 deleting a workaround to extending it. Keep historical pins for reproduction
 and rollback. Maintain only the versions required by existing consumers.
 
-1. **Next reduction.** Start with Router's URL handling when a consumer needs a
-   change. Compare supported URLs, groups, repeated query values and catch-all
-   segments before adopting a helper. Retain TV-specific history and focus tests.
+1. **Next reduction.** Keep the query regression above. When a routing change
+   is needed, try upstream path substitution separately from query handling.
+   Verify groups, escaped catch-all segments, Back and focus before switching.
+   Skip the change if it adds a private import without simplifying the code.
 2. **Next upstream handoff.** Try the existing AsyncStorage factory and tests
    in a library checkout after storage continuity passes. Keep the module name
    and public import stable. Avoid requiring the renderer in mobile apps.

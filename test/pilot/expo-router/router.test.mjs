@@ -78,6 +78,16 @@ test("flat and file routers preserve the same URL bindings and query updates", (
     assert.equal(store.getSnapshot(), current);
     store.setParams({ tag: undefined, constructor: undefined, ["__proto__"]: undefined });
     assert.equal(store.getSnapshot().href, "/titles/42/a%2Fb/a%20b");
+
+    // A query array and a single value containing a comma are different destinations.
+    const params = { ...href.params, tag: ["one", "two"], sort: "title" };
+    store.replace({ ...href, params });
+    const repeated = store.getSnapshot();
+    assert.equal(repeated.href, "/titles/42/a%2Fb/a%20b?sort=title&tag=one&tag=two");
+    store.replace({ ...href, params: { ...params, tag: "one,two" } });
+    assert.equal(store.getSnapshot().href, "/titles/42/a%2Fb/a%20b?sort=title&tag=one%2Ctwo");
+    store.replace(repeated.href);
+    assert.deepEqual(store.getSnapshot().queryParams.tag, ["one", "two"]);
     store.dispose();
   }
 });

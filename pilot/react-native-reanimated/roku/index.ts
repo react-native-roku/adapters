@@ -457,7 +457,8 @@ export function isReanimated3(): boolean {
 }
 /** Reanimated 3 keeps the old probe as an alias for the implementation version. */
 export { isReanimated3 as isConfigured };
-export { jsVersion as reanimatedVersion } from "react-native-reanimated/src/platform-specific/jsVersion";
+import metadata from "react-native-reanimated/package.json";
+export const reanimatedVersion = metadata.version;
 export function isSharedValue(value: unknown): value is SharedValue<unknown> {
   return (
     !!value &&

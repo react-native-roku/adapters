@@ -104,7 +104,6 @@ test("every library, native binding, replacement, private import and permission 
       "import react-native-reanimated/src/Easing",
       "import react-native-reanimated/src/animation/spring/springConfigs",
       "import react-native-reanimated/src/interpolation",
-      "import react-native-reanimated/src/platform-specific/jsVersion",
     ],
     "react-native-worklets": ["entry", "import react-native-worklets/lib/typescript/index"],
     "expo-file-system": ["entry"],

@@ -109,8 +109,14 @@ test("every library, native binding, replacement, private import and permission 
     "react-native-worklets": ["entry", "import react-native-worklets/lib/typescript/index"],
     "expo-file-system": ["entry"],
     "expo-router": [
-      "file build/layouts/experimental-stack/ExperimentalStackView",
-      "file build/react-navigation/native-stack/views/FontProcessor",
+      "entry",
+      "subpath build/global-state/getRouteInfoFromState",
+      "subpath head", "subpath native-tabs", "subpath react-navigation", "subpath ui", "subpath unstable-native-tabs",
+      "import expo-router/build/global-state/getRouteInfoFromState",
+      "import expo-router/build/index",
+      "import expo-router/build/react-navigation/core/NavigatorTypeContext",
+      "import expo-router/build/react-navigation/routers/index",
+      "import expo-router/build/ui/TabContext",
     ],
   });
 });

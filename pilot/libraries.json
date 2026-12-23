@@ -52,9 +52,14 @@
       "entry": "./expo-file-system/roku/index.ts"
     },
     "expo-router": {
-      "files": {
-        "build/react-navigation/native-stack/views/FontProcessor": "./expo-router/roku/FontProcessor.ts",
-        "build/layouts/experimental-stack/ExperimentalStackView": "./expo-router/roku/ExperimentalStackView.ts"
+      "entry": "./expo-router/roku/index.ts",
+      "subpaths": {
+        "head": "./expo-router/roku/expoRouterHead.ts",
+        "react-navigation": "./expo-router/roku/expoRouterReactNavigation.ts",
+        "native-tabs": "./expo-router/roku/expoRouterNativeTabs.ts",
+        "unstable-native-tabs": "./expo-router/roku/expoRouterNativeTabs.ts",
+        "ui": "./expo-router/roku/expoRouterUI.ts",
+        "build/global-state/getRouteInfoFromState": "./expo-router/roku/expoRouterGlobalState.ts"
       }
     }
   },

@@ -42,6 +42,8 @@ and configuration for rollback.
   rejects with `ERR_UNAVAILABLE` until a picker exists.
 - Video binds `RCTVideo` and `VideoManager`. Drop the optional wrapper when
   upstream provides the extended ref and loader behavior.
-- Expo Router keeps Expo's entry. The build plugin supplies route context.
-  Remove the FontProcessor and ExperimentalStackView file replacements when
-  the stack loads without the private style table and Fabric split views.
+- Expo Router uses the Roku entry, including route discovery and the
+  navigation facade. In three alternating pairs on the Stick 3840R, OS
+  16.0.4, Expo's entry added a median 11.504 MiB at Home and 495.9 ms of
+  launch. Repeat the comparison when either cost changes. Restore Expo's
+  entry when it loads and both costs fall within the thresholds.

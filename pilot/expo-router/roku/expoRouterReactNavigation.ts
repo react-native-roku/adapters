@@ -1,0 +1,239 @@
+// Expo Router owns the action shapes and pure state transitions. Roku owns
+// dispatch to the mounted route tree, focus and the controls drawn on screen.
+import { createElement, useMemo, type ReactNode, type RefObject } from "react";
+import { degraded } from "react-native-roku/native";
+import { Pressable, Text as RokuText, View } from "react-native";
+import { formatHref } from "./RouterStore";
+import { NavigationStore, type NavigationAction, type RouterLike } from "./NavigationStore";
+import {
+  Link as RouterLink,
+  activeStore,
+  dispatchNavigationAction,
+  useStore,
+  useFocusEffect,
+  useIsFocused,
+  useNavigation,
+  usePathname,
+  useRouter,
+  type Href,
+} from "./routerContext";
+import { readCurrentRoute, readRootState, useNavigationState, useRoute } from "./reactNavigationFacade";
+
+export { useFocusEffect, useIsFocused, useNavigation, useNavigationState, useRoute };
+import { useTheme } from "./expoRouterTheme";
+export { DarkTheme, DefaultTheme, ThemeContext, ThemeProvider, useTheme, type Theme } from "./expoRouterTheme";
+export type { RokuNavigation as NavigationProp } from "./routerContext";
+
+export type ParamListBase = Record<string, object | undefined>;
+export interface RouteProp<_ParamList = ParamListBase, _RouteName = string> {
+  readonly key: string;
+  readonly name: string;
+  readonly params: Readonly<Record<string, unknown>>;
+}
+export interface NavigationState {
+  readonly key: string;
+  readonly index: number;
+  readonly routeNames: readonly string[];
+  readonly routes: readonly RouteProp[];
+  readonly type?: string;
+  readonly stale?: false;
+}
+
+/** The path of the screen that is in front. */
+export function useRoutePath(): string {
+  return usePathname();
+}
+
+/** Scrolling to the top when the tab is pressed again needs a touch tab bar; a no-op here. */
+export function useScrollToTop(_ref: RefObject<unknown>): void {}
+
+/** Height of the header the screen draws. This router draws only a custom `header` option
+ * (and leaves the space to the app), so the answer is 0. React Navigation throws outside a
+ * screen with a header; an app that reads this has a header it lays out itself. */
+export function useHeaderHeight(): number {
+  return 0;
+}
+
+/** A function that opens a path. */
+export function useLinkTo(): (href: string) => void {
+  const open = useRouter();
+  return (href) => open.navigate(href);
+}
+
+function buildHref(name: string, params?: object): string {
+  const values = Object.entries(params ?? {}).filter(([, value]) => value != null);
+  return formatHref(
+    name.startsWith("/") ? name : `/${name}`,
+    Object.fromEntries(values.map(([key, value]) => [key, Array.isArray(value) ? value.map(String) : String(value)])),
+  );
+}
+
+/** `buildHref` names a route as a path and `buildAction` makes an action that opens one;
+ * `navigation.dispatch` carries it out. */
+export function useLinkBuilder() {
+  return {
+    buildHref,
+    buildAction: (href: string) => ({ type: "NAVIGATE", payload: { name: href, path: href } }),
+  };
+}
+export function useBuildHref() {
+  return useLinkBuilder().buildHref;
+}
+export function useBuildAction() {
+  return useLinkBuilder().buildAction;
+}
+/** The props of a link: a path and what to do when it is pressed. */
+export function useLinkProps({ href, screen, params }: { href?: string; screen?: string; params?: object }) {
+  const open = useRouter();
+  const path = href ?? (screen ? buildHref(screen, params) : undefined);
+  return {
+    href: path,
+    role: "link" as const,
+    onPress: () => {
+      if (path !== undefined) open.navigate(path);
+    },
+  };
+}
+/** Text runs left to right on a Roku. */
+export function useLocale(): { readonly direction: "ltr" } {
+  return { direction: "ltr" };
+}
+
+/** `ExpoRoot` provides the container; rendering one yourself only draws its children. */
+function passThrough(name: string) {
+  const Component = ({ children }: { readonly children?: ReactNode }) => {
+    degraded(
+      "C32_PLATFORM_API",
+      `${name} from expo-router/react-navigation only draws its children; ExpoRoot already provides the navigation container`,
+      `react-navigation-${name}`,
+    );
+    return children as never;
+  };
+  Component.displayName = name;
+  return Component;
+}
+export const NavigationContainer = passThrough("NavigationContainer");
+export const NavigationIndependentTree = passThrough("NavigationIndependentTree");
+
+/** The old `Link` of React Navigation: a path or a screen name, as `useLinkProps` takes. */
+export function Link({
+  href,
+  screen,
+  params,
+  children,
+  ...rest
+}: {
+  readonly href?: string;
+  readonly screen?: string;
+  readonly params?: object;
+  readonly children?: ReactNode;
+  readonly [key: string]: unknown;
+}) {
+  const path = href ?? (screen ? buildHref(screen, params) : "/");
+  return createElement(RouterLink, { ...rest, href: path as Href }, children);
+}
+
+type ContainerEvent = "state" | "options" | "__unsafe_action__" | "ready";
+/** What `NavigationContainerRef` answers, from whichever router `resolve` gives. */
+function containerRef(resolve: () => RouterLike | undefined) {
+  // A ref can outlive its provider. Detach from the store used at registration.
+  const subscriptions = new WeakMap<() => void, () => void>();
+  const rootState = () => {
+    const store = resolve();
+    return store ? readRootState(store) : undefined;
+  };
+  return {
+    current: null as unknown,
+    isReady: () => resolve() !== undefined,
+    navigate: (href: string) => resolve()?.navigate(href),
+    goBack: () => resolve()?.back(),
+    canGoBack: () => resolve()?.canGoBack() ?? false,
+    dispatch: (action: NavigationAction) => {
+      const store = resolve();
+      if (store) {
+        const owner = store instanceof NavigationStore ? store.parentOf(store.getSnapshot().key)?.key : undefined;
+        dispatchNavigationAction(store, action, owner);
+      }
+    },
+    /** The state of the root navigator; the same object until it changes. */
+    getRootState: rootState,
+    getState: rootState,
+    getCurrentRoute: () => {
+      const store = resolve();
+      return store ? readCurrentRoute(store) : undefined;
+    },
+    getCurrentOptions: () => undefined,
+    getParent: () => undefined,
+    /** `state` fires after every change of location. The other events never fire. */
+    addListener: (type: ContainerEvent, listener: () => void): (() => void) => {
+      const store = resolve();
+      if (type !== "state" || !store) return () => undefined;
+      subscriptions.get(listener)?.();
+      const unsubscribe = store.subscribe(() => listener());
+      const stop = () => {
+        unsubscribe();
+        if (subscriptions.get(listener) === stop) subscriptions.delete(listener);
+      };
+      subscriptions.set(listener, stop);
+      return stop;
+    },
+    removeListener(type: ContainerEvent, listener: () => void) {
+      if (type === "state") subscriptions.get(listener)?.();
+    },
+    resetRoot: (_state?: unknown) => {
+      degraded(
+        "C32_PLATFORM_API",
+        "resetRoot of the navigation container ref does nothing; use router.dismissAll and router.replace",
+        "react-navigation-resetRoot",
+      );
+    },
+  };
+}
+/** A ref to the navigation container: it navigates through the router once routes are mounted. */
+export function createNavigationContainerRef() {
+  return containerRef(activeStore);
+}
+/** The ref of the navigation container (`useNavigationContainerRef` of Expo Router). It is
+ * the same object while the router is the same. */
+export function useNavigationContainerRef() {
+  const store = useStore();
+  return useMemo(() => containerRef(() => store), [store]);
+}
+
+// Import the JS leaves only. The full navigation barrel loads native views.
+export {
+  BaseRouter,
+  CommonActions,
+  DrawerActions,
+  DrawerRouter,
+  StackActions,
+  StackRouter,
+  TabActions,
+  TabRouter,
+  attachRouteState,
+  extendRouter,
+  extendRouterActions,
+  isActionHandled,
+  RouterActionHandling,
+} from "expo-router/build/react-navigation/routers/index";
+export { NavigatorTypeContext } from "expo-router/build/react-navigation/core/NavigatorTypeContext";
+
+// Controls from React Navigation's `elements` that apps draw themselves: text and a
+// background in the theme's colors, and the pressable.
+export function Text(props: Record<string, unknown>) {
+  const theme = useTheme();
+  return createElement(RokuText, {
+    ...props,
+    style: [{ color: theme.colors.text }, props.style],
+  } as never);
+}
+export function Background(props: Record<string, unknown>) {
+  const theme = useTheme();
+  return createElement(View, {
+    ...props,
+    style: [{ flex: 1, backgroundColor: theme.colors.background }, props.style],
+  } as never);
+}
+export { Pressable as PlatformPressable };
+
+export * from "./unsupported/expoRouterReactNavigation";

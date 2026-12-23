@@ -41,9 +41,9 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   import Video, { type RokuVideoRef } from "@react-native-roku/adapters/video";
   ```
 
-- **Expo Router** uses Expo's entry and hooks with the companion's route discovery.
-  Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need
-  migration. Check repeated query values and use a regular Stack with headers hidden.
+- **Expo Router** resolves to the Roku entry. Keep the preview's `RouterStore`
+  and `RokuRouterProvider` imports if you use a custom shell. For file-based
+  navigation, check the Roku declarations for the available Stack and hook APIs.
 - **Reanimated** targets version 4. Check JavaScript consumers for the removed
   `useAnimatedGestureHandler` hook.
 - **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.

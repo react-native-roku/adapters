@@ -6,7 +6,7 @@ import { root, packages, libraries, matrix, plan } from "../scripts/catalog.mjs"
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
 import { tmpdir } from "node:os";
-import { pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
+import { checkRelativeImports, pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
 import { checkPilotLock } from "../scripts/pilot.mjs";
 
 test("pilot keeps only the remaining alias and all source paths are local", () => {
@@ -118,4 +118,11 @@ test("reject an unreviewed renderer before reading any archive members", (t) => 
   const archive = resolve(dir, "bad.tgz");
   writeFileSync(archive, "not an archive");
   assert.throws(() => pack(dir, archive, "baseline"), /Renderer integrity mismatch/);
+});
+
+test("companion sources must stay on the renderer's binding import list", () => {
+  const allowed = ["react-native-roku/primitives"];
+  const file = (path) => new Map([["binding.ts", Buffer.from(`export * from "${path}"`)]]);
+  checkRelativeImports(file(allowed[0]), allowed);
+  assert.throws(() => checkRelativeImports(file("react-native-roku/media"), allowed), /outside the binding contract/);
 });

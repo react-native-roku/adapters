@@ -9,7 +9,7 @@
  * SharedObject.js and SharedRef.js read `globalThis.expo.<Class>` at the top level.
  */
 import { TurboModuleRegistry } from "react-native";
-import { getRandomBytes } from "react-native-roku/crypto";
+import { getRandomBytes } from "react-native-roku/primitives";
 import { installExpoGlobal, type ExpoGlobal } from "./install.ts";
 
 /** The part of react-native-roku's platform object this uses: none. */

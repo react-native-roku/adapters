@@ -1,6 +1,6 @@
 /**
  * Roku implementation of the `ExpoCrypto` native module, written against what
- * react-native-roku's public `react-native-roku/crypto` entry gives (`source`, below), so
+ * react-native-roku's public `react-native-roku/primitives` entry gives (`source`, below), so
  * it can be tested without the runtime.
  *
  * What the native module has (ios/CryptoModule.swift, android CryptoModule.kt):
@@ -22,7 +22,7 @@
  */
 import { UnavailabilityError } from "../../expo-shared/errors.ts";
 
-/** The part of `react-native-roku/crypto` this module calls. */
+/** The part of `react-native-roku/primitives` this module calls. */
 export interface CryptoSource {
   getRandomValues<T extends ArrayBufferView>(array: T): T;
   randomUUID(): string;

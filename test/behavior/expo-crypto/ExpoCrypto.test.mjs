@@ -8,7 +8,7 @@ import createExpoCryptoAES from "../../../adapters/expo-crypto/roku/ExpoCryptoAE
 
 const crypto = library("expo-crypto");
 
-/** What react-native-roku/crypto gives, with node's hashes and the 65,536-byte limit of the device's port. */
+/** What react-native-roku/primitives gives, with node's hashes and the 65,536-byte limit of the device's port. */
 function source() {
   const requests = [];
   return {

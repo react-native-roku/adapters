@@ -16,7 +16,7 @@ export const integrity = (file) => "sha512-" + createHash("sha512").update(readF
 
 // Resolve against the archive allowlist. Bundlers erase broken type imports
 // and a checkout can contain files that never reach the consumer.
-export function checkRelativeImports(files) {
+export function checkRelativeImports(files, bindingImports) {
   const host = {
     fileExists: (path) => files.has(path),
     readFile: (path) => files.get(path)?.toString(),
@@ -25,6 +25,8 @@ export function checkRelativeImports(files) {
   for (const [path, data] of files) {
     if (!/\.(tsx?|mjs)$/.test(path)) continue;
     for (const { fileName } of ts.preProcessFile(data.toString(), true, true).importedFiles) {
+      if (bindingImports && /^react-native-roku(?:\/|$)/.test(fileName))
+        assert.ok(bindingImports.includes(fileName), path + " imports " + fileName + " outside the binding contract");
       if (!fileName.startsWith(".")) continue;
       const { resolvedModule } = ts.resolveModuleName(fileName, path, options, host);
       assert.ok(resolvedModule, path + " imports missing companion file " + fileName);
@@ -101,7 +103,8 @@ export function pack(directory, archive, profile) {
   for (const key of folders) assert.ok(files.has(key + "/roku/LICENSE"), "Missing license " + key);
   assert.ok(tracked.includes("pilot/project.mjs"));
   add("project.mjs", readFileSync(resolve(root, "pilot/project.mjs")));
-  checkRelativeImports(files);
+  const bindingImports = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/build/bindingImports.json"]));
+  checkRelativeImports(files, bindingImports);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));
   add("roku-support.json", readFileSync(resolve(root, "roku-support.json")));
   add("README.md", readFileSync(resolve(root, "README.md")));

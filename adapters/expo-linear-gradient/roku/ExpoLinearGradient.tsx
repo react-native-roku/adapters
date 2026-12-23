@@ -8,7 +8,7 @@
  * device the view is filled with the average of the gradient's colors, and says so).
  */
 import { createElement, forwardRef } from "react";
-import { LinearGradient } from "react-native-roku/linear-gradient";
+import { LinearGradient } from "react-native-roku/primitives";
 import { toRokuGradientProps, type NativeGradientProps } from "./gradientProps.ts";
 
 export default function createExpoLinearGradient() {

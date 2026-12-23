@@ -25,7 +25,7 @@ import {
   useState,
 } from "react";
 import { View, findNodeHandle } from "react-native";
-import { SceneGraphVideo, type SceneGraphVideoRef } from "react-native-roku/media";
+import { SceneGraphVideo, type SceneGraphVideoRef } from "react-native-roku/primitives";
 import { chooseAudioTrack, chooseTextTrack, type SelectedTrack } from "./events.ts";
 import { createPlayback, type DownloadedRanges, type Handlers } from "./playback.ts";
 import { registerPlayer, type RokuPlayer } from "./players.ts";

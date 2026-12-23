@@ -34,95 +34,9 @@ export const ExperimentalStack = /* @__PURE__ */ unavailableComponent(
 );
 export const Navigator = /* @__PURE__ */ unavailableComponent("expo-router.Navigator");
 export const Sitemap = /* @__PURE__ */ unavailableComponent("expo-router.Sitemap");
-export const StackRouter = /* @__PURE__ */ unavailableFunction("expo-router.StackRouter", () => ({
-  type: "",
-  getInitialState: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    preloadedRoutes: null,
-  }),
-  getRehydratedState: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    preloadedRoutes: null,
-  }),
-  getStateForRouteNamesChange: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    preloadedRoutes: null,
-  }),
-  getStateForRouteFocus: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    preloadedRoutes: null,
-  }),
-  getStateForAction: () => null,
-  shouldActionChangeFocus: () => false,
-}));
 export const SuspenseFallback = /* @__PURE__ */ unavailableComponent(
   "expo-router.SuspenseFallback",
 );
-export const TabRouter = /* @__PURE__ */ unavailableFunction("expo-router.TabRouter", () => ({
-  type: "",
-  getInitialState: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    history: null,
-    preloadedRouteKeys: null,
-  }),
-  getRehydratedState: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    history: null,
-    preloadedRouteKeys: null,
-  }),
-  getStateForRouteNamesChange: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    history: null,
-    preloadedRouteKeys: null,
-  }),
-  getStateForRouteFocus: () => ({
-    key: "",
-    index: 0,
-    routeNames: null,
-    routes: null,
-    type: "",
-    stale: false,
-    history: null,
-    preloadedRouteKeys: null,
-  }),
-  getStateForAction: () => null,
-  shouldActionChangeFocus: () => false,
-}));
 export const Unmatched = /* @__PURE__ */ unavailableComponent("expo-router.Unmatched", false);
 export const unstable_createStandardRouterNavigator = /* @__PURE__ */ unavailableFunction(
   "expo-router.unstable_createStandardRouterNavigator",

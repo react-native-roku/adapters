@@ -90,6 +90,16 @@ checks delegation and refusal. The [consumer checks](scripts/verify.mjs)
 verify that both bundlers include the original entry and the factory. The
 application decides which alternative to offer.
 
+**Give portable behavior back to Expo Router.** The companion uses the installed
+stack, tab and drawer reducers, action creators and internal event bus. It also
+uses the installed declarations for `expo-router/react-navigation` and
+`expo-router/ui`. The [packed tests](test/pilot/entries/fallbacks.test.mjs)
+exercise transitions and Back. The consumer checks compare declared values
+with actual exports and trace the event module through both bundlers.
+These JS imports depend on Expo's build layout. Recheck them when upgrading.
+Roku still drives mounted screens, focus and remote actions. Calling a drawer
+reducer does not display a drawer, and the Roku store does not emit Expo events.
+
 **Keep a narrow exception.** In Expo Router 58.0.34 and 58.0.35, the
 `resolveHref` helper produces `tag=one%2Ctwo` for both `["one", "two"]` and
 `"one,two"`. The Roku stores distinguish `tag=one&tag=two` from that single

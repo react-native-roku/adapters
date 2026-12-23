@@ -63,14 +63,12 @@ export const defaultTabsSlotRender = /* @__PURE__ */ unavailableFunction(
   () => null,
 );
 
-export const TabContext = /* @__PURE__ */ createContext<Record<string, unknown>>({});
-export const TabTriggerMapContext = /* @__PURE__ */ createContext<Record<string, unknown>>({});
-export const TabsDescriptorsContext = /* @__PURE__ */ createContext<Record<string, unknown>>({});
+export {
+  TabContext,
+  TabNavigatorStatesContext,
+  TabTriggerMapContext,
+  TabsDescriptorsContext,
+} from "expo-router/build/ui/TabContext";
+// Keep the idle navigator and state available to consumers outside a mounted tab tree.
 export const TabsNavigatorContext = /* @__PURE__ */ createContext(idleNavigation);
 export const TabsStateContext = /* @__PURE__ */ createContext(idleState);
-
-export type TabListProps = Parameters<typeof TabList>[0];
-export type TabSlotProps = Parameters<typeof TabSlot>[0];
-export type TabTriggerProps = Parameters<typeof TabTrigger>[0];
-export type TabTriggerSlotProps = TabTriggerProps & { readonly isFocused?: boolean };
-export type TabsProps = Parameters<typeof Tabs>[0];

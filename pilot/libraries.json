@@ -59,8 +59,7 @@
         "native-tabs": "./expo-router/roku/expoRouterNativeTabs.ts",
         "unstable-native-tabs": "./expo-router/roku/expoRouterNativeTabs.ts",
         "ui": "./expo-router/roku/expoRouterUI.ts",
-        "build/global-state/getRouteInfoFromState": "./expo-router/roku/expoRouterGlobalState.ts",
-        "build/global-state/internalNavigationEvents": "./expo-router/roku/expoRouterGlobalState.ts"
+        "build/global-state/getRouteInfoFromState": "./expo-router/roku/expoRouterGlobalState.ts"
       }
     }
   },

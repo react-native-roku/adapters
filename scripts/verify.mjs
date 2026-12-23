@@ -59,6 +59,9 @@ export async function verify(root, packages, companion, experiment) {
   write(
     "consumer.ts",
     `
+${experiment ? `import { internalNavigationEvents } from "expo-router/build/global-state/internalNavigationEvents";
+const stop: () => void = internalNavigationEvents.addListener("actionDispatched", () => {});
+stop();` : ""}
 import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "react-native-video";
 import { RouterStore, RokuRouterProvider, useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
 import {File, FileMode} from "expo-file-system";
@@ -137,6 +140,7 @@ void [ImageNativeModule, ImageRef, useImage];
       for (const [key, file] of expected)
         assert.ok(entries.get(key).endsWith("/" + provider + "/" + file.slice(2)), key);
     }
+    imports.push('export { internalNavigationEvents } from "expo-router/build/global-state/internalNavigationEvents";');
     write("all-exports.ts", imports.join("\n"));
   }
   write(
@@ -211,6 +215,8 @@ import {RokuRouterProvider} from "expo-router";
     );
     if (experiment) {
       const files = graphFiles(result.generated, bundler);
+      const events = req.resolve("expo-router/build/global-state/internalNavigationEvents").split("node_modules/").at(-1);
+      assert.ok(files.includes(events), bundler + " missing upstream navigation events");
       const picker = req.resolve("expo-document-picker").split("node_modules/").at(-1);
       const factory = experiment.fields.libraries["expo-document-picker"].nativeModules.ExpoDocumentPicker;
       assert.ok(files.includes(picker), bundler + " missing upstream picker");

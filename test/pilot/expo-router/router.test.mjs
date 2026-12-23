@@ -96,3 +96,18 @@ test("flat and file routers preserve the same URL bindings and query updates", (
     assert.throws(() => store.subscribe(() => {}), /disposed/);
   }
 });
+
+test("upstream navigation events return a cleanup function and isolate subscriptions", () => {
+  const { internalNavigationEvents: events } = req("expo-router/build/global-state/internalNavigationEvents");
+  const received = [];
+  const stop = events.addListener("actionDispatched", (event) => received.push(event));
+  const action = { actionType: "GO_BACK", state: {} };
+  try {
+    events.emit("routePreloaded", { routeKey: "home", state: {} });
+    events.emit("actionDispatched", action);
+  } finally {
+    stop();
+  }
+  events.emit("actionDispatched", action);
+  assert.deepEqual(received, [action]);
+});

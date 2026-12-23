@@ -53,7 +53,7 @@ export const DarkTheme: Theme = Object.freeze({
   fonts,
 });
 
-const ThemeContext = createContext<Theme | null>(null);
+export const ThemeContext = createContext<Theme | undefined>(undefined);
 export function ThemeProvider({ value, children }: { readonly value: Theme; readonly children?: ReactNode }) {
   return createElement(ThemeContext.Provider, { value }, children);
 }

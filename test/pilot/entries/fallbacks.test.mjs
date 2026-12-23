@@ -25,10 +25,10 @@ const source = Object.entries(entries)
       "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
   )
   .join("\n") + `
-  export { createElement } from "react";
+  export { createElement, useContext } from "react";
   export { createNativeRoot } from "react-native-roku";
   export { RecordingSceneGraph } from "react-native-roku/testing";
-  export { RouterStore, RokuRouterProvider } from ${JSON.stringify(join(provider, libraries["expo-router"].entry))};
+  export { RouterStore, RokuRouterProvider, StackRouter, TabRouter } from ${JSON.stringify(join(provider, libraries["expo-router"].entry))};
   export * as navigation from ${JSON.stringify(join(provider, libraries["expo-router"].subpaths["react-navigation"]))};
   export { default as createPicker } from ${JSON.stringify(factory)};
   export function loadPicker() { return require("expo-document-picker"); }
@@ -48,7 +48,7 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { createElement, createNativeRoot, RecordingSceneGraph, RouterStore, RokuRouterProvider,
+const { createElement, useContext, StackRouter, TabRouter, createNativeRoot, RecordingSceneGraph, RouterStore, RokuRouterProvider,
   navigation, createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].text + "\n//# sourceURL=packed-fallback-tests.mjs").toString("base64")
 );
@@ -133,16 +133,34 @@ test("navigation links keep repeated values and omit absent parameters", () => {
   assert.equal(navigation.Link({ screen: "/shows", params }).props.href, expected);
 });
 
-test("unavailable navigators return independent state and never handle actions", () => {
-  for (const create of [navigation.DrawerRouter, navigation.StackRouter, navigation.TabRouter]) {
-    const router = create();
-    const initial = router.getInitialState();
-    for (const read of [router.getRehydratedState, router.getStateForRouteNamesChange, router.getStateForRouteFocus]) {
-      assert.deepEqual(read(), initial);
-      assert.notEqual(read(), initial);
-    }
-    assert.equal(router.getStateForAction({}), null);
-    assert.equal(router.shouldActionChangeFocus({}), false);
+test("Expo owns stack, tab and drawer transitions on both router entries", () => {
+  assert.equal(StackRouter, navigation.StackRouter);
+  assert.equal(TabRouter, navigation.TabRouter);
+  const home = { key: "home", name: "home" };
+  const details = { key: "details", name: "details" };
+  const options = { routeParamList: {}, routeGetIdList: {}, routeKeyChanges: [] };
+  for (const [type, router, action] of [
+    ["stack", StackRouter({}), navigation.StackActions.push("details")],
+    ["tab", TabRouter({}), navigation.TabActions.jumpTo("details")],
+    ["drawer", navigation.DrawerRouter({}), navigation.DrawerActions.openDrawer()],
+  ]) {
+    const initial = {
+      type, key: type + "-1", index: 0, routeKeySeq: 1, stale: false,
+      routeNames: ["home", "details"],
+      routes: type === "stack" ? [home] : [home, details],
+      history: [{ type: "route", key: "home" }],
+    };
+    const result = router.getStateForAction(initial, action, options);
+    assert.ok(navigation.isActionHandled(result));
+    assert.equal(initial.index, 0);
+    assert.equal(initial.history.length, 1);
+    if (type === "drawer") assert.equal(result.state.history.at(-1).status, "open");
+    else assert.equal(result.state.routes[result.state.index].name, "details");
+    const back = router.getStateForAction(result.state, navigation.CommonActions.goBack(), options);
+    assert.equal(back.state.index, 0);
+    assert.equal(back.state.history.length, 1);
+    const unknown = router.getStateForAction(initial, { type: "UNKNOWN" }, options);
+    assert.equal(navigation.isActionHandled(unknown), false);
   }
 });
 
@@ -175,15 +193,24 @@ test("mounted navigation subscriptions detach and gesture hooks keep instance st
   });
   const ref = navigation.createNavigationContainerRef();
   const instances = [];
+  const themes = [];
   function Screen() {
+    themes.push([useContext(navigation.ThemeContext), navigation.useTheme()]);
     instances.push([gestures.useTapGesture(), gestures.useHoverGesture(), gestures.useExclusiveGestures()]);
     return null;
   }
   try {
-    root.render(createElement(RokuRouterProvider, { store }, createElement(Screen), createElement(Screen)));
+    root.render(createElement(RokuRouterProvider, { store },
+      createElement(navigation.ThemeProvider, { value: navigation.DarkTheme }, createElement(Screen)),
+      createElement(Screen),
+    ));
     await root.whenCommitted();
     root.flush();
     assert.equal(ref.isReady(), true);
+    assert.deepEqual(themes.slice(0, 2), [
+      [navigation.DarkTheme, navigation.DarkTheme],
+      [undefined, navigation.DefaultTheme],
+    ]);
     const [first, second] = instances;
     assert.notEqual(first[0].gestureRelations.waitFor, second[0].gestureRelations.waitFor);
     assert.deepEqual(first[1].config, { hoverEffect: 0 });

@@ -1,10 +1,5 @@
-// `expo-router/react-navigation`: the React Navigation names that Expo Router
-// re-exports (its own copy of `@react-navigation/native`'s and `elements`' API).
-// Apps import hooks, themes and action creators from here. The hooks answer from this
-// package's router, as `@react-navigation/native` does in an Expo Router build. A name
-// that needs React Navigation's own navigators or containers (`createNavigatorFactory`,
-// `BaseNavigationContainer`, `createStaticNavigation`) is not here; this router
-// runs the app's files, not React Navigation.
+// Expo Router owns the action shapes and pure state transitions. Roku owns
+// dispatch to the mounted route tree, focus and the controls drawn on screen.
 import { createElement, useMemo, type ReactNode, type RefObject } from "react";
 import { degraded } from "react-native-roku/native";
 import { Pressable, Text as RokuText, View } from "react-native";
@@ -26,7 +21,7 @@ import { readCurrentRoute, readRootState, useNavigationState, useRoute } from ".
 
 export { useFocusEffect, useIsFocused, useNavigation, useNavigationState, useRoute };
 import { useTheme } from "./expoRouterTheme";
-export { DarkTheme, DefaultTheme, ThemeProvider, useTheme, type Theme } from "./expoRouterTheme";
+export { DarkTheme, DefaultTheme, ThemeContext, ThemeProvider, useTheme, type Theme } from "./expoRouterTheme";
 export type { RokuNavigation as NavigationProp } from "./routerContext";
 
 export type ParamListBase = Record<string, object | undefined>;
@@ -205,30 +200,23 @@ export function useNavigationContainerRef() {
   return useMemo(() => containerRef(() => store), [store]);
 }
 
-/** Action creators, as plain objects. `navigation.dispatch` carries out the ones that go
- * back, pop, jump to a tab, or open a path. */
-export const CommonActions = Object.freeze({
-  goBack: () => ({ type: "GO_BACK" }),
-  navigate: (nameOrOptions: string | { name?: string; path?: string; params?: object }, params?: object) =>
-    typeof nameOrOptions === "string"
-      ? { type: "NAVIGATE", payload: { name: nameOrOptions, params } }
-      : { type: "NAVIGATE", payload: nameOrOptions },
-  setParams: (params: object) => ({ type: "SET_PARAMS", payload: { params } }),
-  reset: (state?: unknown) => ({ type: "RESET", payload: state }),
-});
-export const StackActions = Object.freeze({
-  push: (name: string, params?: object) => ({ type: "PUSH", payload: { name, params } }),
-  replace: (name: string, params?: object) => ({ type: "REPLACE", payload: { name, params } }),
-  pop: (count = 1) => ({ type: "POP", payload: { count } }),
-  popToTop: () => ({ type: "POP_TO_TOP" }),
-  popTo: (name: string, params?: object, options?: { merge?: boolean }) => ({
-    type: "POP_TO",
-    payload: { name, params, merge: options?.merge },
-  }),
-});
-export const TabActions = Object.freeze({
-  jumpTo: (name: string, params?: object) => ({ type: "JUMP_TO", payload: { name, params } }),
-});
+// Import the JS leaves only. The full navigation barrel loads native views.
+export {
+  BaseRouter,
+  CommonActions,
+  DrawerActions,
+  DrawerRouter,
+  StackActions,
+  StackRouter,
+  TabActions,
+  TabRouter,
+  attachRouteState,
+  extendRouter,
+  extendRouterActions,
+  isActionHandled,
+  RouterActionHandling,
+} from "expo-router/build/react-navigation/routers/index";
+export { NavigatorTypeContext } from "expo-router/build/react-navigation/core/NavigatorTypeContext";
 
 // Controls from React Navigation's `elements` that apps draw themselves: text and a
 // background in the theme's colors, and the pressable.

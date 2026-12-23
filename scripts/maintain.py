@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from scripts.operations import run_operations
+from scripts.operations import removal_note, run_operations
 from scripts.retarget import digest
 from scripts.registry import check_registry, summary as registry_summary
 from scripts.updates import ROOT, scan, patch_updates, LIBRARIES, DEVELOPMENT
@@ -24,7 +24,7 @@ def review_diff(before, after):
         fromfile="a/" + name, tofile="b/" + name)) for name in FILES)
 
 
-def validate(matrix, run=subprocess.run, renderer=None, scan_root=None):
+def validate(matrix, run=subprocess.run, renderer=None, scan_root=None, notes=None):
     before = {file: (ROOT / file).read_text() for file in FILES}
     with tempfile.TemporaryDirectory(prefix="roku-weekly-") as directory:
         scratch = Path(directory)
@@ -57,7 +57,11 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None):
                 receipts = list((scratch / "reports/companion").glob("*/verified.json"))
                 if len(receipts) != 1 or json.loads(receipts[0].read_text())["profile"] != "candidate":
                     raise ValueError("Expected one freshly verified candidate pair")
-                run_operations(scan_root, receipts[0].parent, OUTPUT / "operations")
+                report = run_operations(scan_root, receipts[0].parent, OUTPUT / "operations")
+                if notes is not None:
+                    note = removal_note(json.loads((report / "summary.json").read_text()))
+                    if note:
+                        notes.append(note)
         if after != {file: (scratch / file).read_text() for file in FILES}:
             raise ValueError("Candidate inputs changed during validation")
         return review_diff(before, after)
@@ -166,13 +170,16 @@ def main(renderer=None, scan_root=None):
         else:
             status = "Candidate checks failed. Keep the current pins and inspect the failing step."
             try:
-                diff = validate(matrix, renderer=renderer, scan_root=scan_root)
+                notes = []
+                diff = validate(matrix, renderer=renderer, scan_root=scan_root, notes=notes)
             except ValueError as error:
                 status += "\n\n" + str(error)
                 raise
             subprocess.run(["git", "apply", "--check", "-"], input=diff, cwd=ROOT, text=True, check=True)
             (OUTPUT / "review.patch").write_text(diff)
             status = "Both hosts passed. Inspect `review.patch` before applying it to the candidate."
+            if notes:
+                status += "\n\n" + "\n".join(notes)
     finally:
         scope = (f"{len(LIBRARIES.keys() | DEVELOPMENT.keys())} companion targets with the local renderer" if renderer else
                  f"{len(LIBRARIES)} companion targets with the released preview")

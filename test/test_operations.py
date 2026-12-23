@@ -57,6 +57,38 @@ class OperationTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Could not validate"):
                     operations.run_operations(tmp, tmp, tmp)
 
+    def test_review_removal_only_for_an_identical_operation_without_the_provider(self):
+        with tempfile.TemporaryDirectory() as directory, patch("builtins.print"):
+            tmp = Path(directory)
+            receipt = {"version": "test", "name": "companion"}
+            (tmp / "verified.json").write_text(json.dumps(receipt))
+
+            def scan(command, **opts):
+                folder = Path(next(x[6:] for x in command if x.startswith("--out=")))
+                data = self.report(folder.name)
+                data["meta"]["pair"] = receipt
+                for row in data["results"]:
+                    row["provider"] = None if row["name"] == "zustand" else "companion"
+                    row["operation"] = dict(row["operation"], steps=["read", "write"])
+                    control = row["control"]
+                    control["provider"] = None
+                    control["operation"]["steps"] = ["read", "write"]
+                    if row["name"] == "react-native-video":
+                        # A shorter passing path does not prove the same behavior.
+                        control["operation"]["steps"] = ["read"]
+                    if folder.name == "metro" and only_one:
+                        control["operation"]["status"] = "failed"
+                (folder / "results.json").write_text(json.dumps(data))
+                return subprocess.CompletedProcess(command, 0)
+
+            for only_one in (True, False):
+                with patch.object(subprocess, "run", side_effect=scan):
+                    out = operations.run_operations(tmp, tmp, tmp)
+                result = json.loads((out / "summary.json").read_text())
+                expected = [] if only_one else ["@react-native-async-storage/async-storage"]
+                self.assertEqual(result["reviewRemoval"], expected)
+                self.assertEqual("Review whether" in (out / "summary.md").read_text(), bool(expected))
+
     def test_only_fresh_candidate_receipt_reaches_scanner(self):
         matrix = json.loads((maintain.ROOT / maintain.MATRIX).read_text())
         seen = []

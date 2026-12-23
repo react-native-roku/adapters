@@ -21,6 +21,7 @@ def inspect_report(data, bundler, receipt):
         raise ValueError("Incomplete operation matrix or different package pair")
     failures = []
     pins = {}
+    portable = set()
     for row in rows:
         name, control = row["name"], row["control"]
         pins[name] = row["version"]
@@ -32,7 +33,21 @@ def inspect_report(data, bundler, receipt):
         elif (row["operation"]["status"] != "passed" or
               any(item["operation"]["cleanup"] != "passed" for item in (row, control))):
             failures.append(name + " — incomplete operation or cleanup")
-    return pins, failures
+        elif (receipt.get("name") and row.get("provider") == receipt["name"] and
+              control["provider"] is None and control["operation"]["status"] == "passed"):
+            steps = row["operation"]["steps"]
+            if steps and control["operation"]["steps"] == steps:
+                portable.add((name, pins[name], tuple(steps)))
+    return pins, failures, portable
+
+
+def removal_note(summary):
+    candidates = summary["reviewRemoval"]
+    if not candidates:
+        return ""
+    return ("Review whether the companion is still needed for " + ", ".join(candidates) +
+            ". The same operation and cleanup passed without it in both bundlers. "
+            "Check other consumers and device behavior before removing a binding.")
 
 
 def run_operations(scanner, pair, output=ROOT / "reports" / "operations"):
@@ -54,26 +69,31 @@ def run_operations(scanner, pair, output=ROOT / "reports" / "operations"):
                 result = subprocess.run(command, cwd=scanner, stdout=log, stderr=subprocess.STDOUT,
                                         timeout=1200)
             data = json.loads((folder / "results.json").read_text())
-            pins, failures = inspect_report(data, bundler, receipt)
+            pins, failures, portable = inspect_report(data, bundler, receipt)
             if result.returncode and not failures:
                 failures.append("Scanner exited with code " + str(result.returncode))
-            return pins, failures
+            return pins, failures, portable
         except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired) as error:
-            return {}, ["Could not validate the scan. See scan.log (" + str(error) + ")"]
+            return {}, ["Could not validate the scan. See scan.log (" + str(error) + ")"], set()
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = dict(zip(BUNDLERS, pool.map(check, BUNDLERS)))
-    failures = [f"{b} — {msg}" for b, (_, issues) in results.items() for msg in issues]
+    failures = [f"{b} — {msg}" for b, (_, issues, _) in results.items() for msg in issues]
     pins = results["esbuild"][0]
     if pins != results["metro"][0]:
         failures.append("The two bundlers did not verify the same library versions.")
-    summary = {"pair": receipt, "versions": {b: pins for b, (pins, _) in results.items()},
+    matched = results["esbuild"][2] & results["metro"][2]
+    summary = {"pair": receipt, "versions": {b: pins for b, (pins, _, _) in results.items()},
+               "reviewRemoval": [] if failures else sorted(name for name, _, _ in matched),
                "failures": failures, "deviceQualified": False}
     (report / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     lines = ["# Library operation checks", "", "Development pair `" + receipt["version"] + "`.",
              "", "Recording host only. Playback, audio and persistence still need device checks.", ""]
     lines.extend(["- " + issue for issue in failures] or [
         "Both bundlers passed the paired checks, including the expected control behavior."])
+    if note := removal_note(summary):
+        lines.extend(["", note])
+        print(note)
     for b in BUNDLERS:
         target = "REPORT.md" if (report / b / "REPORT.md").exists() else "scan.log"
         lines.append(f"\n[{b} details]({b}/{target})")

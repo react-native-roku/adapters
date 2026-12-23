@@ -168,6 +168,11 @@ can be prepared from the published Roku archive for installed trials.
 | AsyncStorage | Record the outcome of the first write and any missing native name. | Write, read, remove, read a missing key and reject a failed write. |
 | Video | Identify whether loading the component or mounting its view first requires native code. | Exercise the mounted ref, source replacement, events and disposal. Report decoding and audible playback as pending until observed on hardware. |
 
+The operation report and weekly candidate summary flag a binding for review
+when the same steps pass with and without it on both bundlers at the same
+version, including cleanup. Only an active companion binding can qualify.
+Confirm other operations and device requirements before removing anything.
+
 A probe can record a known limitation and still be useful. Record build,
 host behavior, degradation and device evidence separately. Keep failures and
 unrun steps visible. Reuse the renderer's `scan:libraries`, `auditCompatibility`

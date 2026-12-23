@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { support } from "../scripts/support.mjs";
+
+const operations = { example: ["read", "pick"] };
+const log = "12:34:56 LIBREF example read pass\nLIBREF example pick unsupported ERR_UNAVAILABLE";
+test("host results need named device observations to claim TV support", () => {
+  const host = support(operations, log);
+  assert.deepEqual(host.example.read, { status: "host" });
+  assert.deepEqual(host.example.pick, { status: "unsupported", reason: "ERR_UNAVAILABLE" });
+  const devices = [{ model: "4850X", os: "16.0.4" }, { model: "3840R", os: "16.0.4" }];
+  const tv = support(operations, log, devices.map((device) => ({ ...device, log })));
+  assert.deepEqual(tv.example.read, { status: "tv", devices });
+  assert.deepEqual(tv.example.pick, host.example.pick);
+});
+
+test("keep missing, contradictory or failed observations out of the report", () => {
+  assert.throws(() => support(operations, log.split("\n")[0]), /Missing result/);
+  assert.throws(() => support(operations, log.replace("pass", "fail")), /Failed operation/);
+  assert.throws(() => support(operations, log.replace(" ERR_UNAVAILABLE", "")), /Missing documented error/);
+  assert.throws(() => support(operations, log, [{ model: "4850X", os: "16.0.4",
+    log: log.replace("unsupported ERR_UNAVAILABLE", "pass") }]), /disagree/);
+});

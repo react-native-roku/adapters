@@ -9,7 +9,7 @@ import re
 import subprocess
 import tarfile
 
-from scripts.retarget import digest
+from scripts.css_port import digest
 from scripts.updates import ROOT
 
 CATALOG = json.loads((ROOT / "compatibility/catalog.json").read_text())

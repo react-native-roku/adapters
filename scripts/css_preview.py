@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import tarfile
 
-from scripts.retarget import digest
+from scripts.css_port import digest
 from scripts.updates import ROOT
 
 PACKAGE = "react-native-css-interop"

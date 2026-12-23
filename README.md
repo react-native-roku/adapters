@@ -91,12 +91,10 @@ writes the renderer, companion, one private test copy and `verified.json` under
 `reports/companion/`. Inspect that report for the exact version to trust.
 The input files determine the version. An updated package needs a new review.
 
-The published CSS Interop package requires exactly
-0.88.4-rc.0. The [fixture helper](scripts/retarget.py) verifies each published
-archive against the pinned digest. It preserves the files and changes only
-the manifest's renderer peer, local version and private flag for the test.
-The receipt records old and new digests. Keep strict peer checks enabled.
-A public migration needs a compatible CSS Interop release.
+The [fixture helper](scripts/css_port.py) checks the published CSS Interop
+archive against its registry digest and keeps the original bytes. Its optional
+renderer peer still names 0.88.4-rc.0. The build reports that mismatch and
+checks the binding level separately.
 See the [installation notes](COMPANION.md).
 
 `pnpm maintain:companion` scans 25 libraries and considers mature patch releases for

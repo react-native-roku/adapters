@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts import maintain, retarget, updates
+from scripts import maintain, css_port, updates
 
 
 class ReleaseInputTest(unittest.TestCase):
@@ -20,40 +20,43 @@ class ReleaseInputTest(unittest.TestCase):
                 member.size = len(data)
                 out.addfile(member, io.BytesIO(data))
         data = buf.getvalue()
-        return data, dict(preview=pkg["name"], version=pkg["version"], previewIntegrity=retarget.digest(data))
+        return data, dict(preview=pkg["name"], version=pkg["version"], previewIntegrity=css_port.digest(data))
 
-    def test_private_retarget_preserves_code_and_ordinary_peers(self):
+    def test_css_uses_the_published_bytes_including_the_old_peer(self):
         data, pin = self.fixture()
-        result = retarget.retarget(data, pin, "1.0.0", "1.0.1-rc.0")
-        self.assertEqual(result, retarget.retarget(data, pin, "1.0.0", "1.0.1-rc.0"))
-        with tarfile.open(fileobj=io.BytesIO(result), mode="r:gz") as archive:
-            self.assertEqual(archive.extractfile("package/index.js").read(), b"original")
-            pkg = json.load(archive.extractfile("package/package.json"))
-            self.assertTrue(pkg["private"])
-            self.assertEqual(pkg["version"], "1.1.1-local.1")
-            self.assertEqual(pkg["peerDependencies"], {"react": "19", "react-native-roku": "1.0.1-rc.0"})
+        pin.update(upstream="1.1.1", integrity=pin["previewIntegrity"])
+        with tempfile.TemporaryDirectory() as directory, patch.object(css_port, "metadata", return_value={"dist": {"tarball": "fixture"}}), \
+                patch.object(css_port, "download", return_value=data), patch.object(css_port, "patched_css", return_value={}), \
+                patch.object(css_port, "ROOT", Path(directory)):
+            folder = Path(directory) / "compatibility"
+            folder.mkdir()
+            (folder / "catalog.json").write_text(json.dumps({"packages": {css_port.CSS: pin}}))
+            archive = css_port.prepare(folder, [css_port.CSS])[css_port.CSS]
+            self.assertEqual((folder / archive["file"]).read_bytes(), data)
+            self.assertEqual(archive["version"], "1.1.1")
+            self.assertEqual(archive["integrity"], pin["previewIntegrity"])
 
     def test_only_the_reviewed_css_source_changes_are_allowed(self):
         base, _ = self.fixture("package/src/original.ts")
         preview, _ = self.fixture("package/src/extra.ts")
-        pin = dict(integrity=retarget.digest(base), previewIntegrity=retarget.digest(preview))
-        with patch.object(retarget, "patched_css", return_value={}):
+        pin = dict(integrity=css_port.digest(base), previewIntegrity=css_port.digest(preview))
+        with patch.object(css_port, "patched_css", return_value={}):
             with self.assertRaisesRegex(ValueError, "src/extra.ts, src/original.ts"):
-                retarget.verify_css(base, preview, pin)
-            retarget.verify_css(base, base, {**pin, "previewIntegrity": pin["integrity"]})
+                css_port.verify_css(base, preview, pin)
+            css_port.verify_css(base, base, {**pin, "previewIntegrity": pin["integrity"]})
         with self.assertRaisesRegex(ValueError, "Unexpected CSS Interop archive"):
-            retarget.verify_css(base + b"x", preview, pin)
+            css_port.verify_css(base + b"x", preview, pin)
         with self.assertRaisesRegex(ValueError, "Only CSS Interop"):
-            retarget.prepare(None, ["expo"])
+            css_port.prepare(None, ["expo"])
 
     def test_reject_drift_and_unsafe_input(self):
         data, pin = self.fixture()
         with self.assertRaisesRegex(ValueError, "integrity"):
-            retarget.retarget(data + b"x", pin, "1.0.0", "1.0.1")
-        with self.assertRaisesRegex(ValueError, "peer"):
-            retarget.retarget(data, pin, "1.1.0", "1.0.1")
+            css_port.check_preview(data + b"x", pin)
+        with self.assertRaisesRegex(ValueError, "identity"):
+            css_port.check_preview(data, {**pin, "version": "1.1.0"})
         with self.assertRaisesRegex(ValueError, "member"):
-            retarget.retarget(*self.fixture("package/../file"), "1.0.0", "1.0.1")
+            css_port.check_preview(*self.fixture("package/../file"))
 
     def test_incompatible_candidate_withholds_patch_and_names_the_contract(self):
         row = dict(name="react-native-video", group="Video", base="6.20.0", target="6.20.1",

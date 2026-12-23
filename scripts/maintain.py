@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from scripts.operations import removal_note, run_operations
-from scripts.retarget import digest
+from scripts.css_port import digest
 from scripts.registry import check_registry, summary as registry_summary
 from scripts.updates import ROOT, scan, patch_updates, LIBRARIES, DEVELOPMENT
 

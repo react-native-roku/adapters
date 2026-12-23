@@ -61,7 +61,7 @@ try {
   }
   if (build) {
     build.localPackages = JSON.parse(
-      execFileSync("python3", ["-B", "-m", "scripts.retarget", directory, ...exceptions], { cwd: root }),
+      execFileSync("python3", ["-B", "-m", "scripts.css_port", directory, ...exceptions], { cwd: root }),
     );
   }
   if (build && host === "all") {

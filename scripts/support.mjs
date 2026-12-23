@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { developmentLibraries, root } from "./catalog.mjs";
 
 function outcomes(log, expected) {
   const results = new Map();
-  for (const line of log.split(/\r?\n/)) {
+  for (const line of stripVTControlCharacters(log).split(/\r?\n/)) {
     const match = line.match(/\bLIBREF (\S+) (\S+) (pass|unsupported|fail)\b(?:\s+(\S+))?/);
     if (!match) continue;
     const [, library, operation, status, reason] = match;

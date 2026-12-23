@@ -9,7 +9,7 @@ test("host results need named device observations to claim TV support", () => {
   assert.deepEqual(host.example.read, { status: "host" });
   assert.deepEqual(host.example.pick, { status: "unsupported", reason: "ERR_UNAVAILABLE" });
   const devices = [{ model: "4850X", os: "16.0.4" }, { model: "3840R", os: "16.0.4" }];
-  const tv = support(operations, log, devices.map((device) => ({ ...device, log })));
+  const tv = support(operations, log, devices.map((device) => ({ ...device, log: "\x1b[34m[TS]: " + log + "\x1b[0m\r\n" })));
   assert.deepEqual(tv.example.read, { status: "tv", devices });
   assert.deepEqual(tv.example.pick, host.example.pick);
 });

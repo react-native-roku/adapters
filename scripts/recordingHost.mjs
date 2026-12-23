@@ -25,15 +25,14 @@ const app = mountApplication({
 async function screen(text, active, hidden) {
   for (let i = 0; i < 150; i++) {
     if (errors.length) throw errors[0];
-    if (app.input.isTargetEnabled(active) && !app.input.isTargetEnabled(hidden) &&
+    if (app.input.isTargetEnabled(active) && (!hidden || !app.input.isTargetEnabled(hidden)) &&
         [...scene.nodes.values()].some(node => node.fields.text === text)) return;
     await wait(20);
   }
   assert.fail("Expected " + text + " with only " + active + " enabled");
 }
 
-try {
-  await app.whenCommitted();
+async function router() {
   await screen("Home", "home", "details");
   app.input.observeFocus("home", true);
   app.select();
@@ -42,10 +41,28 @@ try {
   assert.equal(app.remote({ key: "back", phase: "down" }), true);
   app.remote({ key: "back", phase: "up" });
   await screen("Returned", "home", "details");
+}
+
+async function video() {
+  await screen("https://fixture.invalid/first.mp4", "replace");
+  app.input.observeFocus("replace", true);
+  app.select();
+  const second = "https://fixture.invalid/second.mp4";
+  await screen(second, "replace");
+  const videos = [...scene.nodes.values()].filter(node => node.type === "video");
+  assert.equal(videos.length, 1);
+  assert.equal(videos[0].fields.content.fields.url, second);
+}
+
+const checkVideo = process.argv[3] === "video";
+try {
+  await app.whenCommitted();
+  await (checkVideo ? video() : router());
 } finally {
   await app.dispose();
 }
 assert.equal(app.inputSnapshot().targets, 0);
 assert.equal(app.inputSnapshot().observers, 0);
 assert.deepEqual(errors, []);
-console.log("Router Select, dynamic route, covered screen, Back, state and cleanup passed");
+console.log(checkVideo ? "Video ref, loader replacement and cleanup passed"
+  : "Router Select, dynamic route, covered screen, Back, state and cleanup passed");

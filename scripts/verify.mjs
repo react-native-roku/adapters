@@ -23,6 +23,10 @@ export async function verify(root, packages, companion, experiment) {
     buildPlugins: experiment ? [provider, "react-native-css-interop"] : ["expo-router", "react-native-css-interop", "expo-font"],
     entry: "expo-router/entry",
   };
+  if (experiment) {
+    write("roku.config.json", JSON.stringify({ ...config, trustedLibraries: [] }));
+    assert.throws(() => prepareLibraryBindings(root), /trustedLibraries/);
+  }
   write("roku.config.json", JSON.stringify(config));
   const ports = prepareLibraryBindings(root);
   if (experiment) {
@@ -63,7 +67,7 @@ export async function verify(root, packages, companion, experiment) {
 ${experiment ? `import { internalNavigationEvents } from "expo-router/build/global-state/internalNavigationEvents";
 const stop: () => void = internalNavigationEvents.addListener("actionDispatched", () => {});
 stop();` : ""}
-import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "react-native-video";
+import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "${experiment ? provider + "/video" : "react-native-video"}";
 import { useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
 ${experiment ? `
 import { ExpoRoot, Stack, usePreventRemove } from "expo-router";
@@ -223,6 +227,7 @@ import {RokuRouterProvider} from "expo-router";
     );
     if (experiment) {
       const files = graphFiles(result.generated, bundler);
+      assert.ok(files.includes(provider + "/react-native-video/roku/index.tsx"), "Missing optional Video entry");
       const picker = req.resolve("expo-document-picker").split("node_modules/").at(-1);
       const factory = experiment.fields.libraries["expo-document-picker"].nativeModules.ExpoDocumentPicker;
       assert.ok(files.includes(picker), bundler + " missing upstream picker");
@@ -239,49 +244,86 @@ import {RokuRouterProvider} from "expo-router";
     console.log(bundler, "independent consumer passed");
   }
   if (!experiment) return;
-  const host = routerFixture(root, write, req("esbuild").buildSync);
+  routerFixture(root, write);
+  const host = recordingHost(root, req("esbuild").buildSync);
   for (const bundler of ["esbuild", "metro"]) {
     write("roku.config.json", JSON.stringify({ ...config, bundler, buildPlugins: [provider] }));
     const result = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", "router-" + bundler) });
     const files = graphFiles(result.generated, bundler);
     for (const file of ["expo-router", "expo-router/build/ExpoRoot", "expo-router/build/global-state/internalNavigationEvents"])
       assert.ok(files.includes(req.resolve(file).split("node_modules/").at(-1)), bundler + " missing " + file);
-    execFileSync(process.execPath, [
-      "--permission", "--allow-fs-read=" + root, host, resolve(result.generated, "application.mjs"),
-    ], { cwd: root, env: { CI: "1" }, timeout: 30000, stdio: "inherit" });
+    runHost(root, host, result, "router");
   }
 }
 
-export async function verifyVideo(root, { name, version }) {
+function recordingHost(root, build) {
+  const outfile = resolve(root, "recording-host.mjs");
+  build({
+    stdin: { contents: readFileSync(new URL("recordingHost.mjs", import.meta.url), "utf8"), resolveDir: root },
+    outfile, format: "esm", platform: "node", bundle: true, define: { __DEV__: "false" },
+  });
+  return outfile;
+}
+
+function runHost(root, host, result, operation) {
+  execFileSync(process.execPath, [
+    "--permission", "--allow-fs-read=" + root, host, resolve(result.generated, "application.mjs"), operation,
+  ], { cwd: root, env: { CI: "1" }, timeout: 30000, stdio: "inherit" });
+}
+
+export async function verifyVideo(root, { name }) {
   const req = createRequire(resolve(root, "package.json"));
   const { prepareLibraryBindings, prepareRokuProject } = req("react-native-roku/build/project");
   const write = (file, data) => writeFileSync(resolve(root, file), JSON.stringify(data));
   const config = { name: "VideoOnly", entry: "App.tsx" };
   write("roku.config.json", config);
-  assert.throws(() => prepareLibraryBindings(root), /trustedLibraries/);
-  write("roku.config.json", { ...config, trustedLibraries: [name + "@" + version] });
   const { library } = prepareLibraryBindings(root);
   assert.deepEqual([...library.packages].sort(), [name, "react-native-video"].sort());
   writeFileSync(
     resolve(root, "App.tsx"),
     `
-    import Video, { type RokuVideoRef } from "react-native-video";
+    import Video, { type VideoRef } from "react-native-video";
+    // @ts-expect-error The original package does not promise Roku ref methods.
+    import type { RokuVideoRef } from "react-native-video";
     import { useRef } from "react";
     export default function App() {
-      const ref = useRef<RokuVideoRef>(null);
+      const ref = useRef<VideoRef>(null);
       return <Video ref={ref} paused source={{uri:"https://example.org/test.mp4"}} />;
     }`,
   );
-  write("tsconfig.json", { extends: name + "/tsconfig.json", files: ["App.tsx"] });
+  writeFileSync(resolve(root, "Extended.tsx"), `
+    import { useRef } from "react";
+    import { Pressable, Text, View } from "react-native";
+    import Video, { type RokuVideoRef } from "${name}/video";
+    export default function Extended() {
+      const ref = useRef<RokuVideoRef>(null);
+      function replace() {
+        const player = ref.current;
+        if (!player?.hasActiveSource()) throw Error("No active source");
+        player.getDownloadedTimeRanges();
+        player.setSource({uri:"https://fixture.invalid/second.mp4", type:"video/mp4"});
+      }
+      return <View>
+        <Pressable nativeID="replace" onPress={replace}><Text>Replace</Text></Pressable>
+        <Video ref={ref} paused source={{uri:"https://fixture.invalid/first.mp4", type:"video/mp4"}}
+          style={{width:320,height:180}}
+          renderLoader={({source}) => <Text>{typeof source === "object" && source?.uri}</Text>} />
+      </View>;
+    }`);
+  const host = recordingHost(root, req("esbuild").buildSync);
+  write("tsconfig.json", { extends: name + "/tsconfig.json", files: ["App.tsx", "Extended.tsx"] });
   execFileSync(resolve(root, "node_modules/fixture-tsc/bin/tsc"), ["-p", root], {
     cwd: root,
     stdio: "inherit",
   });
   for (const bundler of ["esbuild", "metro"]) {
-    write("roku.config.json", { ...config, trustedLibraries: [name + "@" + version], bundler });
+    write("roku.config.json", { ...config, bundler });
     const result = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", bundler) });
     videoGraph(graphFiles(result.generated, bundler), name);
+    write("roku.config.json", { ...config, bundler, entry: "Extended.tsx" });
+    const extended = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", "extended-" + bundler) });
+    runHost(root, host, extended, "video");
   }
-  console.log("PASS Video-only app with exact trust, no unused adapters and no build plugins");
+  console.log("PASS Video-only app with the original entry, no extra trust and no build plugins");
   await checkProviders(root, { prepareLibraryBindings, prepareRokuProject });
 }

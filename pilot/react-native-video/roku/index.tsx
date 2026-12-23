@@ -1,11 +1,9 @@
 /** Roku-only ref additions. The upstream component still normalizes props, creates
  * RCTVideo, translates its events and handles the standard ref methods. */
 import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
-// Use the installed library's React Native entry without re-entering our root override.
-import UpstreamVideo, { type ReactVideoProps, type VideoRef } from "react-native-video/src/index";
+import UpstreamVideo, { type ReactVideoProps, type VideoRef } from "react-native-video";
 import type { RokuVideoHandle, RokuVideoEvents, RokuVideoRef } from "./public";
 
-export * from "react-native-video/src/index";
 export { resolveRokuFormat as resolveRokuVideoFormat } from "./source";
 export type { RokuVideoHandle, RokuVideoEvents, RokuVideoRef } from "./public";
 export const Video = forwardRef<RokuVideoRef, ReactVideoProps & RokuVideoEvents>((props, ref) => {

@@ -1,7 +1,4 @@
 {
-  "react-native-video": [
-    "./react-native-video/roku/public.d.ts"
-  ],
   "react-native-reanimated": [
     "./react-native-reanimated/roku/public.d.ts"
   ],

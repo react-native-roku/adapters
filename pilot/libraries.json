@@ -34,7 +34,6 @@
       }
     },
     "react-native-video": {
-      "entry": "./react-native-video/roku/index.tsx",
       "nativeModules": {
         "VideoManager": "./react-native-video/roku/VideoManager.ts"
       },

@@ -1,5 +1,4 @@
-export * from "react-native-video/lib/index";
-import type { ReactVideoProps, VideoRef } from "react-native-video/lib/index";
+import type { ReactVideoProps, VideoRef } from "react-native-video";
 import type { ForwardRefExoticComponent, RefAttributes } from "react";
 import type { loadEvent, progressEvent } from "./events";
 import type { NativeErrorDetails } from "./events";

@@ -10,8 +10,8 @@ export function graphFiles(generated, bundler) {
 
 export function videoGraph(files, provider) {
   const prefix = provider + "/react-native-video/roku/";
+  assert.ok(!files.includes(prefix + "index.tsx"), "Unexpected Video wrapper");
   for (const path of [
-    prefix + "index.tsx",
     prefix + "RCTVideo.tsx",
     prefix + "VideoManager.ts",
     "react-native-video/src/index.ts",

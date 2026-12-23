@@ -39,6 +39,14 @@ export function manifest(profile) {
     name,
     private: true,
     license: "MIT",
+    exports: {
+      "./package.json": "./package.json",
+      "./tsconfig.json": "./tsconfig.json",
+      "./video": {
+        types: "./react-native-video/roku/public.d.ts",
+        default: "./react-native-video/roku/index.tsx",
+      },
+    },
     peerDependencies: { "react-native-roku": renderer.version, ...peers },
     peerDependenciesMeta: Object.fromEntries(targets.map((key) => [key, { optional: true }])),
     "react-native-roku": fields,

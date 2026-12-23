@@ -1,7 +1,7 @@
-import { readFileSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
-export function routerFixture(root, write, build) {
+export function routerFixture(root, write) {
   mkdirSync(resolve(root, "app/details"), { recursive: true });
   write("app/_layout.tsx", `
     import { Stack } from "expo-router";
@@ -30,10 +30,4 @@ export function routerFixture(root, write, build) {
       return <Pressable nativeID="details" onPress={() => {}}><Text>{"Details " + id}</Text></Pressable>;
     }
   `);
-  const outfile = resolve(root, "router-host.mjs");
-  build({
-    stdin: { contents: readFileSync(new URL("routerHost.mjs", import.meta.url), "utf8"), resolveDir: root },
-    outfile, format: "esm", platform: "node", bundle: true, define: { __DEV__: "false" },
-  });
-  return outfile;
 }

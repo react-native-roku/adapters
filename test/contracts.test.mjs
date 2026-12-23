@@ -50,7 +50,7 @@ test("storage tracks its native methods and ignores comments", () => {
   assert.deepEqual(run("interface Spec {}").blockers, ["Removed Spec.clear"]);
 });
 test("Video graphs reject other adapters and a missing upstream component", () => {
-  const list = ["index.tsx", "RCTVideo.tsx", "VideoManager.ts"].map(
+  const list = ["RCTVideo.tsx", "VideoManager.ts"].map(
     (f) => "support/react-native-video/roku/" + f,
   );
   assert.throws(() => videoGraph(list, "support"), /Missing Video/);
@@ -58,6 +58,10 @@ test("Video graphs reject other adapters and a missing upstream component", () =
   assert.throws(() => videoGraph(list, "support"), /Missing Video/);
   list.push("react-native-video/src/Video.tsx");
   videoGraph(list, "support");
+  assert.throws(
+    () => videoGraph([...list, "support/react-native-video/roku/index.tsx"], "support"),
+    /Unexpected Video wrapper/,
+  );
   assert.throws(
     () => videoGraph([...list, "support/other/roku/index.ts"], "support"),
     /Unexpected companion/,

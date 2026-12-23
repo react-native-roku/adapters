@@ -1,0 +1,96 @@
+// Export an existing native binding into a clean, local checkout of its upstream tag.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { basename, dirname, resolve } from "node:path";
+import { fields, libraryClass, manifest } from "./companion.mjs";
+import { libraries, packages, root } from "./catalog.mjs";
+
+export function bindingSource(name) {
+  const spec = fields.libraries[name];
+  assert.ok(Object.hasOwn(fields.libraries, name) && libraryClass(spec) === "binding",
+    "Only native bindings can be exported: " + name);
+  const folder = basename(name);
+  const directory = resolve(root, Object.hasOwn(libraries, name) ? "adapters" : "pilot", folder, "roku");
+  const declaration = { binding: fields.binding, ...spec };
+  for (const kind of ["nativeModules", "nativeComponents"]) {
+    if (!spec[kind]) continue;
+    declaration[kind] = Object.fromEntries(Object.entries(spec[kind]).map(([key, path]) =>
+      [key, path.replace("./" + folder + "/roku/", "./roku/")]));
+  }
+  return { declaration, directory };
+}
+
+export function writeBinding(name, directory) {
+  const { declaration, directory: source } = bindingSource(name);
+  const file = resolve(directory, "package.json");
+  assert.equal(realpathSync(file), file);
+  const text = readFileSync(file, "utf8");
+  const pkg = JSON.parse(text);
+  assert.equal(pkg.name, name);
+  assert.ok(!Object.hasOwn(pkg, "react-native-roku") && !existsSync(resolve(directory, "roku")),
+    "Upstream already contains Roku code");
+  pkg["react-native-roku"] = declaration;
+  const peer = "react-native-roku";
+  (pkg.peerDependencies ??= {})[peer] = manifest("baseline").peerDependencies[peer];
+  (pkg.peerDependenciesMeta ??= {})[peer] = { optional: true };
+  if (pkg.files && !pkg.files.includes("roku")) pkg.files.push("roku");
+
+  const write = (path, data) => {
+    const destination = resolve(directory, "roku", path);
+    mkdirSync(dirname(destination), { recursive: true });
+    writeFileSync(destination, data, { flag: "wx" });
+  };
+  const shared = new Set();
+  mkdirSync(resolve(directory, "roku"));
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "*.ts", "*.tsx", "LICENSE"],
+    { cwd: source, encoding: "utf8" }).split("\0").filter(Boolean);
+  assert.ok(tracked.includes("LICENSE"), "Missing binding license");
+  for (const path of tracked) {
+    // Coverage metadata and the optional Video ref wrapper belong to the companion.
+    if (path === "coverage.ts" || (name === "react-native-video" && path === "index.tsx")) continue;
+    let data = readFileSync(resolve(source, path), "utf8");
+    data = data.replaceAll(/"\.\.\/\.\.\/expo-shared\/(\w+\.ts)"/g, (_, helper) => {
+      shared.add(helper);
+      return '"./shared/' + helper + '"';
+    });
+    if (name === "react-native-video") {
+      data = data.replaceAll('from "./index"', 'from "./public"')
+        .replaceAll('from "react-native-video/src/', 'from "../src/')
+        .replaceAll('from "react-native-video"', 'from "../src/index"');
+    }
+    write(path, data);
+  }
+  if (shared.size) {
+    for (const path of [...shared, "LICENSE"])
+      write("shared/" + path, readFileSync(resolve(root, "adapters/expo-shared", path)));
+  }
+  writeFileSync(file, JSON.stringify(pkg, null, text.match(/\n([ \t]+)"/)?.[1] ?? 2) + "\n");
+}
+
+if (import.meta.main) {
+  const [name, tag, checkout, modules, ...extra] = process.argv.slice(2);
+  assert.ok(checkout && !extra.length, "pnpm export:binding LIBRARY TAG CHECKOUT [NODE_MODULES]");
+  bindingSource(name);
+  const cwd = realpathSync(checkout);
+  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const ref = "refs/tags/" + tag;
+  git("check-ref-format", ref);
+  assert.equal(git("rev-parse", "--show-toplevel"), cwd, "Supply the checkout root");
+  assert.equal(git("rev-parse", "HEAD"), git("rev-parse", "--verify", ref + "^{commit}"), "Expected " + tag);
+  assert.equal(git("status", "--porcelain", "--untracked-files=all"), "", "Checkout must be clean");
+  const repo = packages[name].repo;
+  const directory = resolve(cwd, repo === "expo" ? "packages/" + name :
+    repo === "async-storage" ? "packages/default-storage" : ".");
+  assert.equal(realpathSync(directory), directory);
+  const dependencies = realpathSync(modules ?? resolve(root, "node_modules"));
+  const req = createRequire(resolve(dependencies, "../package.json"));
+  req.resolve("react-native-roku/primitives");
+  req.resolve("esbuild");
+  req.resolve("react");
+  writeBinding(name, directory);
+  execFileSync(process.execPath, [resolve(root, "test/export/host.mjs"), dependencies],
+    { cwd: directory, stdio: "inherit" });
+  console.log("Exported", name, tag, git("rev-parse", "HEAD"), directory);
+}

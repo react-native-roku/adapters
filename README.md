@@ -115,3 +115,21 @@ The last command checks the renderer commit and integrity in
 both `ROKU_RENDERER_COMMIT` and `ROKU_RENDERER_INTEGRITY` (SHA-512 in npm
 integrity format). The baseline checks React Native and React Native TV with
 Metro and esbuild and writes the verified pair to `reports/companion/0.88.0-rc.0/`.
+
+## Export a binding for a library owner
+
+Use a clean local checkout at the upstream tag and a separate app's
+`node_modules` with React, esbuild and the level 1 renderer installed.
+For example, from this repository run
+
+```sh
+pnpm export:binding react-native-video v6.20.0 /path/to/video /path/to/app/node_modules
+```
+
+The command checks the tag, checkout and package name. It writes the
+library's native files, declaration and optional renderer peer, then tests
+the exported factories from that package on the host. For Expo and
+AsyncStorage, pass the monorepo root. Review the changed checkout, including
+untracked files. No commit, network request or push is required. Only
+`binding` rows are eligible. Keep changes in this repository and regenerate
+from a fresh checkout instead of maintaining a separate fork branch.

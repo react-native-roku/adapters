@@ -61,6 +61,8 @@ export function manifest(profile) {
   };
 }
 
+export const libraryClass = (spec) => spec.entry || spec.subpaths || spec.files ? "replacement" : "binding";
+
 // Count shipped files, excluding the shared helpers and the build plugin.
 // Every provider reports the exact version used for these observations.
 export function supportInventory(files, profile) {
@@ -78,7 +80,7 @@ export function supportInventory(files, profile) {
     }
     assert.ok(lines && peers[target], "Missing source or tested version for " + target);
     rows[target] = {
-      class: spec.entry || spec.subpaths || spec.files ? "replacement" : "binding",
+      class: libraryClass(spec),
       lines,
       tested: peers[target],
       privateImports: [...imports].sort(),

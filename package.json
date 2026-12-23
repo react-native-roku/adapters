@@ -18,6 +18,7 @@
     "operations": "python3 -B -m scripts.operations",
     "maintain:companion": "python3 -B -m scripts.maintain --companion",
     "companion": "node scripts/fixture.mjs companion",
+    "export:binding": "node scripts/exportBinding.mjs",
     "pilot": "node scripts/fixture.mjs pilot",
     "updates": "python3 scripts/updates.py"
   },

@@ -63,10 +63,10 @@ export async function checkProviders(root, { prepareLibraryBindings, prepareRoku
   assert.match(empty.warnings.join(" "), /does not install/);
   pkg(peer);
   const mismatch = read(peer, companion);
-  assert.match(mismatch.warnings.join(" "), /was written for fixture-captions 2.0.0/);
+  assert.match(mismatch.warnings.join(" "), /was tested with fixture-captions 2.0.0/);
   assert.equal(mismatch.library.modules[0].package, companion);
   pkg(peer, field);
-  assert.throws(() => read(peer, companion), /CaptionPreference.*by both/);
+  assert.equal(read(peer, companion).library.modules[0].package, peer);
   const upstream = read(peer);
   assert.equal(upstream.library.modules[0].package, peer);
   write(
@@ -90,5 +90,5 @@ export async function checkProviders(root, { prepareLibraryBindings, prepareRoku
       !files.some((f) => f.startsWith(companion + "/") || f.startsWith("@react-native-roku/adapters/")),
     );
   }
-  console.log("PASS missing, duplicate, mismatched and upstream-only providers on the packed renderer");
+  console.log("PASS missing, overridden, mismatched and upstream-only providers on the packed renderer");
 }

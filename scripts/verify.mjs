@@ -17,21 +17,17 @@ export async function verify(root, packages, companion, experiment) {
   const provider = experiment?.name ?? "roku-companion-fixture";
   const config = {
     name: "Example",
-    trustedLibraries: companion
-      ? [provider + "@" + (experiment?.version ?? "0.0.1")]
-      : ["expo-constants@58.0.16", "expo-modules-core@58.2.1"],
+    ...(experiment ? {} : { trustedLibraries: companion
+      ? [provider + "@0.0.1"]
+      : ["expo-constants@58.0.16", "expo-modules-core@58.2.1"] }),
     buildPlugins: experiment ? [provider, "react-native-css-interop"] : ["expo-router", "react-native-css-interop", "expo-font"],
     entry: "expo-router/entry",
   };
-  if (experiment) {
-    write("roku.config.json", JSON.stringify({ ...config, trustedLibraries: [] }));
-    assert.throws(() => prepareLibraryBindings(root), /trustedLibraries/);
-  }
   write("roku.config.json", JSON.stringify(config));
   const ports = prepareLibraryBindings(root);
   if (experiment) {
     assert.deepEqual(
-      ports.warnings.filter((w) => w.includes("was written for")),
+      ports.warnings.filter((w) => w.includes("was tested with")),
       [],
     );
     for (const [library, spec] of Object.entries(experiment.fields.libraries)) {
@@ -230,6 +226,9 @@ import {RokuRouterProvider} from "expo-router";
     );
     if (experiment) {
       const files = graphFiles(result.generated, bundler);
+      assert.ok(files.some((file) => file.startsWith("react-native-css-interop/")), bundler + " missing CSS Interop");
+      assert.ok(result.warnings.some((w) => w.includes('react-native-css-interop declares react-native-roku peer "0.88.4-rc.0"')),
+        bundler + " expected the published CSS Interop peer warning");
       assert.ok(files.includes(provider + "/react-native-video/roku/index.tsx"), "Missing optional Video entry");
       const picker = req.resolve("expo-document-picker").split("node_modules/").at(-1);
       const factory = experiment.fields.libraries["expo-document-picker"].nativeModules.ExpoDocumentPicker;

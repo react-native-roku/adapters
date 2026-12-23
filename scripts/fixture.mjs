@@ -103,7 +103,7 @@ try {
       hosts: ["rn", "tv", "video-only rn"],
       exceptions,
       localPackages: build.localPackages,
-      trustedLibraries: [name + "@" + version],
+      buildPlugins: [name, ...exceptions],
       types: name + "/tsconfig.json",
     };
     const pending = resolve(out, "verified-" + process.pid + ".tmp");
@@ -158,6 +158,12 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
     nodeLinker: "hoisted",
     autoInstallPeers: false,
   };
+  if (experiment && !videoOnly) {
+    const css = experiment.localPackages["react-native-css-interop"];
+    workspace.peerDependencyRules = {
+      allowedVersions: { [css.name + "@" + css.version + ">react-native-roku"]: experiment.rendererVersion },
+    };
+  }
   write("pnpm-workspace.yaml", workspace);
   if (host === "tv") copyFileSync(resolve(root, "scripts/tv-hook.cjs"), resolve(app, ".pnpmfile.cjs"));
   const locks = resolve(root, "fixtures", profile, host);

@@ -1,0 +1,432 @@
+{
+  "@react-native-async-storage/async-storage": {
+    "write-read-remove": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "mergeItem": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "multiSet": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "multiGet": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "multiMerge": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "getAllKeys": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "multiRemove": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "clear": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo": {
+    "isRunningInExpoGo": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-asset": {
+    "downloadAsync": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-constants": {
+    "executionEnvironment": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-crypto": {
+    "randomUUID": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "AES.generate": {
+      "status": "unsupported",
+      "reason": "ERR_UNAVAILABLE"
+    }
+  },
+  "expo-document-picker": {
+    "getDocumentAsync": {
+      "status": "unsupported",
+      "reason": "ERR_UNAVAILABLE"
+    }
+  },
+  "expo-file-system": {
+    "File": {
+      "status": "unsupported",
+      "reason": "ERR_UNAVAILABLE"
+    }
+  },
+  "expo-font": {
+    "getLoadedFonts": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-image": {
+    "render": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-linear-gradient": {
+    "render": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-linking": {
+    "parse": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-modules-core": {
+    "emit": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-secure-store": {
+    "write-read-delete": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "getItem": {
+      "status": "unsupported",
+      "reason": "ERR_UNAVAILABLE"
+    }
+  },
+  "expo-splash-screen": {
+    "hold-hide": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-web-browser": {
+    "openAuthSessionAsync": {
+      "status": "unsupported",
+      "reason": "ERR_WEB_BROWSER_UNAVAILABLE"
+    }
+  },
+  "react-native-gesture-handler": {
+    "render-root": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "react-native-reanimated": {
+    "makeMutable": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "react-native-safe-area-context": {
+    "insets": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "react-native-screens": {
+    "render": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "react-native-svg": {
+    "render": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "react-native-worklets": {
+    "scheduleOnRN": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "react-native-video": {
+    "play-pause-resume": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    },
+    "seek-end": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  },
+  "expo-router": {
+    "push-back": {
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
+    }
+  }
+}

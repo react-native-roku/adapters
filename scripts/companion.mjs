@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
 import { developmentLibraries, withoutBinding, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
+import { deepImports } from "./ownership.mjs";
 import ts from "@typescript/typescript6";
 import paths from "../pilot/paths.json" with { type: "json" };
 
@@ -60,6 +61,32 @@ export function manifest(profile) {
   };
 }
 
+// Count shipped files, excluding the shared helpers and the build plugin.
+// Every provider reports the exact version used for these observations.
+export function supportInventory(files, profile) {
+  const { peers } = plan(profile, "rn", true);
+  const rows = {};
+  for (const [target, spec] of Object.entries(fields.libraries)) {
+    const folder = basename(target) + "/roku/";
+    const imports = new Set();
+    let lines = 0;
+    for (const [file, data] of files) {
+      if (!file.startsWith(folder) || !/\.[cm]?[jt]sx?$/.test(file)) continue;
+      const source = data.toString();
+      lines += source.split("\n").length - Number(source.endsWith("\n"));
+      for (const key of deepImports(source, targets)) imports.add(key);
+    }
+    assert.ok(lines && peers[target], "Missing source or tested version for " + target);
+    rows[target] = {
+      class: spec.entry || spec.subpaths || spec.files ? "replacement" : "binding",
+      lines,
+      tested: peers[target],
+      privateImports: [...imports].sort(),
+    };
+  }
+  return rows;
+}
+
 export function pack(directory, archive, profile) {
   const source = resolve(directory, "source");
   mkdirSync(source);
@@ -106,6 +133,7 @@ export function pack(directory, archive, profile) {
   const bindingImports = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/build/bindingImports.json"]));
   checkRelativeImports(files, bindingImports);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));
+  add("roku-inventory.json", JSON.stringify(supportInventory(files, profile), null, 2) + "\n");
   add("roku-support.json", readFileSync(resolve(root, "roku-support.json")));
   add("README.md", readFileSync(resolve(root, "README.md")));
   add(

@@ -78,6 +78,17 @@ The Ultra console beacon measured 1.49 s more launch time. Compared with
 
 ## Check the operations you use
 
+The generated table distinguishes two classes. A **binding** supplies the
+native side and leaves the library’s JavaScript untouched. A **replacement**
+substitutes an entry, subpath or file. We maintain that code for one tested
+minor until the library ships a working platform file. Private paths include
+type imports and source helpers whose public root would resolve back to the
+replacement. The Video manager specification is internal to that library.
+
+Each row counts the library’s own shipped source and declarations. Shared
+helpers and the build plugin are excluded. The tested version is the exact
+baseline pin. A peer range expresses the compatible minor.
+
 From the renderer checkout run
 `pnpm library:health --packages=/path/to/node_modules/@react-native-roku/adapters`.
 The table generated from `roku-support.json` is the support record. Each

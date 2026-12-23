@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkRelativeImports, fields } from "../scripts/companion.mjs";
-import { libraries } from "../scripts/catalog.mjs";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { checkRelativeImports, fields, supportInventory } from "../scripts/companion.mjs";
+import { libraries, plan, root } from "../scripts/catalog.mjs";
 import paths from "../pilot/paths.json" with { type: "json" };
 import { deepImports, inventory, report } from "../scripts/ownership.mjs";
 
@@ -112,4 +115,22 @@ test("every library, native binding, replacement, private import and permission 
       "file build/react-navigation/native-stack/views/FontProcessor",
     ],
   });
+});
+
+test("the packed inventory includes only active libraries and accounts for their owned code", () => {
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "adapters", "pilot"], {cwd: root, encoding: "utf8"});
+  const files = new Map(tracked.split("\0").filter(Boolean).map((path) => [
+    path.slice(path.indexOf("/") + 1), readFileSync(resolve(root, path)),
+  ]));
+  const actual = supportInventory(files, "baseline");
+  const { rows } = inventory();
+  const { peers } = plan("baseline", "rn", true);
+  assert.deepEqual(Object.keys(actual), Object.keys(fields.libraries));
+  for (const [name, row] of Object.entries(actual)) {
+    const source = rows[name];
+    assert.equal(row.class, source.entry || source.files.length || source.subpaths.length ? "replacement" : "binding");
+    assert.equal(row.lines, source.lines);
+    assert.equal(row.tested, peers[name]);
+    assert.deepEqual(row.privateImports, source.imports);
+  }
 });

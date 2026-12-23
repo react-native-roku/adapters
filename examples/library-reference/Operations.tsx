@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { checks } from "./checks";
 import { Sample } from "./Sample";
 import { Page, Button } from "./ui";
@@ -31,13 +31,13 @@ export function Operations() {
     pending.current = true;
     let done = false;
     const timeout = setTimeout(() => finish(false), 25000);
-    function finish(value) {
+    function finish(value, detail) {
       if (done) return;
       done = true;
       clearTimeout(timeout);
       const result = value?.unsupported ? "unsupported" : value === true ? "pass" : "fail";
       console.log("LIBREF " + library + " " + operation + " " + result + (value?.unsupported ? " " + value.unsupported : ""));
-      setResults([...results, { operation, result }]);
+      setResults([...results, { operation, result, detail }]);
       pending.current = false;
       setBusy(false);
     }
@@ -50,13 +50,13 @@ export function Operations() {
   }
 
   return <Page title={library}>
-    <Button id="run" press={select} label={busy ? "Running…" : operation || "Next library"} />
-    <View style={{ marginTop: 20 }}>
-      {results.map(({ operation, result }) =>
-        <Text key={operation} style={{ fontSize: 24, lineHeight: 34, color: result === "pass" ? "#79e9c4" : result === "fail" ? "#ff8282" : "#ffcd78" }}>
-          {operation + "   /   " + result}
-        </Text>)}
-      {sample}
-    </View>
+    {catalog[library].map((name, i) => {
+      const current = name === operation;
+      return <Button key={library + "/" + name} id={current ? "run" : "operation-" + i}
+        enabled={current} press={select} label={current && busy ? name + "…" : [name, results[i]?.detail].filter(Boolean).join("   ")}
+        result={results[i]?.result} />;
+    })}
+    {!operation && <Button id="run" press={select} label="Next library" />}
+    <View style={{ marginTop: 14 }}>{sample}</View>
   </Page>;
 }

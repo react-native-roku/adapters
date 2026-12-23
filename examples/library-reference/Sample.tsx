@@ -15,8 +15,8 @@ const label = { fontSize: 25, color: "#ffffff" };
 function Insets({ finish }) {
   const { top, left, right, bottom } = useSafeAreaInsets();
   const values = [top, left, right, bottom];
-  useEffect(() => finish(values.every(n => Number.isFinite(n) && n >= 0)), []);
-  return <Text style={label}>{"Insets  " + values.join(" / ")}</Text>;
+  useEffect(() => finish(values.every(n => Number.isFinite(n) && n >= 0), values.join(" / ")), []);
+  return null;
 }
 
 function Clip({ operation, finish }) {

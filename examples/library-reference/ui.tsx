@@ -9,12 +9,15 @@ export function Page({ title, children }) {
   </View>;
 }
 
-export function Button({ id, label, press }) {
+export function Button({ id, label, press, enabled = true, result }) {
   const [focused, setFocus] = useState(false);
-  return <Pressable nativeID={id} hasTVPreferredFocus onPress={press}
+  return <Pressable nativeID={id} disabled={!enabled} focusable={enabled} hasTVPreferredFocus={enabled} onPress={press}
     onFocus={() => { setFocus(true); console.log("LIBFOCUS " + id); }}
     onBlur={() => setFocus(false)}
-    style={{ width: 550, padding: 16, borderRadius: 10, backgroundColor: focused ? "#79e9c4" : "#546279" }}>
-    <Text style={{ color: focused ? "#101925" : "#ffffff", fontSize: 26 }}>{label}</Text>
+    style={{ width: 660, paddingHorizontal: 16, paddingVertical: 8, marginBottom: 6, borderRadius: 8,
+      backgroundColor: !enabled ? "#202e43" : focused ? "#79e9c4" : "#546279" }}>
+    <Text style={{ color: enabled ? (focused ? "#101925" : "#ffffff") :
+      result === "pass" ? "#79e9c4" : result === "fail" ? "#ff8282" : result === "unsupported" ? "#ffcd78" : "#a2b0c4",
+      fontSize: 24, lineHeight: 30 }}>{result ? label + "   /   " + result : label}</Text>
   </Pressable>;
 }

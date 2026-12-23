@@ -118,18 +118,17 @@ assert.deepEqual(lines.filter(l => l.startsWith("LIBREF ") && l.endsWith(" fail"
 // have a different API surface from the companion being qualified.
 async function runCatalog() {
   app.select();
-  await focus("run");
   for (const [library, operations] of Object.entries(catalog)) {
     if (library === "expo-router") continue;
     for (const op of operations) {
       await line("LIBREADY " + library + " " + op + " run");
-      assert.ok(app.input.isTargetEnabled("run"));
+      await focus("run");
       app.select();
       if (library === "react-native-video") await video(op);
       await line("LIBREF " + library + " " + op + " ");
     }
     await line("LIBREADY " + library + " next run");
-    assert.ok(app.input.isTargetEnabled("run"));
+    await focus("run");
     app.select();
   }
 }

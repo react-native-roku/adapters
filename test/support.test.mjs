@@ -21,3 +21,11 @@ test("keep missing, contradictory or failed observations out of the report", () 
   assert.throws(() => support(operations, log, [{ model: "4850X", os: "16.0.4",
     log: log.replace("unsupported ERR_UNAVAILABLE", "pass") }]), /disagree/);
 });
+
+test("measured library costs do not change operation outcomes", () => {
+  const costs = { example: "Stick +2 MiB" };
+  const result = support(operations, log, [], costs);
+  assert.deepEqual(result.example.read, { status: "host", cost: costs.example });
+  assert.equal(result.example.pick.status, "unsupported");
+  assert.equal(result.example.pick.cost, costs.example);
+});

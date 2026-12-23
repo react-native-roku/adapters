@@ -23,7 +23,7 @@ function outcomes(log, expected) {
   return results;
 }
 
-export function support(operations, hostLog, devices = []) {
+export function support(operations, hostLog, devices = [], costs = {}) {
   const names = new Set();
   for (const [library, list] of Object.entries(operations)) {
     assert.ok(Array.isArray(list) && list.length, "No operations for " + library);
@@ -52,6 +52,7 @@ export function support(operations, hostLog, devices = []) {
         : runs.length
           ? { status: "tv", devices: runs.map(({ model, os }) => ({ model, os })) }
           : { status: "host" };
+      if (Object.hasOwn(costs, library)) result[library][operation].cost = costs[library];
     }
   }
   return result;
@@ -66,5 +67,7 @@ if (import.meta.main) {
   const devices = [];
   for (let i = 0; i < args.length; i += 3)
     devices.push({ model: args[i], os: args[i + 1], log: read(args[i + 2]) });
-  console.log(JSON.stringify(support(operations, read(file), devices), null, 2));
+  const costs = JSON.parse(read(resolve(root, "examples/library-reference/costs.json")));
+  for (const name of Object.keys(costs)) assert.ok(Object.hasOwn(operations, name), "Unknown measured library " + name);
+  console.log(JSON.stringify(support(operations, read(file), devices, costs), null, 2));
 }

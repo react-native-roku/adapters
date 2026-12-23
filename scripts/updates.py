@@ -81,12 +81,21 @@ def contract_changes(name, before, after):
     return json.loads(run.stdout)
 
 
+def override_sources(name):
+    """Watch the runtime files hidden by our file overrides, including the development pilot."""
+    spec = LIBRARIES.get(name) or DEVELOPMENT.get(name, {})
+    variants = ("", ".roku", ".tv") + ((".native",) if spec.get("nativeFiles", True) else ())
+    return {key + variant + ext for key in spec.get("files", {})
+            for variant in variants for ext in (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")}
+
+
 def inspect_archive(meta, expected, contracts=None):
     data = download(meta["dist"]["tarball"], 80 << 20)
     if "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode() != expected:
         raise ValueError("Integrity mismatch " + meta["name"])
     files, hashes, size = {}, {}, 0
     roku_files = set()
+    overrides = override_sources(meta["name"])
     with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
         for i, member in enumerate(archive):
             size += member.size
@@ -105,7 +114,7 @@ def inspect_archive(meta, expected, contracts=None):
                 contracts[name] = content.decode()
             if name in PATCH_FILES or name == "package.json":
                 files[name] = archive.extractfile(member).read()
-            if name.endswith(".d.ts") or (name.startswith("src/") and
+            if name in overrides or name.endswith(".d.ts") or (name.startswith("src/") and
                     re.search(r"(?:Native|[Ss]pec|[Mm]odule).*\.[jt]sx?$", name)):
                 hashes[name] = hashlib.sha256(content if content is not None else archive.extractfile(member).read()).hexdigest()
     pkg = json.loads(files["package.json"])
@@ -183,6 +192,10 @@ def compare(item, current=None):
                 "addedFiles": sorted(next_files - platform_files),
             }
         row["files"] = changed(before, after)
+        # A successful build can conceal changes in the original file we replaced.
+        overridden = sorted(override_sources(name).intersection(row["files"]))
+        if overridden:
+            row["changedOverrides"] = overridden
         if name in CONTRACT_FILES:
             row["contract"] = contract_changes(name, previous, proposed)
         if patch is not None:
@@ -252,6 +265,8 @@ def main():
         (report / file).unlink(missing_ok=True)
     rows, patches = scan(targets)
     for row in rows:
+        if row.get("changedOverrides"):
+            print(row["name"], row["target"], "Review replaced upstream files", row["changedOverrides"])
         if row.get("upstreamRoku"):
             print(row["name"], row["target"], "Review upstream Roku support", row["upstreamRoku"])
         if row.get("contract"):

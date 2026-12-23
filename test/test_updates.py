@@ -24,6 +24,9 @@ class UpstreamTest(unittest.TestCase):
         with tarfile.open(fileobj=data, mode="w:gz") as tar:
             for name, text in [("package.json", b'{"name":"expo","version":"1.0.0","react-native-roku":{"entry":"./a.roku.ts"}}'),
                                ("a.roku.ts", b"throw Error()"), ("other.native.ts", b""),
+                               ("build/async-require/messageSocket.js", b"throw Error()"),
+                               ("build/async-require/messageSocket.android.js", b""),
+                               ("build/async-require/messageSocket.native.js", b""),
                                ("a.d.ts", b"export class A {}"), ("src/NativeView.ts", b"example")]:
                 info = tarfile.TarInfo("package/" + name)
                 info.size = len(text)
@@ -33,7 +36,7 @@ class UpstreamTest(unittest.TestCase):
         meta = {"name": "expo", "version": "1.0.0", "dist": {"tarball": "x"}}
         with patch.object(updates, "download", return_value=archive):
             hashes, _, declaration, files = updates.inspect_archive(meta, "sha512-" + digest)
-            self.assertEqual(set(hashes), {"a.d.ts", "src/NativeView.ts"})
+            self.assertEqual(set(hashes), {"a.d.ts", "src/NativeView.ts", "build/async-require/messageSocket.js"})
             self.assertEqual(declaration, {"entry": "./a.roku.ts"})
             self.assertEqual(files, {"a.roku.ts"})
 
@@ -55,6 +58,25 @@ class UpstreamTest(unittest.TestCase):
             self.assertEqual(summary.count("Review upstream Roku support"), int(expected))
             self.assertEqual(summary.count("- expo 99.0.1"), int(expected))
             self.assertNotIn("old.roku.js", summary)
+
+    def test_hidden_changes_in_a_development_override_prompt_one_review(self):
+        name = "expo-font"
+        key = "build/FontHooks.js"
+        old = {"version": updates.PACKAGES[name]["upstream"],
+               "dist": {"integrity": updates.PACKAGES[name]["integrity"]}}
+        new = {"version": "99.0.1", "dist": {"integrity": "new"}}
+        for value, expected in [("before", False), ("after", True), (None, True)]:
+            before = ({key: "before"}, None, None, set())
+            after = ({key: value} if value else {}, None, None, set())
+            with patch.object(updates, "metadata", side_effect=[old, new]), \
+                    patch.object(updates, "inspect_archive", side_effect=[before, after]):
+                row = updates.compare((name, "latest"))
+            self.assertEqual(row.get("changedOverrides", []), [key] if expected else [])
+            summary = maintain.dashboard([row], [row], "Review")
+            self.assertEqual(summary.count(key), int(expected))
+            self.assertNotIn("blockers", row)
+        self.assertIn("build/FontHooks.native.js", updates.override_sources(name))
+        self.assertEqual(updates.override_sources("react-native-video"), set())
 
     def test_missing_patch_target_fails(self):
         self.assertFalse(updates.patch_applies({}))

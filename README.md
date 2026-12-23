@@ -7,7 +7,10 @@ It has no affiliation with Roku, Meta, the React Foundation or the upstream proj
 | --- | --- |
 | A working app that relies on bundled adapters | Keep `react-native-roku@0.88.3` and its existing lockfile. |
 | A trial of the published preview | Use `react-native-roku@0.88.4-rc.0` and [exact aliases](#try-the-published-preview) for the libraries you use. |
-| To develop a Roku implementation | Read the [architecture plan](ARCHITECTURE.md) and [build a local companion](#local-companion-workflow). |
+| To develop a Roku implementation | Read the [strategy and responsibilities](ARCHITECTURE.md) and [build a local companion](#local-companion-workflow). |
+
+Before taking on more code, [identify who owns the operation](ARCHITECTURE.md#where-changes-belong).
+For an existing override, start with its [removal test](ARCHITECTURE.md#current-exceptions-and-the-next-smaller-test).
 
 ## Try the published preview
 
@@ -139,8 +142,13 @@ release or block a useful fix.
 
 ### How to read upstream findings
 
-When a verified upstream update changes its `react-native-roku` declaration
-or adds a `.roku` source file, the weekly report calls it out for review.
+The weekly report highlights changes to a verified upstream package's
+`react-native-roku` declaration, new `.roku` sources and changes to files the
+companion replaces. For the last check it compares plain, Roku, TV and
+eligible native JS and TS files for `files` keys in both manifests. A changed
+file can stay hidden behind a working override. Try the
+[removal test](ARCHITECTURE.md#current-exceptions-and-the-next-smaller-test)
+before copying upstream changes into that override.
 Check the paths in `upstream.json` and review any startup code before trusting
 a provider. A file can belong to an example. Test the original operation,
 failure and cleanup on both bundlers without the corresponding local override.

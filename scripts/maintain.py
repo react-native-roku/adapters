@@ -73,11 +73,17 @@ def dashboard(rows, changes, status):
     findings = []
     handoffs = {}
     for row in changes + rows:
+        signals = []
         if support := row.get("upstreamRoku"):
-            signals = ["package declaration changed"] if support["declarationChanged"] else []
+            if support["declarationChanged"]:
+                signals.append("package declaration changed")
             if support["addedFiles"]:
                 count = len(support["addedFiles"])
                 signals.append(f"{count} new Roku source file" + ("s" if count != 1 else ""))
+        if row.get("changedOverrides"):
+            paths = ", ".join(f"`{path}`" for path in row["changedOverrides"])
+            signals.append("changes to files we replace — " + paths)
+        if signals:
             handoffs[(row["name"], row["target"])] = ", ".join(signals)
         for category, label in (("blockers", "Incompatible"), ("review", "Review")):
             for item in row.get("contract", {}).get(category, []):

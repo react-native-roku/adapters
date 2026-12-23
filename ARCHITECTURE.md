@@ -1,14 +1,138 @@
-# Roku library compatibility roadmap
+# Roku library strategy and responsibilities
 
-Development plan updated 22 December 2026.
-The [README](README.md) owns runnable commands and the [companion notes](COMPANION.md)
-describe installation. Release approval and device qualification remain separate.
+**Support the operation an app needs. Keep the original library in charge of its
+JavaScript.** When an operation works unchanged, keep a regression test. For
+a native integration, aim for one small factory or view. Replacing a
+library entry or maintaining a fork requires a reason we can test again.
 
-**Goal.** An app keeps its usual imports, installs only the libraries it uses and
-can tell which operations work on its TV. One maintainer reviews one update
-report. A new library should usually cost a test or a small adapter.
+Start with the [decision guide](#deciding-how-to-support-an-operation).
+For commands and exact versions see the [README](README.md). For a worked
+example open `docs/porting-a-library.md` in the [pinned renderer checkout](README.md#local-companion-workflow).
 
-## Starting point
+## Where changes belong
+
+| Owner | Owns | Example |
+| --- | --- | --- |
+| Application | Product decisions, routes, focus order, capability policy, dependency pins, trust and acceptance | Decide what Back does on the details screen and what to show when file selection is unavailable. |
+| Original library | Public API, validation, JavaScript algorithms, defaults, types and feature evolution | Expo normalizes picker options. Video converts its public props to native commands. |
+| Renderer | React Native primitives, platform resolution, reusable device services, resource lifetime, diagnostics and test hosts | Translate a Roku key to a standard event or expose the device clock to any consumer. |
+| Roku implementation | Translate one library's native contract to those services, including errors and cleanup | Bind `RCTVideo`, release the surface on unmount and report native events. |
+
+A companion is a **delivery option** for that last row. When the original
+library ships its own factory, it can use the same contract and tests. Until
+then this repository maintains the optional provider, compatibility checks and
+migration instructions. An upstream author can leave their package untouched.
+
+## Deciding how to support an operation
+
+1. **Name the user action.** Record the expected result, failure and cleanup.
+   If there is no consumer, compatibility regression or security reason, defer
+   the request. A new upstream export creates no automatic commitment.
+2. **Try the installed library unchanged.** Use the same versions and a clean
+   app with the relevant replacement disabled. Confirm the selected files.
+   Exercise the first action and unmount. If it works, preserve the test and stop.
+3. **Locate the first failure.** A product decision stays in the app. Reproduce
+   a shared React Native gap without the library and fix it once in the renderer.
+   If an existing API works but the device lacks a capability, use the documented
+   unavailable path. Never invent playback, saved data, authentication or success.
+4. **Keep the public entry whenever possible.** For a missing device binding,
+   supply the exact native module or view. Prefer a library-owned Roku file or
+   declaration when the author accepts it. Otherwise supply the smallest
+   companion binding. Keep other peers optional.
+5. **Escalate only as far as the failure requires.** Isolate a bad import with
+   one file or subpath. Replace the root only if the shared entry cannot work,
+   or a required API has no smaller extension point. Use a build hook only for
+   build-time work. A scoped copy is the last resort for a required source patch.
+   Record the reason and a test that would let us remove it.
+
+This order guides development. Runtime resolution stays deterministic. Review
+the package and its requested access before granting exact-version trust.
+Select build hooks explicitly. Never retry a module after it has run side
+effects or assume a browser implementation works because it is JavaScript.
+
+For a new exception or a wider replacement, use the
+[review prompts](.github/pull_request_template.md) to record the failed
+operation, owner, smallest fix, evidence and removal condition. Link the
+existing test and report. No separate tracking file is required.
+
+### How to handle the next upstream feature
+
+| Change | Action |
+| --- | --- |
+| JavaScript feature uses an existing supported contract | Exercise it in the consumer if needed. Keep the binding unchanged when it passes. |
+| Optional new method or mobile-only feature | Check its impact on imports and existing calls. Defer implementation until an app needs it. |
+| Changed native name, payload, command or internal import | Reproduce the affected operation. Keep the last working pin until the narrow fix passes. |
+| Shared React Native behavior is missing | Reduce to a platform test. Keep package names and product behavior out of the renderer fix. |
+| Upstream adds Roku support or fixes a file we replace | Run the [retirement check](#retiring-a-replacement) before updating the local implementation. |
+| Security advisory | Triage promptly outside the weekly schedule. Identify affected versions and reachable behavior before choosing the fix. |
+
+## Retiring a replacement
+
+For one binding at a time, compare the last working pair with a candidate
+that omits the local binding. A declaration or a new source file is a lead.
+Inspect the actual graph for both Metro and esbuild. Verify exactly one provider,
+the original import, the operation, failure handling and disposal. Check types
+and the normal mobile build when moving code upstream. Test persistent state
+across upgrade and rollback before changing storage providers.
+
+Keep the other companion registrations. Remove obsolete local code, trust
+grants and type mappings only where they are no longer used. Pin the working
+library, renderer and companion together. Keep the previous lockfile, config
+and artifacts available and rehearse restoring them. Preserve regression tests.
+Retire bundled migration fixtures only after a real consumer has migrated and
+its rollback is proven.
+
+**Worked decision.** Expo Document Picker used to replace the whole package
+entry to report a missing system picker. The installed library already normalizes
+options and calls `ExpoDocumentPicker`. The [native factory](pilot/expo-document-picker/roku/ExpoDocumentPicker.ts)
+now rejects with `ERR_UNAVAILABLE`. The [host test](test/pilot/entries/fallbacks.test.mjs)
+checks delegation and refusal. The [consumer checks](scripts/verify.mjs)
+verify that both bundlers include the original entry and the factory. The
+application decides which alternative to offer.
+
+### Current exceptions and the next smaller test
+
+Use `pnpm ownership` for the live counts and [weekly review](README.md#how-to-read-upstream-findings)
+for changes. This table records the reason to revisit a replacement. It makes
+no claim of full library support.
+
+| Replacement | Responsibility retained today | Test before reducing it |
+| --- | --- | --- |
+| Expo Router | Route discovery, history and TV navigation | Compare one URL operation with the original helper. Preserve parameters, Back, tab state and focus on return. |
+| Reanimated | Translate animations to the host motion system | Reuse portable helpers. Check timing, interruption and completion without the mobile runtime. |
+| Worklets | Preserve scheduling and error behavior in one JS runtime | Try the upstream scheduler and verify order, failures and disposal without an extra runtime. |
+| Gesture Handler | Keep children and remote buttons usable without touch | Verify Select and focus without touch events or fabricated gesture callbacks. |
+| Screens | Show the active screen and keep hidden content out of focus | Check stack transitions, retained state and Back with the original view boundary. |
+| Video | Add Roku ref methods and source handling around the upstream component | Try view and module bindings alone. Verify source changes, event ordering, ref methods and real playback. |
+| SVG | Translate supported shapes and CSS to the drawing host | Test upstream shape preparation with a smaller drawing binding, including clipping and updates. |
+| Expo Image | Adapt image sources and fit to the native poster | Test the original component with a native view, load errors and truthful cache results. |
+| Expo FileSystem | Reject unavailable document access while preserving supported imports | Verify the shared entry loads and rejects unsupported operations without a fabricated handle. |
+| Expo and Expo Modules Core files | Avoid browser reload code and runtime imports of type declarations | Build development and production apps without each override. Check startup and reload. |
+| Expo Font files | Avoid the server-rendering path on a device without `window` | Remove one override at a time. Check registration before first draw and failed font loading. |
+| Expo Linear Gradient file | Select the native gradient view instead of an empty view | Verify the upstream path requests the registered view and draws a gradient. |
+| CSS Interop scoped copy | Patch the styling runtime | Replace the patch with an upstream extension point. Check generated styles and runtime updates on both bundlers. |
+
+## Work queue for one maintainer
+
+Review one report. Resolve regressions and security issues first. Prefer
+deleting a workaround to extending it. Keep historical pins for reproduction
+and rollback. Maintain only the versions required by existing consumers.
+
+1. **Next reduction.** Start with Router's URL handling when a consumer needs a
+   change. Compare supported URLs, groups, repeated query values and catch-all
+   segments before adopting a helper. Retain TV-specific history and focus tests.
+2. **Next upstream handoff.** Try the existing AsyncStorage factory and tests
+   in a library checkout after storage continuity passes. Keep the module name
+   and public import stable. Avoid requiring the renderer in mobile apps.
+3. **Next adoption.** Qualify a distinct renderer and companion pair. Keep the
+   consumer's upstream versions fixed first. Verify migration and rollback
+   before retiring any historical path.
+
+Keep the existing author guide and executable examples as the contribution
+path. Defer new tooling packages, broad browser emulation, automatic upstream
+PRs and a separate dashboard until repeated work justifies them.
+
+## Release tracks
 
 | Track | What exists | What it proves |
 | --- | --- | --- |
@@ -17,93 +141,17 @@ report. A new library should usually cost a test or a small adapter.
 | Development renderer and private companion | 24 upstream packages with optional peers, plus one scoped copy in the full apps | Packed host tests on React Native and React Native TV, Metro and esbuild, and a separate Video-only app |
 
 The development renderer uses 0.88.4-rc.1. The released preview remains
-0.88.4-rc.0. Verify the commit and digest for each local run. Do not substitute registry bytes by version alone. Development results
-cover the tested combinations. The six renderer qualification lanes, actual
+0.88.4-rc.0. Verify the commit and digest for each local run. Do not substitute
+registry bytes by version alone. Development results cover the tested combinations. The six renderer qualification lanes, actual
 consumer adoption and hardware results are independent gates.
-
-## Where changes belong
-
-| Owner | Responsibility | Boundary |
-| --- | --- | --- |
-| Renderer | React Native primitives, shared device services, platform resolution, diagnostics and test hosts | Keep third-party behavior out of core. Add a primitive for a demonstrated platform gap. |
-| Original library | Shared JavaScript, public API and ideally a small Roku implementation | Keep the normal import and mobile build. Contribute a factory, tests and a package declaration when accepted. |
-| This repository | One optional companion, version catalog, exceptions, reusable behavior tests and update reporting | Keep upstream code installed. Isolate the minimum Roku-specific code. |
-| App | Dependency pins, explicit trust, product behavior, integration and device acceptance | Keep Roku-only type mappings scoped to the Roku compiler. |
-
-### Limit ongoing work
-
-Start with an operation a real consumer needs. A new upstream export alone
-creates no obligation to implement it. Keep a reproducible failing case for
-each workaround and use the same case to decide when to remove it. Review
-the [ownership report](README.md#track-how-much-code-we-own) before widening
-an entry replacement.
-
-- **Router** shares URL and parameter handling between its two stores. Check
-  common cases against Expo Router. Keep TV history, focus and Back behavior
-  explicit where the platform differs.
-- **Reanimated and Gesture Handler** reuse portable JavaScript when it works
-  in the host. Compare fallback constants with the installed versions in
-  tests. A remote press cannot stand in for touch input.
-- **Video** delegates props, events and standard refs to the installed React
-  Native entry. Keep the Roku view, device commands and additional ref methods
-  here. Exercise the component with the companion disabled as a control.
-
-### Deciding how to support an operation
-
-1. Exercise the unchanged library in a clean consumer without the companion.
-   Use a real call, event or button press, including cleanup and a failure case.
-   If that passes, keep a regression test. No adapter is needed for that operation.
-2. If the failure comes from a missing shared React Native API, fix the renderer
-   once. Prove the fix with a reduced case and a downstream consumer.
-3. If the library needs a device service, retain its JavaScript and supply the
-   native module or view at that boundary. Prefer an upstream declaration.
-   Use a companion when the library does not ship one.
-4. If import itself fails, isolate the offending entry, subpath or file. Record
-   any private import and test it on updates. Add a build hook only for work
-   that must happen at build time.
-5. Keep a scoped copy only with a failing case and a named condition for removal.
-   An unavailable operation must report the documented limitation. Never
-   simulate successful persistence, authentication or playback.
-
-This is a decision process for maintainers. Runtime resolution stays deterministic.
-Select providers before loading app code. Preserve the existing platform file
-order and explicit configuration until a tested change justifies a different
-default. A mobile JavaScript file can still require a mobile runtime. Only try
-a web implementation through an explicit mapping with tests for its dependencies.
-Never retry a failed module by loading another implementation after side effects.
-
-Require exact-version trust for cross-package replacements and explicit selection
-of build hooks. Review and lock the bytes. A trust grant is not a sandbox.
-A duplicate provider is an error. For an upstream handoff, release a companion
-configuration that drops that target, test both the old and new pairs, and
-change the consumer pins together.
-
-## Work queue for one maintainer
-
-Finish one row before expanding the next. Each row can ship as small independent
-reviews. These milestones describe proposed work unless marked as existing.
-
-| Order | Work and owner | Acceptance criterion |
-| --- | --- | --- |
-| 1 | **Measure actual use.** Extend the renderer's existing library scan and this repository's fixtures. Start with a pure JS state update, AsyncStorage and Video. | For each case, report exact package versions, selected files and provider, missing native names, bundler, first action, failure path and cleanup. Distinguish an import from working behavior. |
-| 2 | **Protect the package boundary.** Renderer and adapter tooling share the resolved provider list. | One unchanged JS app, one native factory and one Video-only app pass on both bundlers. Test no targets, upstream-only, companion-only, duplicate, mismatched version, denied trust and missing plugin. Check unused adapters stay out of the emitted app graph. |
-| 3 | **Detect contract changes.** Extend the existing weekly comparison. Start with Video and AsyncStorage. | A fixture adding a method, removing an event or moving an imported file produces a named finding. Block proposals on removed or incompatible required contracts. Flag additions and unresolved dynamic access for review. Prove a mobile-only edit produces no spurious adapter work. |
-| 4 | **Qualify a distinct renderer preview and companion pair.** Follow the release sequence below. | A clean consumer installs the reviewed pair without source links. Both hosts and both bundlers pass. Reverting the pair restores the prior working app. |
-| 5 | **Use the pair in one real app.** Keep upstream versions fixed first. | Product workflows, performance and device gates pass on the exact artifacts. Restore the previous snapshot if any critical path regresses. |
-| 6 | **Transfer one adapter upstream.** Start with AsyncStorage after storage continuity passes. | Move the same factory and tests into a sample upstream checkout. Confirm Android and iOS consumers need no renderer. Keep the companion until a released upstream version passes the same tests. |
-
-### First local checks
 
 The [local operation checks](README.md#check-behavior-with-and-without-the-companion)
 cover the three cases below. They record build, first draw, operation and cleanup
 separately. The local weekly command can block a candidate on either bundler.
-The local fixtures now test provider selection and package isolation in row 2.
-Row 3 checks native declarations, event payloads and required paths for
-Video and AsyncStorage. Add other contracts when a change warrants it.
-The remaining public migration in row 4 depends on a compatible release of
-CSS Interop. A private fixture copy tests the new renderer peer. A separate
-[scoped candidate](README.md#preparing-the-css-interop-exception) can be prepared
-from the published Roku archive for installed trials.
+The fixtures check provider selection and package isolation. Video and
+AsyncStorage also have native contract checks. The public migration depends
+on a compatible CSS Interop release. A [scoped candidate](README.md#preparing-the-css-interop-exception)
+can be prepared from the published Roku archive for installed trials.
 
 | Probe | Run without a companion | Run with the intended provider |
 | --- | --- | --- |
@@ -114,11 +162,7 @@ from the published Roku archive for installed trials.
 A probe can record a known limitation and still be useful. Record build,
 host behavior, degradation and device evidence separately. Keep failures and
 unrun steps visible. Reuse the renderer's `scan:libraries`, `auditCompatibility`
-and test host. The checked-in broad scan is historical. Refresh it on the
-chosen archive before quoting a compatibility percentage. The baseline health
-report predates File System and recognizes 22 targets. Fifteen have a per-library coverage file.
-The other seven have no recorded totals. Reading a declaration does not
-exercise its operations.
+and test host. Record the archive digest and source revision with each result. Historical scans describe earlier builds.
 
 ## Release and update policy
 
@@ -159,15 +203,3 @@ exercise its operations.
 - **At release.** Review the counts of unchanged dependencies, private imports,
   file replacements, scoped copies and device-pending operations. Compare startup,
   emitted size and focus performance against the same fixture and hardware.
-
-## Exceptions and deferred work
-
-| Scoped copy | Condition for retirement |
-| --- | --- |
-| CSS Interop | Replace the upstream runtime patch with a supported extension point. Check generated styles, runtime updates and both bundlers. |
-
-Time-box each experiment to one focused review. Keep the exception when the
-replacement is harder to maintain. Defer a new dev-kit package, scaffolding
-CLI, broad web emulation, automatic upstream PRs and a public dashboard until
-repeated work demonstrates a need. Keep the library author guide and its
-executable examples as the first contribution path.

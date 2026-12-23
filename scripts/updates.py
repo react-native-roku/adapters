@@ -52,7 +52,8 @@ def metadata(name, version):
     return data
 
 
-def patch_applies(files):
+def patched_css(files):
+    """Apply only the checked-in diff to a disposable copy of the known source files."""
     with tempfile.TemporaryDirectory() as tmp:
         for name in PATCH_FILES:
             if name in files:
@@ -60,9 +61,14 @@ def patch_applies(files):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(files[name])
         env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(tmp).resolve().parent)}
-        result = subprocess.run(["git", "apply", "--check", str(ROOT / "patches/css-interop.patch")],
+        result = subprocess.run(["git", "apply", str(ROOT / "patches/css-interop.patch")],
                                 capture_output=True, cwd=tmp, env=env)
-        return result.returncode == 0
+        if result.returncode:
+            return None
+        paths = [p for p in Path(tmp).rglob("*") if p.is_symlink() or p.is_file()]
+        if any(p.is_symlink() for p in paths) or {str(p.relative_to(tmp)) for p in paths} != set(PATCH_FILES):
+            raise ValueError("Review the files touched by the CSS Interop patch")
+        return {name: Path(tmp, name).read_bytes() for name in PATCH_FILES}
 
 
 CONTRACT_FILES = {
@@ -120,7 +126,7 @@ def inspect_archive(meta, expected, contracts=None):
     pkg = json.loads(files["package.json"])
     if (pkg["name"], pkg["version"]) != (meta["name"], meta["version"]):
         raise ValueError("Archive identity mismatch")
-    patch = patch_applies(files) if pkg["name"] == CSS else None
+    patch = patched_css(files) is not None if pkg["name"] == CSS else None
     return hashes, patch, pkg.get("react-native-roku"), roku_files
 
 

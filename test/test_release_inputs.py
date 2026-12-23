@@ -33,6 +33,19 @@ class ReleaseInputTest(unittest.TestCase):
             self.assertEqual(pkg["version"], "1.1.1-local.1")
             self.assertEqual(pkg["peerDependencies"], {"react": "19", "react-native-roku": "1.0.1-rc.0"})
 
+    def test_only_the_reviewed_css_source_changes_are_allowed(self):
+        base, _ = self.fixture("package/src/original.ts")
+        preview, _ = self.fixture("package/src/extra.ts")
+        pin = dict(integrity=retarget.digest(base), previewIntegrity=retarget.digest(preview))
+        with patch.object(retarget, "patched_css", return_value={}):
+            with self.assertRaisesRegex(ValueError, "src/extra.ts, src/original.ts"):
+                retarget.verify_css(base, preview, pin)
+            retarget.verify_css(base, base, {**pin, "previewIntegrity": pin["integrity"]})
+        with self.assertRaisesRegex(ValueError, "Unexpected CSS Interop archive"):
+            retarget.verify_css(base + b"x", preview, pin)
+        with self.assertRaisesRegex(ValueError, "Only CSS Interop"):
+            retarget.prepare(None, ["expo"])
+
     def test_reject_drift_and_unsafe_input(self):
         data, pin = self.fixture()
         with self.assertRaisesRegex(ValueError, "integrity"):

@@ -79,7 +79,7 @@ class UpstreamTest(unittest.TestCase):
         self.assertEqual(updates.override_sources("react-native-video"), set())
 
     def test_missing_patch_target_fails(self):
-        self.assertFalse(updates.patch_applies({}))
+        self.assertIsNone(updates.patched_css({}))
 
     @patch.object(updates, "metadata")
     def test_pinned_digest_drift(self, meta):

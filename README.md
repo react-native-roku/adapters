@@ -7,7 +7,7 @@ It has no affiliation with Roku, Meta, the React Foundation or the upstream proj
 | --- | --- |
 | A working app that relies on bundled adapters | Keep `react-native-roku@0.88.3` and its existing lockfile. |
 | A trial of the published preview | Use `react-native-roku@0.88.4-rc.0` and [exact aliases](#try-the-published-preview) for the libraries you use. |
-| To develop a Roku implementation | Read the [strategy and responsibilities](ARCHITECTURE.md) and [build a local companion](#local-companion-workflow). |
+| To develop a Roku implementation | Read the [strategy and responsibilities](ARCHITECTURE.md) and [test a library-owned binding](UPSTREAM.md). |
 
 **Keep new packages out of this companion.** Try the original import first.
 The [ownership policy](ARCHITECTURE.md#freeze-new-library-ownership) explains

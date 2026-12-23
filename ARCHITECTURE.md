@@ -18,10 +18,11 @@ example open `docs/porting-a-library.md` in the [pinned renderer checkout](READM
 | Renderer | React Native primitives, platform resolution, reusable device services, resource lifetime, diagnostics and test hosts | Translate a Roku key to a standard event or expose the device clock to any consumer. |
 | Roku implementation | Translate one library's native contract to those services, including errors and cleanup | Bind `RCTVideo`, release the surface on unmount and report native events. |
 
-A companion is a **delivery option** for that last row. When the original
-library ships its own factory, it can use the same contract and tests. Any
-app or community maintainer can supply a binding independently. An upstream
-author can leave their package untouched.
+Prefer the [library-owned binding](UPSTREAM.md) when a package needs native
+code and its maintainer opts in. A temporary fork can carry the same narrow
+change during review. A companion can deliver an existing binding separately
+while users depend on it. Keep new library-specific code out of the central
+companion and renderer.
 
 ## Freeze new library ownership
 
@@ -49,7 +50,7 @@ binding handles its own issue reports, version checks and releases.
 
 The Roku team owns testing, release automation, user support and cleanup for
 our integrations. A library owner can keep shipping on the same schedule,
-with the same dependencies and CI. Reuse support they already ship. Offer
+with the same required dependencies and CI. Reuse support they already ship. Offer
 a handoff only if they want it. Keep the nine historical forks available
 for published versions and rollback. Do new work against upstream releases.
 
@@ -66,11 +67,11 @@ identities. A maintainer still judges whether the exception is justified.
 ## Before asking an upstream maintainer for a change
 
 Start with **zero changes to the library**. Keep the proof, device checks and
-version matrix here. A working companion is already a valid outcome.
+version matrix here. Reuse existing integrations during migration.
 
 1. Show one failing operation in a clean consumer. Identify the first file
-   or API responsible. If a renderer change or companion binding solves it,
-   keep the work here.
+   or API responsible. Fix a shared renderer gap once. For a missing native
+   contract, test an isolated factory against the original public API.
 2. If a source change is unavoidable, ask whether a small, platform-neutral
    fix would help existing consumers too. Send one failing test and one fix
    following that project's conventions. Explain each touched file and
@@ -98,9 +99,9 @@ reimplementing the library.
    If an existing API works but the device lacks a capability, use the documented
    unavailable path. Never invent playback, saved data, authentication or success.
 4. **Keep the public entry whenever possible.** For a missing device binding,
-   supply the exact native module or view from the companion. If the library
-   already has a working implementation, use it and remove ours. Keep other
-   peers optional.
+   supply the exact native module or view following the [fork and handoff
+   rules](UPSTREAM.md#temporary-fork-rules). When the original package ships
+   a working implementation, verify it alone and remove ours.
 5. **Escalate only as far as the failure requires.** Isolate a bad import with
    one file or subpath. Replace the root only if the shared entry cannot work,
    or a required API has no smaller extension point. Use a build hook only for
@@ -264,7 +265,7 @@ and rollback. Maintain only the versions required by existing consumers.
 2. **Remaining source patch.** Test CSS Interop without each change. Check
    subscriptions after unmount, press routing, style updates and rejected
    accessibility queries before proposing any isolated fix. Keep storage
-   in the companion while its binding works.
+   users on the working pair until the replacement passes migration checks.
 3. **Next adoption.** Qualify a distinct renderer and companion pair. Keep the
    consumer's upstream versions fixed first. Verify migration and rollback
    before retiring any historical path.

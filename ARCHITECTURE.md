@@ -16,14 +16,13 @@ A binding translates a library's native contract to those services.
    own declaration. See the renderer's `docs/porting-a-library.md` and the
    AsyncStorage and Video trial patches for examples. Keep existing libraries
    in this companion and add no new packages or forks.
-4. Isolate a broken JavaScript import with one file or subpath. Use build
-   plugins only for build-time work and select them explicitly.
-5. Replace an entry only if the library cannot load after a smaller fix, or
-   the original costs **more than 150 ms of cold launch or 3 MiB of memory**
-   over the Roku entry in the Stick reference app. Record measurements with
-   the exception. Compare identical screens and operations, alternating builds.
-   Cold launch includes entering Home and first open. Use settled anonymous
-   resident memory.
+4. Replace a file or subpath only if the library cannot load or run on Roku
+   and a smaller fix fails. Replace the entry only if a file or subpath
+   cannot resolve the failure. A crash or out-of-memory exit on the Stick
+   counts as a failure. Select build plugins explicitly for build-time work.
+5. Keep the original code when it runs, even if it is slow, large or uses
+   more memory. Measure and publish the cost. Library performance belongs
+   to the library. The renderer can still optimize its own implementation.
 6. Keep the single scoped CSS Interop copy for the source patch. Verify its
    published integrity and test the original library again when that patch
    becomes unnecessary.
@@ -42,12 +41,18 @@ and configuration for rollback.
   rejects with `ERR_UNAVAILABLE` until a picker exists.
 - Video binds `RCTVideo` and `VideoManager`. Drop the optional wrapper when
   upstream provides the extended ref and loader behavior.
-- Expo Router uses the Roku entry, route discovery and navigation facade.
-  In six alternating pairs on the Stick 3840R, OS 16.0.4, Home memory
-  measured 27.201 MiB (27.082–27.297) for the Roku entry and 38.732 MiB
-  (38.625–38.809) for Expo's entry. The median paired cost of 11.506 MiB
-  (11.387–11.727) exceeded both 3 MiB and twice the repeat spread (0.430 MiB).
-  Cold launch measured 7936.05 ms versus 8492.95 ms. The paired difference
-  of 485.05 ms fell within twice the repeat spread (780.4 ms). Memory alone
-  determined the choice. Restore Expo's entry when it loads and both costs
-  fall within the thresholds.
+- Expo Router uses its original entry and types. The companion retains
+  116 lines for route discovery, FontProcessor and ExperimentalStackView.
+  Remove the file replacements when Stack can load without the private
+  React Native style table and experimental Fabric split views.
+
+## Reference app measurements
+
+Across six alternating pairs per TV, Expo Router's original entry used
+11.5 MiB more memory on the Stick and 11.4 MiB more on the Ultra than the
+retired Roku entry. The Ultra console beacon measured 1.49 s more launch
+time. The original entry ran on both devices, so those costs do not justify
+maintaining a second router.
+
+The complete default pair with Expo Router used 12.78 MiB more on the
+Stick and 12.71 MiB more on the Ultra than the same app on 0.88.3.

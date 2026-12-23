@@ -41,9 +41,9 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   import Video, { type RokuVideoRef } from "@react-native-roku/adapters/video";
   ```
 
-- **Expo Router** resolves to the Roku entry. Keep the preview's `RouterStore`
-  and `RokuRouterProvider` imports if you use a custom shell. For file-based
-  navigation, check the Roku declarations for the available Stack and hook APIs.
+- **Expo Router** uses Expo's entry and hooks with the companion's route discovery.
+  Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need
+  migration. Check repeated query values and use a regular Stack with headers hidden.
 - **Reanimated** targets version 4. Check JavaScript consumers for the removed
   `useAnimatedGestureHandler` hook.
 - **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.
@@ -60,6 +60,15 @@ project only. Keep the other targets' TypeScript configurations unchanged.
     allowedVersions:
       "@react-native-roku/react-native-css-interop-roku@0.2.7>react-native-roku": "0.88.4-rc.1"
   ```
+
+## Reference app costs
+
+We keep a library's JavaScript when it runs, even if it costs more time or
+memory. Across six pairs per TV, Expo Router's original entry used 11.5 MiB
+more on the Stick and 11.4 MiB more on the Ultra than the former Roku entry.
+The Ultra console beacon measured 1.49 s more launch time. Compared with
+0.88.3, the complete prerelease pair used 12.78 MiB more on the Stick and
+12.71 MiB more on the Ultra.
 
 ## Check the operations you use
 

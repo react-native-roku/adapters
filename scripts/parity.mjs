@@ -23,8 +23,13 @@ export function checkAPIs(root, packages, companion) {
     ts.sys,
     root,
   ).options;
-  // Inspect the remaining upstream event module on each recording host.
-  const installed = new Set(companion ? ["expo-router/build/global-state/internalNavigationEvents"] : []);
+  // Still exercise every former Router override after returning it to Expo.
+  const installed = new Set(companion ? [
+    "expo-router", "expo-router/head", "expo-router/ui", "expo-router/react-navigation",
+    "expo-router/native-tabs", "expo-router/unstable-native-tabs",
+    "expo-router/build/global-state/getRouteInfoFromState",
+    "expo-router/build/global-state/internalNavigationEvents",
+  ] : []);
   const video = companion ? companion + "/video" : "react-native-video";
   const names = [...new Set([...projects, ...entries.keys(), ...installed, video])];
   const routerChecks = [];

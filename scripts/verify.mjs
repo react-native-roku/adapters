@@ -68,6 +68,12 @@ const stop: () => void = internalNavigationEvents.addListener("actionDispatched"
 stop();` : ""}
 import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "${experiment ? provider + "/video" : "react-native-video"}";
 import { useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
+${experiment ? `
+import { ExpoRoot, Stack, usePreventRemove } from "expo-router";
+void [ExpoRoot, Stack, usePreventRemove, router.reload, useRouter().setTransitionMode];
+// @ts-expect-error The installed package has no Roku-only store or provider.
+import { RouterStore, RokuRouterProvider } from "expo-router";
+` : `
 import { RouterStore, RokuRouterProvider } from "expo-router";
 const store:ComponentProps<typeof RokuRouterProvider>["store"] = new RouterStore();
 // @ts-expect-error The preview router cannot reload server components.
@@ -76,6 +82,7 @@ router.reload();
 useRouter().setTransitionMode;
 // @ts-expect-error This hook has no preview implementation.
 import {usePreventRemove} from "expo-router";
+`}
 import {File, FileMode} from "expo-file-system";
 void [FileMode.ReadOnly, FileMode.ReadWrite, FileMode.WriteOnly, FileMode.Append, FileMode.Truncate];
 declare const file: File;
@@ -98,7 +105,7 @@ import type {ComponentProps} from "react";
 type Assert<T extends true> = T;
 type Typed<T> = 0 extends (1 & T) ? false : true;
 type CheckVideo = Assert<Typed<RokuVideoRef>>;
-type CheckRouter = Assert<Typed<typeof RouterStore>>;
+type CheckRouter = Assert<Typed<typeof ${experiment ? "ExpoRoot" : "RouterStore"}>>;
 declare const ref: RokuVideoRef;
 const active:boolean = ref.hasActiveSource();
 ref.seek(1);
@@ -245,9 +252,8 @@ import {RokuRouterProvider} from "expo-router";
     write("roku.config.json", JSON.stringify({ ...config, bundler, buildPlugins: [provider] }));
     const result = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", "router-" + bundler) });
     const files = graphFiles(result.generated, bundler);
-    for (const file of ["expo-status-bar", "expo-router/build/global-state/internalNavigationEvents"])
+    for (const file of ["expo-status-bar", "expo-router", "expo-router/build/ExpoRoot", "expo-router/build/global-state/internalNavigationEvents"])
       assert.ok(files.includes(req.resolve(file).split("node_modules/").at(-1)), bundler + " missing " + file);
-    assert.ok(files.includes(provider + "/expo-router/roku/index.ts"), bundler + " missing Roku Router");
     runHost(root, host, result, "router");
   }
 }

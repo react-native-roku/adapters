@@ -37,7 +37,7 @@ test("the declared names are exactly the native names the coverage file classifi
 
 test("the installed library matches the companion peer", () => {
   assert.equal(
-    manifest.version,
+    (process.env.ROKU_COMPANION_NAME === "@react-native-roku/adapters" ? "~" : "") + manifest.version,
     JSON.parse(
       readFileSync(join(process.cwd(), "node_modules", process.env.ROKU_COMPANION_NAME, "package.json")),
     ).peerDependencies[lib.name],

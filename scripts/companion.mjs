@@ -104,7 +104,7 @@ export function pack(directory, archive, profile) {
   checkRelativeImports(files);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));
   add("roku-support.json", readFileSync(resolve(root, "roku-support.json")));
-  add("README.md", readFileSync(resolve(root, "COMPANION.md")));
+  add("README.md", readFileSync(resolve(root, "README.md")));
   add(
     "tsconfig.json",
     JSON.stringify(

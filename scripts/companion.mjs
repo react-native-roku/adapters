@@ -1,4 +1,4 @@
-// Build the private companion from the same registrations used by the preview checks.
+// Build the companion from the same registrations used by the preview checks.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -9,7 +9,7 @@ import ts from "@typescript/typescript6";
 import paths from "../pilot/paths.json" with { type: "json" };
 
 export const name = "@react-native-roku/adapters";
-export const fields = { ...extra, libraries: developmentLibraries };
+export const fields = { binding: 1, ...extra, libraries: developmentLibraries };
 export const targets = Object.keys(fields.libraries);
 export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key) && !withoutBinding.includes(key));
 export const integrity = (file) => "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
@@ -37,7 +37,9 @@ export function manifest(profile) {
   assert.ok(companion, "Expected a companion profile");
   return {
     name,
-    private: true,
+    ...(profile === "baseline"
+      ? { version: "0.1.0-rc.0", publishConfig: { access: "public", tag: "next" } }
+      : { version: "0.0.0-" + profile, private: true }),
     license: "MIT",
     exports: {
       "./package.json": "./package.json",
@@ -47,8 +49,11 @@ export function manifest(profile) {
         default: "./react-native-video/roku/index.tsx",
       },
     },
-    peerDependencies: { "react-native-roku": renderer.version, ...peers },
-    peerDependenciesMeta: Object.fromEntries(targets.map((key) => [key, { optional: true }])),
+    peerDependencies: {
+      "react-native-roku": "^0.88.4-rc.1",
+      ...Object.fromEntries(Object.entries(peers).map(([key, version]) => [key, "~" + version])),
+    },
+    peerDependenciesMeta: Object.fromEntries(["react-native-roku", ...targets].map((key) => [key, { optional: true }])),
     "react-native-roku": fields,
   };
 }
@@ -59,13 +64,15 @@ export function pack(directory, archive, profile) {
   const runtime = resolve(directory, "renderer.tgz");
   copyFileSync(archive, runtime);
   const rendererIntegrity = integrity(runtime);
-  assert.equal(rendererIntegrity, renderer.integrity, "Renderer integrity mismatch");
+  const { ROKU_RENDERER_COMMIT: commit, ROKU_RENDERER_INTEGRITY: digest } = process.env;
+  assert.equal(Boolean(commit), Boolean(digest), "Supply both the renderer commit and integrity");
+  assert.equal(rendererIntegrity, digest || renderer.integrity, "Renderer integrity mismatch");
   const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
   assert.ok(
     provenance.name === "react-native-roku" &&
       provenance.version === renderer.version &&
       provenance.clean === true &&
-      provenance.commit === renderer.commit,
+      provenance.commit === (commit || renderer.commit),
     "Use a clean, reviewed renderer archive",
   );
   const pkg = manifest(profile);
@@ -96,6 +103,7 @@ export function pack(directory, archive, profile) {
   add("project.mjs", readFileSync(resolve(root, "pilot/project.mjs")));
   checkRelativeImports(files);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));
+  add("roku-support.json", readFileSync(resolve(root, "roku-support.json")));
   add("README.md", readFileSync(resolve(root, "COMPANION.md")));
   add(
     "tsconfig.json",
@@ -110,14 +118,10 @@ export function pack(directory, archive, profile) {
       2,
     ) + "\n",
   );
-  // Changing the inputs changes the exact trust grant, even for a second local build.
-  const hash = createHash("sha256").update(JSON.stringify([pkg, rendererIntegrity]));
   for (const [path, data] of files) {
-    hash.update(path).update("\0").update(data).update("\0");
     mkdirSync(dirname(resolve(source, path)), { recursive: true });
     writeFileSync(resolve(source, path), data);
   }
-  pkg.version = "0.0.0-local.h" + hash.digest("hex").slice(0, 20);
   writeFileSync(resolve(source, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
   const [result] = JSON.parse(
     execFileSync(

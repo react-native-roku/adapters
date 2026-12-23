@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { root, packages, libraries, matrix, plan, developmentRenderer as renderer } from "../scripts/catalog.mjs";
+import { root, packages, libraries, matrix, plan } from "../scripts/catalog.mjs";
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
 import { tmpdir } from "node:os";
@@ -45,31 +45,37 @@ test("only the supplied renderer archive can enter the pilot graph", () => {
   assert.throws(() => checkPilotLock(lock + "  tarball: file:extra.tgz", {}, "sha512-local"));
 });
 
-test("the private package makes every target optional and leaves the renderer required", () => {
+test("binding level 1 ships tested optional peers and only the baseline is publishable", () => {
   for (const profile of ["previous", "baseline", "candidate"]) {
     const pkg = manifest(profile);
     assert.equal(pkg.name, "@react-native-roku/adapters");
-    assert.equal(pkg.private, true);
+    assert.equal(pkg["react-native-roku"].binding, 1);
+    if (profile === "baseline") {
+      assert.equal(pkg.private, undefined);
+      assert.equal(pkg.version, "0.1.0-rc.0");
+      assert.deepEqual(pkg.publishConfig, { access: "public", tag: "next" });
+    } else assert.equal(pkg.private, true);
     assert.equal(pkg.scripts, undefined);
     assert.equal(pkg.dependencies, undefined);
-    assert.equal(pkg.peerDependencies["react-native-roku"], renderer.version);
+    assert.equal(pkg.peerDependencies["react-native-roku"], "^0.88.4-rc.1");
     assert.equal(targets.length, 23);
     assert.ok(!targets.includes("expo-status-bar"));
     assert.equal(pkg.peerDependencies["expo-status-bar"], undefined);
     assert.equal(pkg["react-native-roku"].withoutBinding, undefined);
     assert.equal(plan(profile, "rn").peers["expo-status-bar"], plan(profile, "rn", true).deps["expo-status-bar"]);
     assert.deepEqual(exceptions, ["react-native-css-interop"]);
-    assert.deepEqual(Object.keys(pkg.peerDependenciesMeta), targets);
+    assert.deepEqual(Object.keys(pkg.peerDependenciesMeta), ["react-native-roku", ...targets]);
+    assert.equal(pkg.peerDependenciesMeta["react-native-roku"].optional, true);
     for (const key of targets) {
       assert.equal(pkg.peerDependenciesMeta[key].optional, true);
-      assert.equal(pkg.peerDependencies[key], matrix[profile][key]?.version ?? packages[key].upstream);
+      assert.equal(pkg.peerDependencies[key], "~" + (matrix[profile][key]?.version ?? packages[key].upstream));
     }
     for (const host of ["rn", "tv"]) {
       const { deps, pins } = plan(profile, host, true);
       assert.equal(pins["expo-status-bar"].name, "expo-status-bar");
       assert.equal(deps["expo-status-bar"], matrix[profile]["expo-status-bar"]?.version ?? packages["expo-status-bar"].upstream);
       for (const key of targets) {
-        assert.equal(deps[key], pkg.peerDependencies[key], key + " must install directly from upstream");
+        assert.equal("~" + deps[key], pkg.peerDependencies[key], key + " must install directly from upstream");
         assert.equal(pins[key].name, key);
         assert.equal(pins[key].integrity, matrix[profile][key]?.integrity ?? packages[key].integrity);
       }
@@ -87,8 +93,8 @@ test("development updates never change the released renderer fixture", () => {
     matrix.candidate[key] = { version: "15.16.999", integrity: packages[key].integrity };
     assert.deepEqual(plan("candidate", "rn"), before);
     assert.equal(plan("candidate", "tv", true).deps[key], "15.16.999");
-    assert.equal(manifest("candidate").peerDependencies[key], "15.16.999");
-    assert.equal(manifest("baseline").peerDependencies[key], packages[key].upstream);
+    assert.equal(manifest("candidate").peerDependencies[key], "~15.16.999");
+    assert.equal(manifest("baseline").peerDependencies[key], "~" + packages[key].upstream);
   } finally {
     if (old) matrix.candidate[key] = old;
     else delete matrix.candidate[key];

@@ -59,8 +59,15 @@ test("the private package makes every target optional and leaves the renderer re
       assert.equal(pkg.peerDependenciesMeta[key].optional, true);
       assert.equal(pkg.peerDependencies[key], matrix[profile][key]?.version ?? packages[key].upstream);
     }
-    const { deps } = plan(profile, "tv", true);
-    for (const key of exceptions) assert.match(deps[key], /^npm:@react-native-roku\//);
+    for (const host of ["rn", "tv"]) {
+      const { deps, pins } = plan(profile, host, true);
+      for (const key of targets) {
+        assert.equal(deps[key], pkg.peerDependencies[key], key + " must install directly from upstream");
+        assert.equal(pins[key].name, key);
+        assert.equal(pins[key].integrity, matrix[profile][key]?.integrity ?? packages[key].integrity);
+      }
+      for (const key of exceptions) assert.match(deps[key], /^npm:@react-native-roku\//);
+    }
   }
   assert.throws(() => manifest("published"));
 });

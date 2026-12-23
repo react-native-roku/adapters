@@ -1,3 +1,4 @@
+import { routerFixture } from "./routerFixture.mjs";
 import { checkProviders, graphFiles, videoGraph } from "./providers.mjs";
 import { checkAPIs } from "./parity.mjs";
 import assert from "node:assert/strict";
@@ -63,17 +64,28 @@ ${experiment ? `import { internalNavigationEvents } from "expo-router/build/glob
 const stop: () => void = internalNavigationEvents.addListener("actionDispatched", () => {});
 stop();` : ""}
 import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "react-native-video";
-import { RouterStore, RokuRouterProvider, useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
+import { useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
+${experiment ? `
+import { ExpoRoot, Stack, usePreventRemove } from "expo-router";
+void [ExpoRoot, Stack, usePreventRemove, router.reload, useRouter().setTransitionMode];
+// @ts-expect-error The installed package has no Roku-only store or provider.
+import { RouterStore, RokuRouterProvider } from "expo-router";
+` : `
+import { RouterStore, RokuRouterProvider } from "expo-router";
+const store:ComponentProps<typeof RokuRouterProvider>["store"] = new RouterStore();
+// @ts-expect-error The preview router cannot reload server components.
+router.reload();
+// @ts-expect-error The preview router cannot set a native transition mode.
+useRouter().setTransitionMode;
+// @ts-expect-error This hook has no preview implementation.
+import {usePreventRemove} from "expo-router";
+`}
 import {File, FileMode} from "expo-file-system";
 void [FileMode.ReadOnly, FileMode.ReadWrite, FileMode.WriteOnly, FileMode.Append, FileMode.Truncate];
 declare const file: File;
 file.open(FileMode.ReadOnly).readBytes(file.size);
 router.push("/");
 useRouter().back();
-// @ts-expect-error The Roku router cannot reload server components.
-router.reload();
-// @ts-expect-error The Roku router cannot set a native transition mode.
-useRouter().setTransitionMode;
 // @ts-expect-error The Roku file stub cannot pick files.
 File.pickFileAsync;
 // @ts-expect-error The Roku file stub cannot write files.
@@ -81,8 +93,6 @@ file.write;
 import { ImageBackground } from "expo-image";
 import { getStaticFeatureFlag } from "react-native-worklets";
 void [useCanGoBack, useCanDismiss, ImageBackground, getStaticFeatureFlag];
-// @ts-expect-error This router hook has no Roku implementation.
-import {usePreventRemove} from "expo-router";
 // @ts-expect-error The Roku animation subset does not expose withClamp.
 import {withClamp} from "react-native-reanimated";
 // @ts-expect-error The Roku file API has no directory support.
@@ -92,14 +102,13 @@ import type {ComponentProps} from "react";
 type Assert<T extends true> = T;
 type Typed<T> = 0 extends (1 & T) ? false : true;
 type CheckVideo = Assert<Typed<RokuVideoRef>>;
-type CheckRouter = Assert<Typed<typeof RouterStore>>;
+type CheckRouter = Assert<Typed<typeof ${experiment ? "ExpoRoot" : "RouterStore"}>>;
 declare const ref: RokuVideoRef;
 const active:boolean = ref.hasActiveSource();
 ref.seek(1);
 const props:ComponentProps<typeof Video> = {onRokuBufferingProgress: percent => percent.toFixed()};
 const named: typeof Video = NamedVideo;
 resolveRokuVideoFormat("x.mp4");
-const store:ComponentProps<typeof RokuRouterProvider>["store"] = new RouterStore();
 Image.loadAsync("x.jpg");
 Image.clearMemoryCache();
 Image.clearDiskCache();
@@ -140,7 +149,6 @@ void [ImageNativeModule, ImageRef, useImage];
       for (const [key, file] of expected)
         assert.ok(entries.get(key).endsWith("/" + provider + "/" + file.slice(2)), key);
     }
-    imports.push('export { internalNavigationEvents } from "expo-router/build/global-state/internalNavigationEvents";');
     write("all-exports.ts", imports.join("\n"));
   }
   write(
@@ -215,8 +223,6 @@ import {RokuRouterProvider} from "expo-router";
     );
     if (experiment) {
       const files = graphFiles(result.generated, bundler);
-      const events = req.resolve("expo-router/build/global-state/internalNavigationEvents").split("node_modules/").at(-1);
-      assert.ok(files.includes(events), bundler + " missing upstream navigation events");
       const picker = req.resolve("expo-document-picker").split("node_modules/").at(-1);
       const factory = experiment.fields.libraries["expo-document-picker"].nativeModules.ExpoDocumentPicker;
       assert.ok(files.includes(picker), bundler + " missing upstream picker");
@@ -231,6 +237,18 @@ import {RokuRouterProvider} from "expo-router";
       }
     }
     console.log(bundler, "independent consumer passed");
+  }
+  if (!experiment) return;
+  const host = routerFixture(root, write, req("esbuild").buildSync);
+  for (const bundler of ["esbuild", "metro"]) {
+    write("roku.config.json", JSON.stringify({ ...config, bundler, buildPlugins: [provider] }));
+    const result = await prepareRokuProject(root, { outputDirectory: resolve(root, ".roku", "router-" + bundler) });
+    const files = graphFiles(result.generated, bundler);
+    for (const file of ["expo-router", "expo-router/build/ExpoRoot", "expo-router/build/global-state/internalNavigationEvents"])
+      assert.ok(files.includes(req.resolve(file).split("node_modules/").at(-1)), bundler + " missing " + file);
+    execFileSync(process.execPath, [
+      "--permission", "--allow-fs-read=" + root, host, resolve(result.generated, "application.mjs"),
+    ], { cwd: root, env: { CI: "1" }, timeout: 30000, stdio: "inherit" });
   }
 }
 

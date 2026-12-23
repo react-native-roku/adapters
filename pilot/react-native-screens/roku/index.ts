@@ -285,11 +285,8 @@ export function executeNativeBackPress(): void {
   BackHandler.exitApp();
 }
 
-export const compatibilityFlags = Object.freeze({
-  isNewBackTitleImplementation: true,
-  usesHeaderFlexboxImplementation: true,
-});
-export const featureFlags = Object.freeze({ experiment: Object.freeze({}) });
+// Expo configures these on startup. Keep Screens' actual setters and defaults.
+export { compatibilityFlags, featureFlags } from "react-native-screens/src/flags";
 
 const settled = {
   progress: new Animated.Value(1),

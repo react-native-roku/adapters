@@ -23,6 +23,28 @@ library ships its own factory, it can use the same contract and tests. Until
 then this repository maintains the optional provider, compatibility checks and
 migration instructions. An upstream author can leave their package untouched.
 
+## Before asking an upstream maintainer for a change
+
+Start with **zero changes to the library**. Keep the proof, device checks and
+version matrix here. A working companion is already a valid outcome.
+
+1. Show one failing operation in a clean consumer. Identify the first file
+   or API responsible. If a renderer change or companion binding solves it,
+   keep the work here.
+2. If a source change is unavoidable, ask whether a small, platform-neutral
+   fix would help existing consumers too. Send one failing test and one fix
+   following that project's conventions. Explain each touched file and
+   verify the original mobile targets. Keep unrelated cleanup separate.
+3. Only offer a Roku-specific file when the maintainer wants it. Describe
+   who owns breakage and how to remove the file. Aim for no new runtime
+   dependency, CI job, device, credential or release step for them. If any
+   is necessary, explain why and get agreement before proposing code.
+
+Do not submit our compatibility trees, generated export lists, replacement
+navigation logic or preview packaging. If an upstream API grows, test the
+operation before adding anything. A missing export alone never justifies
+reimplementing the library.
+
 ## Deciding how to support an operation
 
 1. **Name the user action.** Record the expected result, failure and cleanup.
@@ -36,9 +58,9 @@ migration instructions. An upstream author can leave their package untouched.
    If an existing API works but the device lacks a capability, use the documented
    unavailable path. Never invent playback, saved data, authentication or success.
 4. **Keep the public entry whenever possible.** For a missing device binding,
-   supply the exact native module or view. Prefer a library-owned Roku file or
-   declaration when the author accepts it. Otherwise supply the smallest
-   companion binding. Keep other peers optional.
+   supply the exact native module or view from the companion. If the library
+   already has a working implementation, use it and remove ours. Keep other
+   peers optional.
 5. **Escalate only as far as the failure requires.** Isolate a bad import with
    one file or subpath. Replace the root only if the shared entry cannot work,
    or a required API has no smaller extension point. Use a build hook only for
@@ -90,23 +112,29 @@ checks delegation and refusal. The [consumer checks](scripts/verify.mjs)
 verify that both bundlers include the original entry and the factory. The
 application decides which alternative to offer.
 
-**Give portable behavior back to Expo Router.** The companion uses the installed
-stack, tab and drawer reducers, action creators and internal event bus. It also
-uses the installed declarations for `expo-router/react-navigation` and
-`expo-router/ui`. The [packed tests](test/pilot/entries/fallbacks.test.mjs)
-exercise transitions and Back. The consumer checks compare declared values
-with actual exports and trace the event module through both bundlers.
-These JS imports depend on Expo's build layout. Recheck them when upgrading.
-Roku still drives mounted screens, focus and remote actions. Calling a drawer
-reducer does not display a drawer, and the Roku store does not emit Expo events.
+**Use Expo Router unchanged for file-based routes.** The app imports Expo's
+entry, hooks, router and types. The companion has three jobs in this experiment.
 
-**Keep a narrow exception.** In Expo Router 58.0.34 and 58.0.35, the
-`resolveHref` helper produces `tag=one%2Ctwo` for both `["one", "two"]` and
-`"one,two"`. The Roku stores distinguish `tag=one&tag=two` from that single
-value. Parsing the collapsed URL again cannot recover the two values.
-The [Router regression](test/pilot/expo-router/router.test.mjs) checks both
-stores. Reconsider the helper when it preserves those distinct destinations.
-Successful substitution of a simple path parameter alone is insufficient.
+| Local code | Failure without it | When to delete it |
+| --- | --- | --- |
+| [Build plugin](pilot/expo-router/roku/project.mjs) | The frontend needs a route context in place of Metro's `require.context`. | Both frontends discover the same platform-specific routes without the plugin. |
+| [FontProcessor](pilot/expo-router/roku/FontProcessor.ts) | Metro encounters the private React Native style table. | The native stack accepts font families without that private import. |
+| [ExperimentalStackView](pilot/expo-router/roku/ExperimentalStackView.ts) | Importing Stack also pulls in experimental Fabric split views and RendererProxy. | The unused experimental view is isolated upstream or the host supports it. |
+
+The Screens adapter reuses the installed flags. Its former frozen copy made
+Expo initialization throw. The [recording test](scripts/routerHost.mjs)
+checks Select, a dynamic parameter, covered controls, Back, state and disposal.
+Remove one overlay at a time and repeat the test on both bundlers. No upstream
+file edits are required.
+
+**Keep the compatibility branch available.** This experiment drops the custom
+`RouterStore` and `RokuRouterProvider` exports and uses Expo's own URL semantics.
+In 58.0.34, an array query and one comma-separated value can produce the same
+URL. Apps requiring separate values must verify their links. Native tabs,
+experimental stacks, headers, nested navigators and physical focus restoration
+are outside this test. Standard declarations describe Expo's API and cannot
+guarantee device support. Keep existing consumers pinned until they pass their
+own migration and rollback checks.
 
 ### Current exceptions and the next smaller test
 
@@ -116,7 +144,7 @@ no claim of full library support.
 
 | Replacement | Responsibility retained today | Test before reducing it |
 | --- | --- | --- |
-| Expo Router | Route discovery, history and TV navigation | Compare one URL operation with the original helper. Preserve parameters, Back, tab state and focus on return. |
+| Expo Router files | Route discovery and two unsupported native imports | Run the checks above with each exception removed. |
 | Reanimated | Translate animations to the host motion system | Reuse portable helpers. Check timing, interruption and completion without the mobile runtime. |
 | Worklets | Preserve scheduling and error behavior in one JS runtime | Try the upstream scheduler and verify order, failures and disposal without an extra runtime. |
 | Gesture Handler | Keep children and remote buttons usable without touch | Verify Select and focus without touch events or fabricated gesture callbacks. |
@@ -130,19 +158,34 @@ no claim of full library support.
 | Expo Linear Gradient file | Select the native gradient view instead of an empty view | Verify the upstream path requests the registered view and draws a gradient. |
 | CSS Interop scoped copy | Patch the styling runtime | Replace the patch with an upstream extension point. Check generated styles and runtime updates on both bundlers. |
 
+The remaining bindings keep their libraries' original entries. Each serves
+one device contract. Revisit the binding when the named operation works without it.
+
+| Binding | Why it exists | What to verify before removal |
+| --- | --- | --- |
+| Asset | Resolve packaged and remote assets | Load both, without promising a local file for a remote URL. |
+| Splash Screen | Hold and release launch completion | Verify first frame and explicit app holds. |
+| Web Browser and Document Picker | Report unavailable device UI | Verify that callers receive cancellation or refusal without a successful selection or sign-in. |
+| Constants | Supply the channel manifest and environment | Read app configuration on the device. |
+| Crypto | Expose renderer-provided operations | Check supported operations and refusal of unavailable ones. |
+| Linking | Supply launch and subsequent URLs | Check initial URL, listener lifetime and cleanup. |
+| Secure Store | Preserve existing registry keys and refuse unsupported authentication | Registry storage lacks keychain protection. Verify migration and rollback before switching. |
+| Status Bar | Declare the optional module absent | Try the unmodified import and optional calls without that declaration. |
+| AsyncStorage | Bridge asynchronous registry reads and writes | Check failed writes, persistence, upgrade and rollback. |
+| Safe Area Context | Supply viewport insets and views | Verify layout updates without double padding. |
+
 ## Work queue for one maintainer
 
 Review one report. Resolve regressions and security issues first. Prefer
 deleting a workaround to extending it. Keep historical pins for reproduction
 and rollback. Maintain only the versions required by existing consumers.
 
-1. **Next reduction.** Keep the query regression above. When a routing change
-   is needed, try upstream path substitution separately from query handling.
-   Verify groups, escaped catch-all segments, Back and focus before switching.
-   Skip the change if it adds a private import without simplifying the code.
-2. **Next upstream handoff.** Try the existing AsyncStorage factory and tests
-   in a library checkout after storage continuity passes. Keep the module name
-   and public import stable. Avoid requiring the renderer in mobile apps.
+1. **Next reduction.** Try the unchanged Video entry with its existing view
+   and module. Keep the current entry if a real operation still needs it.
+2. **Remaining source patch.** Test CSS Interop without each change. Check
+   subscriptions after unmount, press routing, style updates and rejected
+   accessibility queries before proposing any isolated fix. Keep storage
+   in the companion while its binding works.
 3. **Next adoption.** Qualify a distinct renderer and companion pair. Keep the
    consumer's upstream versions fixed first. Verify migration and rollback
    before retiring any historical path.

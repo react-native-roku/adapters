@@ -37,6 +37,10 @@ until you verify both platforms. [Reproduce the checks](#reproduce-released-prev
 before relying on an operation. A successful bundle cannot establish playback,
 storage durability or physical device behavior.
 
+**File-based Router experiment.** This branch uses the original Expo Router.
+It removes the custom store and provider exports. Keep apps relying on those
+exports on their current pair. See [scope and migration risks](ARCHITECTURE.md#retiring-a-replacement).
+
 The development companion serves **24 unmodified upstream libraries** in one
 private package. CSS Interop still needs a scoped copy. The published preview
 cannot load this expanded companion. A public source checkout does not mean

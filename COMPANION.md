@@ -12,8 +12,11 @@ private test map `react-native-css-interop` to its verified local archive.
 Keep that peer-adjusted fixture out of releases.
 
 For file-based routing, set `entry` to `expo-router/entry`. The companion
-provides the Router plugin. Keep an explicit component entry for custom
-mounts. Select the companion once if using both Router and Expo Font.
+provides route discovery. Select it once if using both Router and Expo Font.
+This experiment uses Expo's original API. It does not provide the custom
+`RouterStore` or `RokuRouterProvider` exports. Keep the previous pair for
+apps using them. Use a regular Stack with headers hidden. ExperimentalStack
+and NativeTabs are unavailable. Verify repeated query values before migrating.
 
 Expo File System supports shared imports of File and FileMode. Creating a File
 throws ERR_UNAVAILABLE, including for missing paths. Guard document access on

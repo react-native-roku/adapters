@@ -9,6 +9,12 @@ What did the app need? What happened with the original library?
 
 What binding, file or permission changes? Why does the next smaller option fail?
 
+**Upstream cost**
+
+Can the library stay unchanged? If a patch is unavoidable, explain each
+upstream file, alternatives tried, and any new work for its maintainer.
+Who tests future releases and removes the exception?
+
 **Evidence**
 
 Link the relevant checks for the action, failure and cleanup. State what still needs a device.

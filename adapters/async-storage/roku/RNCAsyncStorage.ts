@@ -9,8 +9,11 @@
  * 32 KB for a whole channel), so a write the device refuses is reported through
  * the callback like any other storage error.
  */
-import type { Spec } from "../src/NativeAsyncStorageModule";
-import type { ErrorLike } from "../src/types";
+// Match the callbacks consumed by AsyncStorage's JS, including missing values.
+type ErrorLike = { message: string; key?: string };
+type WriteBatch = readonly (readonly [string, string])[];
+type WriteCallback = (errors?: ErrorLike[]) => void;
+type ReadCallback = (errors: ErrorLike[] | undefined, values: [string, string | null][]) => void;
 
 /** The part of react-native-roku's platform object this module uses. */
 type RokuStorageSection = {
@@ -56,7 +59,7 @@ function toError(error: unknown, key?: string): ErrorLike {
   return key === undefined ? { message } : { message, key };
 }
 
-export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
+export default function createRNCAsyncStorage(platform: RokuPlatform) {
   const store = platform.storage(SECTION);
   let last: Promise<void> = Promise.resolve();
 
@@ -87,7 +90,7 @@ export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
     items: readonly T[],
     keyOf: (item: T) => string,
     change: (item: T) => Promise<void>,
-    callback: (errors?: ErrorLike[]) => void,
+    callback: WriteCallback,
   ): void {
     inOrder(async () => {
       const errors: ErrorLike[] = [];
@@ -103,7 +106,7 @@ export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
   }
 
   return {
-    multiGet(keys, callback) {
+    multiGet(keys: readonly string[], callback: ReadCallback) {
       inOrder(async () => {
         const errors: ErrorLike[] = [];
         const result: [string, string | null][] = [];
@@ -115,11 +118,11 @@ export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
             errors.push(toError(error, key));
           }
         }
-        return () => callback(errors.length ? errors : undefined, result as [string, string][]);
+        return () => callback(errors.length ? errors : undefined, result);
       });
     },
 
-    multiSet(kvPairs, callback) {
+    multiSet(kvPairs: WriteBatch, callback: WriteCallback) {
       forEachKey(
         kvPairs,
         ([key]) => key,
@@ -128,7 +131,7 @@ export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
       );
     },
 
-    multiRemove(keys, callback) {
+    multiRemove(keys: readonly string[], callback: WriteCallback) {
       forEachKey(
         keys,
         (key) => key,
@@ -137,7 +140,7 @@ export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
       );
     },
 
-    multiMerge(kvPairs, callback) {
+    multiMerge(kvPairs: WriteBatch, callback: WriteCallback) {
       forEachKey(
         kvPairs,
         ([key]) => key,
@@ -154,30 +157,26 @@ export default function createRNCAsyncStorage(platform: RokuPlatform): Spec {
       );
     },
 
-    getAllKeys(callback) {
-      // The library's JavaScript reads one error and a list of keys here.
-      const report = callback as unknown as KeysCallback;
+    getAllKeys(callback: KeysCallback) {
       inOrder(async () => {
         try {
           const keys = await store.keys();
-          return () => report(undefined, keys);
+          return () => callback(undefined, keys);
         } catch (error) {
-          return () => report(toError(error));
+          return () => callback(toError(error));
         }
       });
     },
 
-    clear(callback) {
-      // The library's JavaScript reads one error here, not a list.
-      const report = callback as unknown as SingleErrorCallback;
+    clear(callback: SingleErrorCallback) {
       inOrder(async () => {
         try {
           for (const key of await store.keys()) {
             await store.write(key, null);
           }
-          return () => report(undefined);
+          return () => callback(undefined);
         } catch (error) {
-          return () => report(toError(error));
+          return () => callback(toError(error));
         }
       });
     },

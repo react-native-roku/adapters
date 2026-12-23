@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { checkRelativeImports } from "../scripts/companion.mjs";
 import { deepImports, report } from "../scripts/ownership.mjs";
 
 test("source dependencies include imported types and exclude comments and public subpaths", () => {
@@ -26,4 +27,14 @@ test("ownership compares identities even when counts stay the same", () => {
   assert.match(result, /c .* removed/);
   assert.match(result, /Outside the companion .* c/);
   assert.doesNotMatch(report({ current }), /added|removed/);
+});
+
+test("packed source cannot rely on a fork's unpublished type files", () => {
+  const files = new Map([
+    ["lib/roku/index.ts", 'import type { Spec } from "../src/NativeModule";'],
+    ["lib/roku/other.ts", 'export { default } from "./index.js";'],
+  ]);
+  assert.throws(() => checkRelativeImports(files), /missing companion file .*NativeModule/);
+  files.set("lib/src/NativeModule.d.ts", "export interface Spec {}");
+  checkRelativeImports(files);
 });

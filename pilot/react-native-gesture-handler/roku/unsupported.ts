@@ -1,5 +1,5 @@
 // Import-compatible fallbacks for upstream APIs that Roku cannot implement.
-import { unavailableComponent, unavailableFunction, unavailableHook } from "./fallbacks";
+import { unavailableComponent, unavailableFunction, unavailableHook } from "react-native-roku/primitives";
 
 export const GestureDetectorType = /* @__PURE__ */ Object.freeze({
   Native: 0,
@@ -71,174 +71,82 @@ export const legacy_createNativeWrapper = /* @__PURE__ */ unavailableFunction(
     ({ children }: { children?: import("react").ReactNode }) =>
       children,
 );
-export const useCompetingGestures = /* @__PURE__ */ unavailableHook(
-  "react-native-gesture-handler.useCompetingGestures",
-  () => ({
+
+function detectorCallbacks() {
+  return {
+    jsEventHandler: () => undefined,
+    reanimatedEventHandler: () => undefined,
+    animatedEventHandler: {},
+  };
+}
+
+// Each hook instance owns its mutable configuration and relation lists.
+function idleGesture(config = {}) {
+  return {
+    handlerTag: 0,
+    type: "",
+    config,
+    detectorCallbacks: detectorCallbacks(),
+    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
+  };
+}
+
+function idleGroup() {
+  return {
     handlerTags: [],
     type: "",
     config: { shouldUseReanimatedDetector: false, dispatchesAnimatedEvents: false },
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
+    detectorCallbacks: detectorCallbacks(),
     externalSimultaneousHandlers: [],
     gestures: [],
-  }),
+  };
+}
+
+export const useCompetingGestures = /* @__PURE__ */ unavailableHook(
+  "react-native-gesture-handler.useCompetingGestures",
+  idleGroup,
 );
 export const useExclusiveGestures = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useExclusiveGestures",
-  () => ({
-    handlerTags: [],
-    type: "",
-    config: { shouldUseReanimatedDetector: false, dispatchesAnimatedEvents: false },
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    externalSimultaneousHandlers: [],
-    gestures: [],
-  }),
+  idleGroup,
 );
 export const useFlingGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useFlingGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const useHoverGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useHoverGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: { hoverEffect: 0 },
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  () => idleGesture({ hoverEffect: 0 }),
 );
 export const useLongPressGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useLongPressGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const useManualGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useManualGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const useNativeGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useNativeGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const usePanGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.usePanGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const usePinchGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.usePinchGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const useRotationGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useRotationGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );
 export const useSimultaneousGestures = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useSimultaneousGestures",
-  () => ({
-    handlerTags: [],
-    type: "",
-    config: { shouldUseReanimatedDetector: false, dispatchesAnimatedEvents: false },
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    externalSimultaneousHandlers: [],
-    gestures: [],
-  }),
+  idleGroup,
 );
 export const useTapGesture = /* @__PURE__ */ unavailableHook(
   "react-native-gesture-handler.useTapGesture",
-  () => ({
-    handlerTag: 0,
-    type: "",
-    config: {},
-    detectorCallbacks: {
-      jsEventHandler: () => undefined,
-      reanimatedEventHandler: () => undefined,
-      animatedEventHandler: {},
-    },
-    gestureRelations: { simultaneousHandlers: [], waitFor: [], blocksHandlers: [] },
-  }),
+  idleGesture,
 );

@@ -25,6 +25,7 @@ const source = Object.entries(entries)
       "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
   )
   .join("\n") + `
+  export * as navigation from ${JSON.stringify(join(provider, libraries["expo-router"].subpaths["react-navigation"]))};
   export { default as createPicker } from ${JSON.stringify(factory)};
   export function loadPicker() { return require("expo-document-picker"); }
   export { State as upstreamState } from "react-native-gesture-handler/src/State";
@@ -42,7 +43,7 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
+const { navigation, createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
 );
 
@@ -116,4 +117,25 @@ test("Touch gestures preserve children without firing a callback or becoming the
   const tree = gestures.GestureDetector({ gesture: tap, children: "kept" });
   assert.equal(tree.props.children, "kept");
   assert.equal(calls, 0);
+});
+
+test("navigation links keep repeated values and omit absent parameters", () => {
+  const { buildHref } = navigation.useLinkBuilder();
+  const params = { tag: ["a/b", "a b"], skip: undefined, empty: null, page: 0, muted: false };
+  const expected = "/shows?muted=false&page=0&tag=a%2Fb&tag=a%20b";
+  assert.equal(buildHref("shows", params), expected);
+  assert.equal(navigation.Link({ screen: "/shows", params }).props.href, expected);
+});
+
+test("unavailable navigators return independent state and never handle actions", () => {
+  for (const create of [navigation.DrawerRouter, navigation.StackRouter, navigation.TabRouter]) {
+    const router = create();
+    const initial = router.getInitialState();
+    for (const read of [router.getRehydratedState, router.getStateForRouteNamesChange, router.getStateForRouteFocus]) {
+      assert.deepEqual(read(), initial);
+      assert.notEqual(read(), initial);
+    }
+    assert.equal(router.getStateForAction({}), null);
+    assert.equal(router.shouldActionChangeFocus({}), false);
+  }
 });

@@ -8,6 +8,7 @@
 import { createElement, useMemo, type ReactNode, type RefObject } from "react";
 import { degraded } from "react-native-roku/native";
 import { Pressable, Text as RokuText, View } from "react-native";
+import { formatHref } from "./RouterStore";
 import { NavigationStore, type NavigationAction, type RouterLike } from "./NavigationStore";
 import {
   Link as RouterLink,
@@ -64,17 +65,19 @@ export function useLinkTo(): (href: string) => void {
   return (href) => open.navigate(href);
 }
 
-const query = (params: object | undefined) => {
-  const pairs = Object.entries(params ?? {}).flatMap(([key, value]) =>
-    value === undefined || value === null ? [] : [`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`],
+function buildHref(name: string, params?: object): string {
+  const values = Object.entries(params ?? {}).filter(([, value]) => value != null);
+  return formatHref(
+    name.startsWith("/") ? name : `/${name}`,
+    Object.fromEntries(values.map(([key, value]) => [key, Array.isArray(value) ? value.map(String) : String(value)])),
   );
-  return pairs.length ? `?${pairs.join("&")}` : "";
-};
+}
+
 /** `buildHref` names a route as a path and `buildAction` makes an action that opens one;
  * `navigation.dispatch` carries it out. */
 export function useLinkBuilder() {
   return {
-    buildHref: (name: string, params?: object): string => `${name.startsWith("/") ? name : `/${name}`}${query(params)}`,
+    buildHref,
     buildAction: (href: string) => ({ type: "NAVIGATE", payload: { name: href, path: href } }),
   };
 }
@@ -87,7 +90,7 @@ export function useBuildAction() {
 /** The props of a link: a path and what to do when it is pressed. */
 export function useLinkProps({ href, screen, params }: { href?: string; screen?: string; params?: object }) {
   const open = useRouter();
-  const path = href ?? (screen ? `/${screen}${query(params)}` : undefined);
+  const path = href ?? (screen ? buildHref(screen, params) : undefined);
   return {
     href: path,
     role: "link" as const,
@@ -131,7 +134,7 @@ export function Link({
   readonly children?: ReactNode;
   readonly [key: string]: unknown;
 }) {
-  const path = href ?? (screen ? `/${screen}${query(params)}` : "/");
+  const path = href ?? (screen ? buildHref(screen, params) : "/");
   return createElement(RouterLink, { ...rest, href: path as Href }, children);
 }
 

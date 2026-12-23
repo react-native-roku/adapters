@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
 import { libraries, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
+import ts from "@typescript/typescript6";
 import paths from "../pilot/paths.json" with { type: "json" };
 
 export const name = "@react-native-roku/adapters";
@@ -12,6 +13,24 @@ export const fields = { ...extra, libraries: { ...libraries, ...extra.libraries 
 export const targets = Object.keys(fields.libraries);
 export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key));
 export const integrity = (file) => "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
+
+// Resolve against the archive allowlist. Bundlers erase broken type imports
+// and a checkout can contain files that never reach the consumer.
+export function checkRelativeImports(files) {
+  const host = {
+    fileExists: (path) => files.has(path),
+    readFile: (path) => files.get(path)?.toString(),
+  };
+  const options = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true };
+  for (const [path, data] of files) {
+    if (!/\.(tsx?|mjs)$/.test(path)) continue;
+    for (const { fileName } of ts.preProcessFile(data.toString(), true, true).importedFiles) {
+      if (!fileName.startsWith(".")) continue;
+      const { resolvedModule } = ts.resolveModuleName(fileName, path, options, host);
+      assert.ok(resolvedModule, path + " imports missing companion file " + fileName);
+    }
+  }
+}
 
 export function manifest(profile) {
   const { peers, companion } = plan(profile, "rn", true);
@@ -62,6 +81,7 @@ export function pack(directory, archive, profile) {
   for (const key of folders) assert.ok(files.has(key + "/roku/LICENSE"), "Missing license " + key);
   assert.ok(listing.split("\0").includes("pilot/project.mjs"));
   add("project.mjs", readFileSync(resolve(root, "pilot/project.mjs")));
+  checkRelativeImports(files);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));
   add("README.md", readFileSync(resolve(root, "COMPANION.md")));
   add(

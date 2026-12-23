@@ -21,57 +21,31 @@ export const DrawerActions = {
   toggleDrawer: () => ({ type: "" }),
   jumpTo: () => ({ type: "", payload: null }),
 };
-export const DrawerRouter = /* @__PURE__ */ unavailableFunction(
-  "expo-router/react-navigation.DrawerRouter",
-  () => ({
+// These fallbacks never dispatch. Each read returns a fresh empty state.
+function idleRouter<T extends object>(extra: T) {
+  const state = () => ({
+    key: "",
+    index: 0,
+    routeNames: null,
+    routes: null,
+    stale: false,
     type: "",
-    getInitialState: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      stale: false,
-      preloadedRouteKeys: null,
-      type: "",
-      default: "",
-      history: null,
-    }),
-    getRehydratedState: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      stale: false,
-      preloadedRouteKeys: null,
-      type: "",
-      default: "",
-      history: null,
-    }),
-    getStateForRouteNamesChange: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      stale: false,
-      preloadedRouteKeys: null,
-      type: "",
-      default: "",
-      history: null,
-    }),
-    getStateForRouteFocus: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      stale: false,
-      preloadedRouteKeys: null,
-      type: "",
-      default: "",
-      history: null,
-    }),
+    ...extra,
+  });
+  return {
+    type: "",
+    getInitialState: state,
+    getRehydratedState: state,
+    getStateForRouteNamesChange: state,
+    getStateForRouteFocus: state,
     getStateForAction: () => null,
     shouldActionChangeFocus: () => false,
-  }),
+  };
+}
+
+export const DrawerRouter = /* @__PURE__ */ unavailableFunction(
+  "expo-router/react-navigation.DrawerRouter",
+  () => idleRouter({ preloadedRouteKeys: null, default: "", history: null }),
 );
 export const Header = /* @__PURE__ */ unavailableComponent("expo-router/react-navigation.Header");
 export const HeaderBackButton = /* @__PURE__ */ unavailableComponent(
@@ -124,95 +98,11 @@ export const ServerContainer = /* @__PURE__ */ unavailableComponent(
 );
 export const StackRouter = /* @__PURE__ */ unavailableFunction(
   "expo-router/react-navigation.StackRouter",
-  () => ({
-    type: "",
-    getInitialState: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      preloadedRoutes: null,
-    }),
-    getRehydratedState: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      preloadedRoutes: null,
-    }),
-    getStateForRouteNamesChange: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      preloadedRoutes: null,
-    }),
-    getStateForRouteFocus: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      preloadedRoutes: null,
-    }),
-    getStateForAction: () => null,
-    shouldActionChangeFocus: () => false,
-  }),
+  () => idleRouter({ preloadedRoutes: null }),
 );
 export const TabRouter = /* @__PURE__ */ unavailableFunction(
   "expo-router/react-navigation.TabRouter",
-  () => ({
-    type: "",
-    getInitialState: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      history: null,
-      preloadedRouteKeys: null,
-    }),
-    getRehydratedState: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      history: null,
-      preloadedRouteKeys: null,
-    }),
-    getStateForRouteNamesChange: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      history: null,
-      preloadedRouteKeys: null,
-    }),
-    getStateForRouteFocus: () => ({
-      key: "",
-      index: 0,
-      routeNames: null,
-      routes: null,
-      type: "",
-      stale: false,
-      history: null,
-      preloadedRouteKeys: null,
-    }),
-    getStateForAction: () => null,
-    shouldActionChangeFocus: () => false,
-  }),
+  () => idleRouter({ history: null, preloadedRouteKeys: null }),
 );
 export const ThemeContext = /* @__PURE__ */ createContext(undefined);
 export const UNSTABLE_UnhandledLinkingContext = /* @__PURE__ */ createContext({

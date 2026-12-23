@@ -23,6 +23,11 @@ Keep standard props and types such as `ReactVideoProps` imported from
 `react-native-video`. Earlier previews added extras to that package directly.
 Update those imports before trying this pair.
 
+Check JavaScript consumers for the legacy Reanimated hook
+`useAnimatedGestureHandler` before switching. This private companion targets
+Reanimated 4 and no longer exports that undeclared hook. Keep the previous
+pair for apps that still call it.
+
 For file-based routing, set `entry` to `expo-router/entry`. The companion
 provides route discovery. Select it once if using both Router and Expo Font.
 This experiment uses Expo's original API. It does not provide the custom

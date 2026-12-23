@@ -10,11 +10,15 @@ export function deepImports(source, names) {
   return ts
     .preProcessFile(source, true, true)
     .importedFiles.map(({ fileName }) => fileName)
-    .filter((path) =>
-      names.some(
-        (name) =>
-          path.startsWith(name + "/") && /^(src|lib|build|dist|internal)\//.test(path.slice(name.length + 1)),
-      ),
+    .filter(
+      (path) =>
+        path.startsWith("react-native/Libraries/") ||
+        path.startsWith("react-native/src/private/") ||
+        names.some(
+          (name) =>
+            path.startsWith(name + "/") &&
+            /^(src|lib|build|dist|internal)\//.test(path.slice(name.length + 1)),
+        ),
     );
 }
 

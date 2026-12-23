@@ -10,11 +10,15 @@ test("source dependencies include imported types and exclude comments and public
     export { easing } from "motion/src/easing";
     import "motion/next";
     import "react-native-roku/build";
+    import "react-native/Libraries/StyleSheet/ReactNativeStyleAttributes";
+    import "react-native/src/private/featureflags/ReactNativeFeatureFlags";
     // import "motion/src/unused";
   `;
   assert.deepEqual(deepImports(source, ["@org/video", "motion"]), [
     "@org/video/lib/types",
     "motion/src/easing",
+    "react-native/Libraries/StyleSheet/ReactNativeStyleAttributes",
+    "react-native/src/private/featureflags/ReactNativeFeatureFlags",
   ]);
 });
 

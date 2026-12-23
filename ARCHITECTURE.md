@@ -42,8 +42,12 @@ and configuration for rollback.
   rejects with `ERR_UNAVAILABLE` until a picker exists.
 - Video binds `RCTVideo` and `VideoManager`. Drop the optional wrapper when
   upstream provides the extended ref and loader behavior.
-- Expo Router uses the Roku entry, including route discovery and the
-  navigation facade. In three alternating pairs on the Stick 3840R, OS
-  16.0.4, Expo's entry added a median 11.504 MiB at Home and 495.9 ms of
-  launch. Repeat the comparison when either cost changes. Restore Expo's
-  entry when it loads and both costs fall within the thresholds.
+- Expo Router uses the Roku entry, route discovery and navigation facade.
+  In six alternating pairs on the Stick 3840R, OS 16.0.4, Home memory
+  measured 27.201 MiB (27.082–27.297) for the Roku entry and 38.732 MiB
+  (38.625–38.809) for Expo's entry. The median paired cost of 11.506 MiB
+  (11.387–11.727) exceeded both 3 MiB and twice the repeat spread (0.430 MiB).
+  Cold launch measured 7936.05 ms versus 8492.95 ms. The paired difference
+  of 485.05 ms fell within twice the repeat spread (780.4 ms). Memory alone
+  determined the choice. Restore Expo's entry when it loads and both costs
+  fall within the thresholds.

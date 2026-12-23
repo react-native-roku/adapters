@@ -86,6 +86,7 @@ def inspect_archive(meta, expected, contracts=None):
     if "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode() != expected:
         raise ValueError("Integrity mismatch " + meta["name"])
     files, hashes, size = {}, {}, 0
+    roku_files = set()
     with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
         for i, member in enumerate(archive):
             size += member.size
@@ -94,6 +95,8 @@ def inspect_archive(meta, expected, contracts=None):
             if not member.isfile() or not member.name.startswith("package/"):
                 continue
             name = member.name[8:]
+            if re.search(r"\.roku\.[cm]?[jt]sx?$", name):
+                roku_files.add(name)
             content = None
             if contracts is not None and name in CONTRACT_FILES.get(meta["name"], ()):
                 if name in contracts or member.size > 2 << 20:
@@ -108,7 +111,8 @@ def inspect_archive(meta, expected, contracts=None):
     pkg = json.loads(files["package.json"])
     if (pkg["name"], pkg["version"]) != (meta["name"], meta["version"]):
         raise ValueError("Archive identity mismatch")
-    return hashes, patch_applies(files) if pkg["name"] == CSS else None
+    patch = patch_applies(files) if pkg["name"] == CSS else None
+    return hashes, patch, pkg.get("react-native-roku"), roku_files
 
 
 def changed(a, b):
@@ -166,10 +170,18 @@ def compare(item, current=None):
                fields=[k for k in FIELDS if old.get(k) != new.get(k)], files=[])
     if old["version"] != new["version"] or name == CSS:
         previous, proposed = {}, {}
-        before, patch = inspect_archive(old, pin["integrity"], previous)
+        original = inspect_archive(old, pin["integrity"], previous)
+        before, patch, declaration, platform_files = original
         if patch is False:
             raise ValueError("CSS Interop base patch no longer applies")
-        after, patch = (before, patch) if old["version"] == new["version"] else inspect_archive(new, row["integrity"], proposed)
+        updated = original if old["version"] == new["version"] else inspect_archive(new, row["integrity"], proposed)
+        after, patch, next_declaration, next_files = updated
+        # A platform file can be an example. Only operation checks can justify retiring a provider.
+        if declaration != next_declaration or next_files - platform_files:
+            row["upstreamRoku"] = {
+                "declarationChanged": declaration != next_declaration,
+                "addedFiles": sorted(next_files - platform_files),
+            }
         row["files"] = changed(before, after)
         if name in CONTRACT_FILES:
             row["contract"] = contract_changes(name, previous, proposed)
@@ -240,6 +252,8 @@ def main():
         (report / file).unlink(missing_ok=True)
     rows, patches = scan(targets)
     for row in rows:
+        if row.get("upstreamRoku"):
+            print(row["name"], row["target"], "Review upstream Roku support", row["upstreamRoku"])
         if row.get("contract"):
             print(row["name"], row["contract"])
         if row["base"] != row["target"] or "patchApplies" in row:

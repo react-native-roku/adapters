@@ -71,12 +71,25 @@ def dashboard(rows, changes, status):
     if not changes:
         lines.append("No eligible patch changes.")
     findings = []
+    handoffs = {}
     for row in changes + rows:
+        if support := row.get("upstreamRoku"):
+            signals = ["package declaration changed"] if support["declarationChanged"] else []
+            if support["addedFiles"]:
+                count = len(support["addedFiles"])
+                signals.append(f"{count} new Roku source file" + ("s" if count != 1 else ""))
+            handoffs[(row["name"], row["target"])] = ", ".join(signals)
         for category, label in (("blockers", "Incompatible"), ("review", "Review")):
             for item in row.get("contract", {}).get(category, []):
                 finding = f'- {label} — {row["name"]} {row["target"]} — {item}'
                 if finding not in findings:
                     findings.append(finding)
+    if handoffs:
+        lines += ["", "## Review upstream Roku support", "",
+                  "Inspect the archive before testing the same operation without the local replacement.",
+                  "Keep rollback available. See `upstream.json` for paths.", ""]
+        for (name, version), signals in handoffs.items():
+            lines.append(f"- {name} {version} — {signals}")
     if findings:
         lines += ["", "## Upstream contract changes", "", *findings]
     lines += ["", "## Other upstream releases", "",

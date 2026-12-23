@@ -10,8 +10,10 @@ const { resolveAdapter } = req("react-native-roku/build");
 // Resolve each entry from the consumer's installed companion. Test real calls
 // in the shared JavaScript runtime without a native screen or media session.
 const libraries = req(join(provider, "package.json"))["react-native-roku"].libraries;
+const picker = libraries["expo-document-picker"];
+assert.equal(picker.entry, undefined);
+const factory = join(provider, picker.nativeModules.ExpoDocumentPicker);
 const entries = {
-  picker: "expo-document-picker",
   images: "expo-image",
   work: "react-native-worklets",
   screens: "react-native-screens",
@@ -23,18 +25,24 @@ const source = Object.entries(entries)
       "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
   )
   .join("\n") + `
+  export { default as createPicker } from ${JSON.stringify(factory)};
+  export function loadPicker() { return require("expo-document-picker"); }
   export { State as upstreamState } from "react-native-gesture-handler/src/State";
   export { Directions as upstreamDirections } from "react-native-gesture-handler/src/Directions";
 `;
 const { outputFiles } = req("esbuild").buildSync({
   stdin: { contents: source, resolveDir: modules },
-  alias: { "react-native": resolveAdapter("react-native") },
+  alias: {
+    "react-native": resolveAdapter("react-native"),
+    // Exercise Expo's real module lookup without booting the whole Expo app.
+    expo: join(modules, "expo-modules-core/build/requireNativeModule.js"),
+  },
   bundle: true,
   platform: "node",
   format: "esm",
   write: false,
 });
-const { picker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
+const { createPicker, loadPicker, images, work, screens, gestures, upstreamState, upstreamDirections } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
 );
 
@@ -43,8 +51,19 @@ test("remote fallbacks preserve upstream gesture states and directions", () => {
   assert.deepEqual(gestures.Directions, upstreamDirections);
 });
 
-test("Document picker reports unavailable instead of fabricating a selection", async () => {
-  await assert.rejects(picker.getDocumentAsync(), { code: "ERR_UNAVAILABLE" });
+test("the installed picker delegates to the Roku module and rejects unavailable selections", async (t) => {
+  const native = createPicker();
+  const get = t.mock.method(native, "getDocumentAsync");
+  const saved = globalThis.expo;
+  try {
+    globalThis.expo = { modules: { ExpoDocumentPicker: native } };
+    const api = loadPicker();
+    await assert.rejects(api.getDocumentAsync({ type: "text/plain" }), { code: "ERR_UNAVAILABLE" });
+    assert.equal(get.mock.callCount(), 1);
+  } finally {
+    if (saved === undefined) delete globalThis.expo;
+    else globalThis.expo = saved;
+  }
 });
 
 test("Image rejects a missing source and reports unavailable cache controls", async () => {

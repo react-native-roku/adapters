@@ -116,11 +116,16 @@ void [ImageNativeModule, ImageRef, useImage];
   run(resolve(nm, "fixture-tsc/bin/tsc"), ["-p", root]);
   const imports = checkAPIs(root, experiment?.name);
   if (experiment) {
-    const entries = [...ports.library.entries].filter(
-      ([name]) => experiment.fields.libraries[name.split("/")[0]],
-    );
-    assert.ok(entries.length >= 11);
-    for (const [key, file] of entries) assert.ok(file.includes("/" + provider + "/"), key);
+    // Restoring an upstream entry must never require a minimum number of overrides.
+    const entries = new Map(ports.library.entries);
+    for (const [name, spec] of Object.entries(experiment.fields.libraries)) {
+      const expected = new Map(Object.entries(spec.subpaths ?? {}).map(([key, file]) => [name + "/" + key, file]));
+      if (spec.entry) expected.set(name, spec.entry);
+      const actual = [...entries.keys()].filter((key) => key === name || key.startsWith(name + "/"));
+      assert.deepEqual(actual.sort(), [...expected.keys()].sort(), name);
+      for (const [key, file] of expected)
+        assert.ok(entries.get(key).endsWith("/" + provider + "/" + file.slice(2)), key);
+    }
     write("all-exports.ts", imports.join("\n"));
   }
   write(
@@ -194,14 +199,15 @@ import {RokuRouterProvider} from "expo-router";
       bundler + " font plugin",
     );
     if (experiment) {
-      const meta = read(
-        resolve(result.generated, bundler === "metro" ? "frontend.metro.json" : "frontend.metafile.json"),
-      );
-      const files = Object.keys((meta.metafile ?? meta).inputs);
+      const files = graphFiles(result.generated, bundler);
+      const picker = req.resolve("expo-document-picker").split("node_modules/").at(-1);
+      const factory = experiment.fields.libraries["expo-document-picker"].nativeModules.ExpoDocumentPicker;
+      assert.ok(files.includes(picker), bundler + " missing upstream picker");
+      assert.ok(files.includes(provider + "/" + factory.slice(2)), bundler + " missing picker module");
       for (const [name, spec] of Object.entries(experiment.fields.libraries)) {
         for (const relative of [spec.entry, ...Object.values(spec.subpaths ?? {})].filter(Boolean)) {
           assert.ok(
-            files.some((f) => f.endsWith("/" + provider + "/" + relative.slice(2))),
+            files.some((f) => f === provider + "/" + relative.slice(2)),
             bundler + " missing " + name + " " + relative,
           );
         }

@@ -139,6 +139,14 @@ release or block a useful fix.
 
 ### How to read upstream findings
 
+When a verified upstream update changes its `react-native-roku` declaration
+or adds a `.roku` source file, the weekly report calls it out for review.
+Check the paths in `upstream.json` and review any startup code before trusting
+a provider. A file can belong to an example. Test the original operation,
+failure and cleanup on both bundlers without the corresponding local override.
+Retire that override only once the upstream release and rollback work for the
+consumer. The scan never switches providers.
+
 For Video and AsyncStorage the comparison reads TypeScript from verified
 archives without running it. It checks the native interfaces, referenced
 payload types and selected source paths. It flags additions and computed
@@ -235,7 +243,7 @@ companion on the host. Shared imports do not imply every native feature works.
 
 | Library | Tested boundary |
 | --- | --- |
-| Expo Document Picker | Selection rejects with `ERR_UNAVAILABLE`. |
+| Expo Document Picker | Expo owns its public API and option normalization. The Roku native module rejects selection with `ERR_UNAVAILABLE`. |
 | Expo Image | Loading without a source rejects. Cache clearing returns `false`. |
 | React Native Worklets | Scheduled work runs in order in one JavaScript runtime. Asynchronous failures reject the promise. |
 | React Native Screens | The screen and freeze settings are independent. The freeze flag does not suspend a screen. |

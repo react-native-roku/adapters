@@ -3,7 +3,7 @@ import tarfile
 import unittest
 from unittest.mock import patch
 
-from scripts import updates
+from scripts import updates, maintain
 
 
 class UpstreamTest(unittest.TestCase):
@@ -22,7 +22,8 @@ class UpstreamTest(unittest.TestCase):
     def test_archive_is_read_as_data(self):
         data = io.BytesIO()
         with tarfile.open(fileobj=data, mode="w:gz") as tar:
-            for name, text in [("package.json", b'{"name":"expo","version":"1.0.0"}'),
+            for name, text in [("package.json", b'{"name":"expo","version":"1.0.0","react-native-roku":{"entry":"./a.roku.ts"}}'),
+                               ("a.roku.ts", b"throw Error()"), ("other.native.ts", b""),
                                ("a.d.ts", b"export class A {}"), ("src/NativeView.ts", b"example")]:
                 info = tarfile.TarInfo("package/" + name)
                 info.size = len(text)
@@ -31,8 +32,29 @@ class UpstreamTest(unittest.TestCase):
         digest = updates.base64.b64encode(updates.hashlib.sha512(archive).digest()).decode()
         meta = {"name": "expo", "version": "1.0.0", "dist": {"tarball": "x"}}
         with patch.object(updates, "download", return_value=archive):
-            self.assertEqual(set(updates.inspect_archive(meta, "sha512-" + digest)[0]),
-                             {"a.d.ts", "src/NativeView.ts"})
+            hashes, _, declaration, files = updates.inspect_archive(meta, "sha512-" + digest)
+            self.assertEqual(set(hashes), {"a.d.ts", "src/NativeView.ts"})
+            self.assertEqual(declaration, {"entry": "./a.roku.ts"})
+            self.assertEqual(files, {"a.roku.ts"})
+
+    def test_ownership_review_uses_verified_archives_and_reports_each_version_once(self):
+        declaration = {"nativeModules": {"Example": "./native.ts"}}
+        original = ({}, None, None, {"old.roku.js"})
+        old = {"version": updates.PACKAGES["expo"]["upstream"],
+               "dist": {"integrity": updates.PACKAGES["expo"]["integrity"]}}
+        new = {"version": "99.0.1", "dist": {"integrity": "new"}}
+        for field, files, expected in [
+            (None, {"old.roku.js"}, False), (declaration, set(), True),
+            (None, {"old.roku.js", "src/foo.roku.tsx"}, True),
+        ]:
+            with patch.object(updates, "metadata", side_effect=[old, new]), \
+                    patch.object(updates, "inspect_archive", side_effect=[original, ({}, None, field, files)]):
+                row = updates.compare(("expo", "latest"))
+            self.assertEqual("upstreamRoku" in row, expected)
+            summary = maintain.dashboard([row], [row], "Test")
+            self.assertEqual(summary.count("Review upstream Roku support"), int(expected))
+            self.assertEqual(summary.count("- expo 99.0.1"), int(expected))
+            self.assertNotIn("old.roku.js", summary)
 
     def test_missing_patch_target_fails(self):
         self.assertFalse(updates.patch_applies({}))

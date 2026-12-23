@@ -10,7 +10,9 @@
       }
     },
     "expo-document-picker": {
-      "entry": "./expo-document-picker/roku/index.ts"
+      "nativeModules": {
+        "ExpoDocumentPicker": "./expo-document-picker/roku/ExpoDocumentPicker.ts"
+      }
     },
     "expo-image": {
       "entry": "./expo-image/roku/index.ts"

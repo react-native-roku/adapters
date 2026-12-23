@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkRelativeImports } from "../scripts/companion.mjs";
-import { deepImports, report } from "../scripts/ownership.mjs";
+import { checkRelativeImports, fields } from "../scripts/companion.mjs";
+import paths from "../pilot/paths.json" with { type: "json" };
+import { deepImports, inventory, report } from "../scripts/ownership.mjs";
 
 test("source dependencies include imported types and exclude comments and public subpaths", () => {
   const source = `
@@ -37,4 +38,58 @@ test("packed source cannot rely on a fork's unpublished type files", () => {
   assert.throws(() => checkRelativeImports(files), /missing companion file .*NativeModule/);
   files.set("lib/src/NativeModule.d.ts", "export interface Spec {}");
   checkRelativeImports(files);
+});
+
+// Compare identities, not totals. Every exception needs a failing operation,
+// an owner and a removal test in ARCHITECTURE.md before changing this list.
+test("the companion keeps replacements, private imports and startup access within review", () => {
+  const { rows, exceptions } = inventory();
+  assert.deepEqual(exceptions, ["react-native-css-interop"]);
+  const reviewed = {};
+  const replacements = new Set();
+  assert.equal(fields.buildPlugin, "./project.mjs");
+  for (const [name, row] of Object.entries(rows)) {
+    if (row.entry) replacements.add(name);
+    for (const part of row.subpaths) replacements.add(name + "/" + part);
+    const spec = fields.libraries[name];
+    const changes = [
+      ...(row.entry ? ["entry"] : []),
+      ...(spec.setup ? ["setup " + spec.setup] : []),
+      ...(spec.nativeFiles === false ? ["skip native files"] : []),
+      ...(spec.appManifest ? ["app manifest"] : []),
+      ...row.subpaths.map((key) => "subpath " + key),
+      ...row.files.map((key) => "file " + key),
+      ...row.imports.map((key) => "import " + key),
+    ];
+    if (changes.length) reviewed[name] = changes;
+  }
+  for (const key of Object.keys(paths))
+    assert.ok(replacements.has(key), "Type override without matching JavaScript replacement: " + key);
+  assert.deepEqual(reviewed, {
+    expo: ["skip native files", "file build/async-require/messageSocket"],
+    "expo-asset": ["skip native files"],
+    "expo-constants": ["app manifest"],
+    "expo-modules-core": ["setup ./expo-modules-core/roku/setup.ts", "file build/ts-declarations/global"],
+    "expo-linear-gradient": ["file build/NativeLinearGradient"],
+    "expo-font": ["file build/ExpoFontLoader", "file build/FontHooks"],
+    "expo-image": ["entry"],
+    "react-native-screens": ["entry", "import react-native-screens/src/flags"],
+    "react-native-gesture-handler": ["entry", "subpath ReanimatedSwipeable", "subpath Swipeable"],
+    "react-native-svg": ["entry", "subpath css"],
+    "react-native-video": ["import react-native-video/src/specs/NativeVideoManager"],
+    "react-native-reanimated": [
+      "entry",
+      "import react-native-reanimated/lib/typescript/index",
+      "import react-native-reanimated/src/Easing",
+      "import react-native-reanimated/src/animation/spring/springConfigs",
+      "import react-native-reanimated/src/interpolation",
+      "import react-native-reanimated/src/platform-specific/jsVersion",
+    ],
+    "react-native-worklets": ["entry", "import react-native-worklets/lib/typescript/index"],
+    "expo-file-system": ["entry"],
+    "expo-router": [
+      "file build/layouts/experimental-stack/ExperimentalStackView",
+      "file build/react-navigation/native-stack/views/FontProcessor",
+    ],
+  });
 });

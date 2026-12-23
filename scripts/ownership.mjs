@@ -19,7 +19,7 @@ export function deepImports(source, names) {
 }
 
 // Read historical data as text only. Never load a previous revision's modules.
-function inventory(base) {
+export function inventory(base) {
   const files = base
     ? git("ls-tree", "-r", "--name-only", base, "--", "adapters", "pilot").split("\n")
     : globSync(["adapters/**/*", "pilot/**/*"], { cwd: root });

@@ -19,9 +19,27 @@ example open `docs/porting-a-library.md` in the [pinned renderer checkout](READM
 | Roku implementation | Translate one library's native contract to those services, including errors and cleanup | Bind `RCTVideo`, release the surface on unmount and report native events. |
 
 A companion is a **delivery option** for that last row. When the original
-library ships its own factory, it can use the same contract and tests. Until
-then this repository maintains the optional provider, compatibility checks and
+library ships its own factory, it can use the same contract and tests. By default
+this repository maintains the optional provider, compatibility checks and
 migration instructions. An upstream author can leave their package untouched.
+
+## Default to zero upstream maintenance
+
+The Roku team owns testing, release automation, user support and cleanup for
+our integrations. A library owner can keep shipping on the same schedule,
+with the same dependencies and CI. Reuse support they already ship. Offer
+a handoff only if they want it. Keep the nine historical forks available
+for published versions and rollback. Do new work against upstream releases.
+
+Start with the public import and type declarations. If only a few consumers
+need extra behavior, let them import it explicitly from the companion. Never
+make all consumers adopt an extension for one app.
+
+The [ownership test](test/ownership.test.mjs) compares specific replacement
+entries, subpaths, files, private imports and startup access. Removing one cannot hide adding
+another. Before changing the list, record the operation, the smaller approach
+that failed, who will test it and what would allow deletion. Remove the record
+when the workaround goes away. A passing check cannot judge the reason.
 
 ## Before asking an upstream maintainer for a change
 
@@ -122,7 +140,7 @@ entry, hooks, router and types. The companion has three jobs in this experiment.
 | [ExperimentalStackView](pilot/expo-router/roku/ExperimentalStackView.ts) | Importing Stack also pulls in experimental Fabric split views and RendererProxy. | The unused experimental view is isolated upstream or the host supports it. |
 
 The Screens adapter reuses the installed flags. Its former frozen copy made
-Expo initialization throw. The [recording test](scripts/routerHost.mjs)
+Expo initialization throw. The [recording test](scripts/recordingHost.mjs)
 checks Select, a dynamic parameter, covered controls, Back, state and disposal.
 Remove one overlay at a time and repeat the test on both bundlers. No upstream
 file edits are required.
@@ -135,6 +153,18 @@ experimental stacks, headers, nested navigators and physical focus restoration
 are outside this test. Standard declarations describe Expo's API and cannot
 guarantee device support. Keep existing consumers pinned until they pass their
 own migration and rollback checks.
+
+**Keep Video extensions optional.** In the private companion, the ordinary
+`react-native-video` import uses the original JavaScript and types. We supply
+`RCTVideo` and `VideoManager`. The only private import is a type for the
+manager contract. Remove it if Video exports that contract publicly.
+
+An app that needs active-source checks, downloaded ranges or a loader that
+follows `setSource` can import `@react-native-roku/adapters/video`. In v6
+the loader otherwise receives the previous declarative source. The
+[consumer checks](scripts/verify.mjs) keep the wrapper out of the standard
+app and exercise the extended ref and loader separately. Drop each extension
+when the standard API provides it and the same check passes.
 
 ### Current exceptions and the next smaller test
 
@@ -149,14 +179,13 @@ no claim of full library support.
 | Worklets | Preserve scheduling and error behavior in one JS runtime | Try the upstream scheduler and verify order, failures and disposal without an extra runtime. |
 | Gesture Handler | Keep children and remote buttons usable without touch | Verify Select and focus without touch events or fabricated gesture callbacks. |
 | Screens | Show the active screen and keep hidden content out of focus | Check stack transitions, retained state and Back with the original view boundary. |
-| Video | Add Roku ref methods and source handling around the upstream component | Try view and module bindings alone. Verify source changes, event ordering, ref methods and real playback. |
 | SVG | Translate supported shapes and CSS to the drawing host | Test upstream shape preparation with a smaller drawing binding, including clipping and updates. |
 | Expo Image | Adapt image sources and fit to the native poster | Test the original component with a native view, load errors and truthful cache results. |
 | Expo FileSystem | Reject unavailable document access while preserving supported imports | Verify the shared entry loads and rejects unsupported operations without a fabricated handle. |
 | Expo and Expo Modules Core files | Avoid browser reload code and runtime imports of type declarations | Build development and production apps without each override. Check startup and reload. |
 | Expo Font files | Avoid the server-rendering path on a device without `window` | Remove one override at a time. Check registration before first draw and failed font loading. |
 | Expo Linear Gradient file | Select the native gradient view instead of an empty view | Verify the upstream path requests the registered view and draws a gradient. |
-| CSS Interop scoped copy | Patch the styling runtime | Replace the patch with an upstream extension point. Check generated styles and runtime updates on both bundlers. |
+| CSS Interop scoped copy | Patch the styling runtime | Try the public styling API and renderer bindings before requesting an extension point. Check generated styles and runtime updates on both bundlers. |
 
 The remaining bindings keep their libraries' original entries. Each serves
 one device contract. Revisit the binding when the named operation works without it.
@@ -171,8 +200,29 @@ one device contract. Revisit the binding when the named operation works without 
 | Linking | Supply launch and subsequent URLs | Check initial URL, listener lifetime and cleanup. |
 | Secure Store | Preserve existing registry keys and refuse unsupported authentication | Registry storage lacks keychain protection. Verify migration and rollback before switching. |
 | Status Bar | Declare the optional module absent | Try the unmodified import and optional calls without that declaration. |
+| Video | Supply the video view and native commands | Test pause, seek, source changes, event order, unmount and real playback. |
 | AsyncStorage | Bridge asynchronous registry reads and writes | Check failed writes, persistence, upgrade and rollback. |
 | Safe Area Context | Supply viewport insets and views | Verify layout updates without double padding. |
+
+The Expo build plugin handles route discovery and font checks only. Expo
+and Asset select plain files to avoid native-only dependencies. Modules Core
+sets up the module registry before the app runs. Constants reads the app
+manifest. Recheck these choices when upstream initialization changes. Require
+an explicit app decision for startup code and app configuration access.
+
+### Why CSS Interop is still separate
+
+The private pack compares the entire `src/` tree of both integrity-pinned
+archives. Only the result of applying [this patch](patches/css-interop.patch)
+to the original source is allowed. The tarball integrity pin also covers
+compiled files. A source comparison does not prove a reproducible build.
+
+| File in the patch | Operation to test before removal |
+| --- | --- |
+| api.ts | Resolve registered components, style a focused Pressable and unsubscribe both hooks when the screen unmounts. Isolate React cleanup from platform integration. |
+| native-interop.ts | Focusing a TextInput must preserve an explicit press handler without adding one. |
+| appearance-observables.ts | Handle a pending motion preference without hiding unexpected failures. Try resolving this in the renderer. |
+| platform.ts | Remove this bridge once all three callers can use the original library. Keep our device hooks local. |
 
 ## Work queue for one maintainer
 
@@ -180,8 +230,8 @@ Review one report. Resolve regressions and security issues first. Prefer
 deleting a workaround to extending it. Keep historical pins for reproduction
 and rollback. Maintain only the versions required by existing consumers.
 
-1. **Next reduction.** Try the unchanged Video entry with its existing view
-   and module. Keep the current entry if a real operation still needs it.
+1. **Next reduction.** Check Reanimated timing, interruption and completion
+   using its own helpers before changing the motion implementation.
 2. **Remaining source patch.** Test CSS Interop without each change. Check
    subscriptions after unmount, press routing, style updates and rejected
    accessibility queries before proposing any isolated fix. Keep storage

@@ -9,6 +9,8 @@ It has no affiliation with Roku, Meta, the React Foundation or the upstream proj
 | A trial of the published preview | Use `react-native-roku@0.88.4-rc.0` and [exact aliases](#try-the-published-preview) for the libraries you use. |
 | To develop a Roku implementation | Read the [strategy and responsibilities](ARCHITECTURE.md) and [build a local companion](#local-companion-workflow). |
 
+**The default is zero work for upstream maintainers.** We own the bindings,
+version checks and releases. Reuse what works in the original library.
 Before taking on more code, [identify who owns the operation](ARCHITECTURE.md#where-changes-belong).
 For an existing override, start with its [removal test](ARCHITECTURE.md#current-exceptions-and-the-next-smaller-test).
 
@@ -79,7 +81,8 @@ Starting a full retry of a packed version clears its earlier receipt. A failed r
 
 The first command packs **@react-native-roku/adapters** locally. Each library
 is an optional peer pinned to the selected profile. The command checks a
-Video-only app without a plugin, then installs the same archive into fresh
+Video-only app with the original entry, then the [optional extended ref](COMPANION.md).
+Neither needs extra trust or a build plugin. The check installs the same archive into fresh
 React Native and TV apps. It checks local and upstream archive integrity,
 strict peers, audits, behavior, types and both bundlers. Only a complete pass
 writes the renderer, companion, one private test copy and `verified.json` under

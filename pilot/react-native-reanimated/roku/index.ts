@@ -10,7 +10,7 @@ import {
 import { FlatList, Image, ScrollView, Text, View } from "react-native";
 import { degraded, observeScrollOffset, rokuColor, styleComponent } from "react-native-roku/native";
 import { createDerivedMapper } from "./derivedValue";
-import { RokuHostError } from "react-native-roku";
+import { RokuHostError } from "react-native-roku/scene";
 import {
   animationClock,
   useReactive,

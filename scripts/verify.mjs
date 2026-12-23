@@ -100,7 +100,7 @@ void [useCanGoBack, useCanDismiss, ImageBackground, getStaticFeatureFlag];
 import {withClamp} from "react-native-reanimated";
 // @ts-expect-error The Roku file API has no directory support.
 import {Directory} from "expo-file-system";
-import { Image, ImageNativeModule, ImageRef, useImage } from "react-native-roku/image";
+import { Image, ImageNativeModule, ImageRef, useImage } from "${experiment ? "expo-image" : "react-native-roku/image"}";
 import type {ComponentProps} from "react";
 type Assert<T extends true> = T;
 type Typed<T> = 0 extends (1 & T) ? false : true;

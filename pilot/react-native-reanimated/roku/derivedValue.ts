@@ -1,4 +1,4 @@
-import { RokuHostError } from "react-native-roku";
+import { RokuHostError } from "react-native-roku/scene";
 import {
   collectValues,
   isAnimation,

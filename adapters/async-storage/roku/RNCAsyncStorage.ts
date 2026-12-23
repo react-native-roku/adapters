@@ -1,183 +1,127 @@
-/**
- * Roku implementation of the `RNCAsyncStorage` native module.
- *
- * react-native-roku finds this file through the "react-native-roku" entry in
- * package.json and calls the default export once, the first time the module is
- * asked for. The rest of the library runs unchanged on top of it.
- *
- * Values live in the channel's device registry. The registry is small (about
- * 32 KB for a whole channel), so a write the device refuses is reported through
- * the callback like any other storage error.
- */
-// Match the callbacks consumed by AsyncStorage's JS, including missing values.
 type ErrorLike = { message: string; key?: string };
-type WriteBatch = readonly (readonly [string, string])[];
-type WriteCallback = (errors?: ErrorLike[]) => void;
-type ReadCallback = (errors: ErrorLike[] | undefined, values: [string, string | null][]) => void;
+type KeyValuePair = [string, string | null];
 
-/** The part of react-native-roku's platform object this module uses. */
-type RokuStorageSection = {
-  keys(): Promise<string[]>;
-  read(key: string): Promise<string | null>;
-  write(key: string, value: string | null): Promise<void>;
+type Platform = {
+  storage(section: string): {
+    keys(): Promise<string[]>;
+    read(key: string): Promise<string | null>;
+    write(key: string, value: string | null): Promise<void>;
+  };
 };
-type RokuPlatform = { storage(section: string): RokuStorageSection };
-
-// The registry section AsyncStorage values have always used on Roku.
-const SECTION = "preferences";
-
+type Pair = readonly [string, string];
+type Done = (errors?: ErrorLike[]) => void;
 type JsonObject = Record<string, unknown>;
-type SingleErrorCallback = (error?: ErrorLike) => void;
-type KeysCallback = (error?: ErrorLike, keys?: string[]) => void;
 
-const isObject = (value: unknown): value is JsonObject =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
+function isObject(value: unknown): value is JsonObject {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
 function parseObject(json: string): JsonObject {
   const value: unknown = JSON.parse(json);
-  if (!isObject(value)) {
+  if (!isObject(value))
     throw new Error("AsyncStorage can only merge JSON objects");
-  }
   return value;
 }
 
-/**
- * The rule the Android and iOS modules use: objects merge key by key, and any
- * other value is replaced.
- */
+// Native merge replaces arrays and scalars. Treat every JSON key as data.
 function merge(previous: JsonObject, patch: JsonObject): JsonObject {
   const result: JsonObject = Object.assign(Object.create(null), previous);
-  for (const [key, incoming] of Object.entries(patch)) {
-    const current = result[key];
-    result[key] = isObject(current) && isObject(incoming) ? merge(current, incoming) : incoming;
+  for (const [key, value] of Object.entries(patch)) {
+    const old = result[key];
+    result[key] = isObject(old) && isObject(value) ? merge(old, value) : value;
   }
   return result;
 }
 
-function toError(error: unknown, key?: string): ErrorLike {
-  const message = error instanceof Error ? error.message : String(error);
-  return key === undefined ? { message } : { message, key };
+function toError(error: unknown): ErrorLike {
+  return { message: error instanceof Error ? error.message : String(error) };
 }
 
-export default function createRNCAsyncStorage(platform: RokuPlatform) {
-  const store = platform.storage(SECTION);
-  let last: Promise<void> = Promise.resolve();
+export default function createRNCAsyncStorage(platform: Platform) {
+  // Keep the section used by existing Roku apps across provider changes.
+  const store = platform.storage("preferences");
+  let tail = Promise.resolve();
 
-  /**
-   * Runs one operation at a time, so a merge's read and write stay together.
-   * The operation returns the call that reports its outcome. That call runs
-   * outside the queue, so an error thrown by the app's callback is logged and
-   * does not hold up later operations.
-   */
-  function inOrder(work: () => Promise<() => void>): void {
-    const done = last.then(work);
-    last = done.then(
-      () => undefined,
-      () => undefined,
-    );
-    void done.then((report) => {
-      try {
-        report();
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error("[AsyncStorage] A storage callback threw an error.", error);
-      }
+  // Serialize whole batches so merges cannot lose concurrent writes.
+  function enqueue(work: () => Promise<void>) {
+    tail = tail.then(work).catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error("[AsyncStorage] A storage callback threw an error.", error);
     });
   }
 
-  /** Applies `change` to every key and reports the keys that failed. */
-  function forEachKey<T>(
+  function batch<T extends string | Pair>(
     items: readonly T[],
-    keyOf: (item: T) => string,
-    change: (item: T) => Promise<void>,
-    callback: WriteCallback,
-  ): void {
-    inOrder(async () => {
+    apply: (item: T) => Promise<void>,
+    done: Done
+  ) {
+    enqueue(async () => {
       const errors: ErrorLike[] = [];
       for (const item of items) {
         try {
-          await change(item);
+          await apply(item);
         } catch (error) {
-          errors.push(toError(error, keyOf(item)));
+          const key = typeof item === "string" ? item : item[0];
+          errors.push({ ...toError(error), key });
         }
       }
-      return () => callback(errors.length ? errors : undefined);
+      done(errors.length ? errors : undefined);
     });
   }
 
+  async function mergeItem([key, value]: Pair) {
+    const old = await store.read(key);
+    const next =
+      old === null
+        ? value
+        : JSON.stringify(merge(parseObject(old), parseObject(value)));
+    await store.write(key, next);
+  }
+
   return {
-    multiGet(keys: readonly string[], callback: ReadCallback) {
-      inOrder(async () => {
-        const errors: ErrorLike[] = [];
-        const result: [string, string | null][] = [];
-        for (const key of keys) {
-          try {
-            // A key with no value is reported as [key, null], as on other platforms.
-            result.push([key, await store.read(key)]);
-          } catch (error) {
-            errors.push(toError(error, key));
-          }
-        }
-        return () => callback(errors.length ? errors : undefined, result);
-      });
-    },
-
-    multiSet(kvPairs: WriteBatch, callback: WriteCallback) {
-      forEachKey(
-        kvPairs,
-        ([key]) => key,
-        ([key, value]) => store.write(key, value),
-        callback,
-      );
-    },
-
-    multiRemove(keys: readonly string[], callback: WriteCallback) {
-      forEachKey(
+    multiGet(
+      keys: readonly string[],
+      done: (errors: ErrorLike[] | undefined, values: KeyValuePair[]) => void
+    ) {
+      const values: KeyValuePair[] = [];
+      batch(
         keys,
-        (key) => key,
-        (key) => store.write(key, null),
-        callback,
-      );
-    },
-
-    multiMerge(kvPairs: WriteBatch, callback: WriteCallback) {
-      forEachKey(
-        kvPairs,
-        ([key]) => key,
-        async ([key, value]) => {
-          const stored = await store.read(key);
-          await store.write(
-            key,
-            stored === null
-              ? value
-              : JSON.stringify(merge(parseObject(stored), parseObject(value))),
-          );
+        async (key) => {
+          values.push([key, await store.read(key)]);
         },
-        callback,
+        (errors) => done(errors, values)
       );
     },
-
-    getAllKeys(callback: KeysCallback) {
-      inOrder(async () => {
+    multiSet(entries: readonly Pair[], done: Done) {
+      batch(entries, ([key, value]) => store.write(key, value), done);
+    },
+    multiRemove(keys: readonly string[], done: Done) {
+      batch(keys, (key) => store.write(key, null), done);
+    },
+    multiMerge(entries: readonly Pair[], done: Done) {
+      batch(entries, mergeItem, done);
+    },
+    getAllKeys(done: (error?: ErrorLike, keys?: string[]) => void) {
+      enqueue(async () => {
+        let keys;
         try {
-          const keys = await store.keys();
-          return () => callback(undefined, keys);
+          keys = await store.keys();
         } catch (error) {
-          return () => callback(toError(error));
+          done(toError(error));
+          return;
         }
+        done(undefined, keys);
       });
     },
-
-    clear(callback: SingleErrorCallback) {
-      inOrder(async () => {
+    clear(done: (error?: ErrorLike) => void) {
+      enqueue(async () => {
         try {
-          for (const key of await store.keys()) {
-            await store.write(key, null);
-          }
-          return () => callback(undefined);
+          for (const key of await store.keys()) await store.write(key, null);
         } catch (error) {
-          return () => callback(toError(error));
+          done(toError(error));
+          return;
         }
+        done(undefined);
       });
     },
   };

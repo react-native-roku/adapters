@@ -9,8 +9,14 @@ CSS Interop. Install the renderer and companion as direct production dependencie
 alongside the libraries you use. Keep normal imports. For the prerelease pair use
 
 ```sh
-pnpm add -E react-native-roku@0.88.4-rc.1 @react-native-roku/adapters@0.1.0-rc.0
+pnpm add -E react-native-roku@0.88.4-rc.1 @react-native-roku/adapters@0.88.0-rc.0
 ```
+
+Both packages follow the React Native minor. The companion uses its own
+patch counter within that line. Version 0.88.0-rc.0 targets the 0.88
+renderer from 0.88.4-rc.0 onward, including release candidates. The renderer
+checks prereleases within the line. npm may require updating the peer floor
+for a later patch’s prerelease.
 
 The companion uses binding level 1. Its optional peers list the tested minors.
 Review warnings about other versions and check the lockfile for duplicate
@@ -97,4 +103,4 @@ The last command checks the renderer commit and integrity in
 `compatibility/catalog.json`. To qualify a new clean renderer archive, supply
 both `ROKU_RENDERER_COMMIT` and `ROKU_RENDERER_INTEGRITY` (SHA-512 in npm
 integrity format). The baseline checks React Native and React Native TV with
-Metro and esbuild and writes the verified pair to `reports/companion/0.1.0-rc.0/`.
+Metro and esbuild and writes the verified pair to `reports/companion/0.88.0-rc.0/`.

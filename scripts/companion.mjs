@@ -38,7 +38,7 @@ export function manifest(profile) {
   return {
     name,
     ...(profile === "baseline"
-      ? { version: "0.1.0-rc.0", publishConfig: { access: "public", tag: "next" } }
+      ? { version: "0.88.0-rc.0", publishConfig: { access: "public", tag: "next" } }
       : { version: "0.0.0-" + profile, private: true }),
     license: "MIT",
     exports: {
@@ -50,7 +50,7 @@ export function manifest(profile) {
       },
     },
     peerDependencies: {
-      "react-native-roku": "^0.88.4-rc.1",
+      "react-native-roku": ">=0.88.4-rc.0 <0.89.0-0",
       ...Object.fromEntries(Object.entries(peers).map(([key, version]) => [key, "~" + version])),
     },
     peerDependenciesMeta: Object.fromEntries(["react-native-roku", ...targets].map((key) => [key, { optional: true }])),

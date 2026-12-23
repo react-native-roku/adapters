@@ -52,12 +52,12 @@ test("binding level 1 ships tested optional peers and only the baseline is publi
     assert.equal(pkg["react-native-roku"].binding, 1);
     if (profile === "baseline") {
       assert.equal(pkg.private, undefined);
-      assert.equal(pkg.version, "0.1.0-rc.0");
+      assert.equal(pkg.version, "0.88.0-rc.0");
       assert.deepEqual(pkg.publishConfig, { access: "public", tag: "next" });
     } else assert.equal(pkg.private, true);
     assert.equal(pkg.scripts, undefined);
     assert.equal(pkg.dependencies, undefined);
-    assert.equal(pkg.peerDependencies["react-native-roku"], "^0.88.4-rc.1");
+    assert.equal(pkg.peerDependencies["react-native-roku"], ">=0.88.4-rc.0 <0.89.0-0");
     assert.equal(targets.length, 23);
     assert.ok(!targets.includes("expo-status-bar"));
     assert.equal(pkg.peerDependencies["expo-status-bar"], undefined);

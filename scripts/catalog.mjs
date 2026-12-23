@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -55,4 +56,20 @@ export function checkLock(text, pins) {
   for (const line of lines)
     if (!line.trimStart().startsWith("deprecated:"))
       assert.doesNotMatch(line, /file:\/|link:\/|tarball:|git\+|https?:\/\//);
+}
+
+// Temporary approval for the initial public fixture run. The digest binds all
+// 26 published names, exact versions and SHA-512 values. Never roll it forward.
+export function previewAgeExceptions(pins, now = Date.now()) {
+  if (now >= Date.parse("2026-12-23T14:10:00Z")) return [];
+  const published = Object.values(plan("published", "rn").pins);
+  const entry = (p) => p.name + "@" + p.version + " " + p.integrity;
+  const approved = new Set(published.map(entry));
+  const digest = createHash("sha256")
+    .update([...approved].sort().join("\n"))
+    .digest("hex");
+  if (digest !== "b7b7f3b9117453570456d93c6e515740a7b7574fad98b93aa85becbb78e071a8") return [];
+  return Object.values(pins)
+    .filter((p) => approved.has(entry(p)))
+    .map((p) => p.name + "@" + p.version);
 }

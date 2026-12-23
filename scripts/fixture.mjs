@@ -14,7 +14,16 @@ import {
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
-import { root, plan, libraries, packages, matrix, toolchain, checkLock } from "./catalog.mjs";
+import {
+  root,
+  plan,
+  libraries,
+  packages,
+  matrix,
+  toolchain,
+  checkLock,
+  previewAgeExceptions,
+} from "./catalog.mjs";
 import { verify, verifyVideo } from "./verify.mjs";
 import { expand, checkPilotLock } from "./pilot.mjs";
 import { pack, exceptions, integrity } from "./companion.mjs";
@@ -144,11 +153,12 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
   }
   Object.assign(dependencies, deps);
   write("package.json", { name: "roku-consumer", private: true, dependencies });
-  write("pnpm-workspace.yaml", {
+  const workspace = {
     overrides: { ...deps, ...toolchain.overrides },
     nodeLinker: "hoisted",
     autoInstallPeers: false,
-  });
+  };
+  write("pnpm-workspace.yaml", workspace);
   if (host === "tv") copyFileSync(resolve(root, "scripts/tv-hook.cjs"), resolve(app, ".pnpmfile.cjs"));
   const locks = resolve(root, "fixtures", profile, host);
   const file = resolve(locks, "pnpm-lock.yaml");
@@ -173,6 +183,19 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
   if (command === "audit") {
     pnpm("audit", registry);
     return;
+  }
+  // Only the frozen consumer check reaches this point with registry pins
+  // already validated by checkLock. Never affect lock generation or real apps.
+  if (
+    command === "check" &&
+    process.env.GITHUB_ACTIONS === "true" &&
+    process.env.GITHUB_REPOSITORY === "react-native-roku/adapters"
+  ) {
+    const minimumReleaseAgeExclude = previewAgeExceptions(pins);
+    if (minimumReleaseAgeExclude.length) {
+      console.log("Temporary release age approval for verified fixture pins", minimumReleaseAgeExclude);
+      write("pnpm-workspace.yaml", { ...workspace, minimumReleaseAgeExclude });
+    }
   }
   pnpm(...install, "--frozen-lockfile");
   pnpm("peers", "check");

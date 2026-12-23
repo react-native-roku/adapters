@@ -19,3 +19,14 @@ Review exact versions, archive integrity and registrations before approving a
 companion. A trust entry covers the entire provider at that version. Its build
 plugins run on the build machine, and runtime code shares the app's privileges.
 Review any proposed update before granting the new version access.
+
+## Initial preview checks
+
+Until 23 December 2026 at 14:10 UTC, this repository's GitHub Actions
+consumer checks allow the initial renderer and 25 scoped previews through
+pnpm's release age check. This applies only to temporary, frozen test apps.
+Each install checks its lockfile against the catalog first. A digest binds
+the approved package names, exact versions and SHA-512 values. Changing any
+of these disables the exception. Upstream dependencies retain the normal
+waiting period. The exception expires automatically. Remove it with the next
+preview update and keep the normal policy for future releases.

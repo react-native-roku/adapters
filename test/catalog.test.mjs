@@ -2,7 +2,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { resolve, sep, basename } from "node:path";
-import { root, plan, packages, libraries, sources, matrix, toolchain, checkLock } from "../scripts/catalog.mjs";
+import {
+  root,
+  plan,
+  packages,
+  libraries,
+  sources,
+  matrix,
+  toolchain,
+  checkLock,
+  previewAgeExceptions,
+} from "../scripts/catalog.mjs";
 
 test("each preview has a unique alias and immutable Git and npm inputs", () => {
   assert.equal(Object.keys(sources).length, 9);
@@ -68,3 +78,35 @@ for (const profile of Object.keys(matrix)) {
     });
   }
 }
+
+test("initial fixture approval expires and covers only reviewed versions and digests", () => {
+  const end = Date.parse("2026-12-23T14:10:00Z");
+  const { pins } = plan("published", "rn");
+  const expected = Object.values(pins).map((p) => p.name + "@" + p.version);
+  assert.equal(expected.length, 26);
+  assert.deepEqual(previewAgeExceptions(pins, end - 1), expected);
+  assert.deepEqual(previewAgeExceptions(pins, end), []);
+  for (const profile of ["previous", "baseline", "candidate"]) {
+    const { pins, peers } = plan(profile, "tv");
+    const selected = Object.entries(pins).filter(([name]) => !Object.hasOwn(peers, name));
+    assert.equal(selected.length, 13);
+    assert.deepEqual(
+      previewAgeExceptions(pins, end - 1),
+      selected.map(([, p]) => p.name + "@" + p.version),
+    );
+  }
+  for (const change of [
+    { name: "other" },
+    { version: "58.1.2" },
+    { integrity: pins["expo-font"].integrity },
+  ]) {
+    assert.deepEqual(previewAgeExceptions({ expo: { ...pins.expo, ...change } }, end - 1), []);
+  }
+  const original = packages.expo.previewIntegrity;
+  try {
+    packages.expo.previewIntegrity = packages["expo-font"].previewIntegrity;
+    assert.deepEqual(previewAgeExceptions(plan("published", "rn").pins, end - 1), []);
+  } finally {
+    packages.expo.previewIntegrity = original;
+  }
+});

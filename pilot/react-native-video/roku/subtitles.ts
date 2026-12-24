@@ -29,7 +29,7 @@ const codes = [
   'wo=wol xh=xho yi=yid yo=yor za=zha zh=chi zu=zul',
 ].join(' ');
 
-function languageCode(value: string) {
+export function languageCode(value: string) {
   const key = value.toLowerCase();
   if (!/^[a-z]{2}$/.test(key)) {
     return undefined;

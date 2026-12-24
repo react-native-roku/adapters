@@ -149,3 +149,25 @@ test("describes text tracks and marks the one that shows", () => {
     { index: 1, language: "es-MX", title: "Spanish", selected: true },
   ]);
 });
+
+test("subtitle language matching uses the sidecar codes without Intl.Locale", () => {
+  const original = Intl.Locale;
+  try {
+    Intl.Locale = undefined;
+    const select = (language, value) =>
+      chooseTextTrack([{ id: "track", language }], { type: "language", value });
+    assert.equal(select("eng", "en"), "track");
+    assert.equal(select("fre", "fr"), "track");
+    assert.equal(select("ger", "de"), "track");
+    assert.equal(select("fr", "fre"), "track");
+    assert.equal(select("spa-MX", "ES"), "track");
+    assert.equal(select("chi-Hant", "zh-Hant"), "track");
+    assert.equal(select("chi-Hans", "zh-Hant"), undefined);
+    assert.equal(select("ger", "fr"), undefined);
+    assert.equal(select("qaa", "qab"), undefined);
+    assert.equal(chooseTextTrack([{ id: "alias", language: "eng" }, { id: "exact", language: "en" }],
+      { type: "language", value: "en" }), "exact");
+  } finally {
+    Intl.Locale = original;
+  }
+});

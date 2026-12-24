@@ -9,6 +9,7 @@ import type {
   NativeVideoErrorDetails,
   SceneVideoTrack,
 } from 'react-native-roku/primitives';
+import {languageCode} from './subtitles.ts';
 
 export interface AudioTrack {
   readonly index: number;
@@ -210,7 +211,9 @@ function languageRank(offered: string | undefined, requested: string): number {
     const [desiredLanguage, ...desiredParts] = requested.split('-');
     const script = parts.find((part) => /^[a-z]{4}$/.test(part));
     const desiredScript = desiredParts.find((part) => /^[a-z]{4}$/.test(part));
-    return language === desiredLanguage &&
+    const have = languageCode(language ?? '') ?? language;
+    const want = languageCode(desiredLanguage ?? '') ?? desiredLanguage;
+    return have === want &&
       (!desiredScript || script === desiredScript)
       ? 1
       : 0;

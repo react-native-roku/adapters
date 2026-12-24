@@ -142,6 +142,19 @@ export function resolveSource(
       'cropStart and cropEnd are ignored; the whole stream plays',
     );
   }
+  let maxBandwidth: number | undefined;
+  if (maxBitRate !== undefined && maxBitRate !== 0) {
+    const kbps =
+      typeof maxBitRate === 'number' ? Math.floor(maxBitRate / 1000) : NaN;
+    if (kbps >= 1 && kbps <= 2147483647) {
+      maxBandwidth = kbps;
+    } else {
+      warnOnce(
+        'max-bit-rate',
+        'maxBitRate is outside the supported range. Playing without a cap.',
+      );
+    }
+  }
   const source: SceneVideoSource = {
     uri,
     format,
@@ -151,9 +164,7 @@ export function resolveSource(
       ? {startPosition: start / 1000}
       : {}),
     ...(subtitleTracks.length ? {subtitleTracks} : {}),
-    ...(maxBitRate === undefined || maxBitRate === 0
-      ? {}
-      : {maxBandwidth: Math.floor(maxBitRate / 1000)}),
+    ...(maxBandwidth === undefined ? {} : {maxBandwidth}),
   };
   const problem = videoSourceError(source);
   if (problem) {

@@ -140,8 +140,22 @@ test("maps external SRT and TTML files and converts the adaptive cap to kbps",()
   assert.equal(mapped.source.maxBandwidth,2500);
   assert.notEqual(sourceIdentity(mapped),sourceIdentity(resolveSource(source)));
   assert.deepEqual(resolveSource(source,0),resolveSource(source));
-  for (const value of [-1,999,NaN,Infinity])
-    assert.equal(resolveSource(source,value).code,"C30_VIDEO_BANDWIDTH");
+});
+
+test("out-of-range bitrate hints warn once and play without a cap", () => {
+  const src = plain("https://fixture.invalid/video.m3u8");
+  const uncapped = resolveSource(src);
+  assert.equal(uncapped.kind, "ready");
+  assert.equal("maxBandwidth" in uncapped.source, false);
+  assert.deepEqual(resolveSource(src, 0), uncapped);
+  assert.equal(resolveSource(src, 1000).source.maxBandwidth, 1);
+  assert.equal(resolveSource(src, 2147483647999).source.maxBandwidth, 2147483647);
+  assert.equal(warnings.length, 0);
+  for (const value of [-1, 999, NaN, Infinity, -Infinity, null, 2147483648000, Number.MAX_SAFE_INTEGER, "1000"]) {
+    assert.deepEqual(resolveSource(src, value), uncapped);
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /maxBitRate/);
 });
 
 test("one unusable subtitle never prevents valid tracks or the video playing", () => {

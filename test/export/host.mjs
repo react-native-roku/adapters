@@ -24,6 +24,11 @@ const probes = {
   async ExpoCryptoAES(aes) {
     await assert.rejects(aes.EncryptionKey.generate(), unavailable);
   },
+  async ExpoImage(image) {
+    assert.equal(await image.clearDiskCache(), false);
+    assert.equal(await image.getCachePathAsync("sample"), null);
+    await assert.rejects(image.generateBlurhashAsync(), unavailable);
+  },
   async ExpoFontLoader(loader) {
     await loader.loadAsync("Sample", "pkg:/fonts/sample.ttf");
     assert.ok(loader.getLoadedFonts().includes("Sample"));

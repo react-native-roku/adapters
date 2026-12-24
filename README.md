@@ -62,6 +62,11 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   separate UI runtime on Roku. Expect the upstream UI-runtime warning.
   Use Pressable and focus for remote interaction. The legacy `/Swipeable`
   import is absent in 3.1.0. The library still ships `/ReanimatedSwipeable`.
+- **Expo Image** uses its own JavaScript with a native module and Poster
+  view. Import `ImageRef` and `ImageNativeModule` as types. Expo 58 does
+  not export those constructors at runtime. Get a reference through
+  `Image.loadAsync` and call `release()` when finished. Cache clearing
+  returns false and hash generation reports unavailability.
 - **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.
   Guard file access on Roku.
 - **CSS Interop** keeps the published alias

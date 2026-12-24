@@ -51,8 +51,9 @@ and configuration for rollback.
   upstream provides the extended ref and loader behavior.
 - SVG needs a drawing path for the native shape nodes. A group that
   renders only its children leaves the reference image blank.
-- Expo Image's native view must paint the bundled source. A mount callback
-  alone passed while the host recorded zero posters.
+- Expo Image uses the upstream entry. Verify an actual Poster, loading,
+  failure and cleanup. The companion declaration marks two missing class
+  values as type-only. Remove it once Expo ships matching declarations.
 - Expo File System cannot load while Directory and File extend missing
   FileSystemDirectory and FileSystemFile classes.
 - Expo Modules Core's shared declarations request EventEmitter,

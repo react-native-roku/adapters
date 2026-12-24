@@ -35,6 +35,7 @@ test("upstream exports use only the companion's native sources and package-local
     const exported = resolve(pkg, "roku");
     const expected = new Set();
     for (const path of globSync(["**/*.ts", "**/*.tsx", "LICENSE"], { cwd: source })) {
+      if (name === "expo-image" && path === "public.d.ts") continue;
       if (path === "coverage.ts" || path === "index.tsx") continue;
       expected.add(path);
       const original = readFileSync(resolve(source, path), "utf8");

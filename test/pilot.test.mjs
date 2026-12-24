@@ -33,7 +33,11 @@ test("pilot keeps only the remaining alias and all source paths are local", () =
     ["react-native-css-interop"],
   );
   assert.ok(statSync(resolve(root, "pilot", extra.buildPlugin)).isFile());
-  for (const [key, [path]] of Object.entries(paths)) {
+  // The one external target is the installed Expo declaration. The image
+  // adapter re-exports it with two missing constructors marked type-only.
+  const { "#expo-image-types": imageTypes, ...local } = paths;
+  assert.deepEqual(imageTypes, ["../../expo-image/build/index.d.ts"]);
+  for (const [key, [path]] of Object.entries(local)) {
     assert.ok(path.startsWith("./" + key.split("/")[0] + "/roku/"));
     assert.ok(statSync(resolve(root, "pilot", path)).isFile());
   }

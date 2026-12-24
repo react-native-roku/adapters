@@ -115,7 +115,15 @@ resolveRokuVideoFormat("x.mp4");
 Image.loadAsync("x.jpg");
 Image.clearMemoryCache();
 Image.clearDiskCache();
-void [ImageNativeModule, ImageRef, useImage];
+${experiment?.fields.libraries["expo-image"]?.nativeModules?.ExpoImage ? `
+type CheckImageNativeModule = Assert<Typed<ImageNativeModule>>;
+type CheckImageRef = Assert<Typed<ImageRef>>;
+// @ts-expect-error Expo declares this type without shipping a JavaScript value.
+void ImageNativeModule;
+// @ts-expect-error The runtime reference comes from Image.loadAsync.
+void ImageRef;
+void useImage;
+` : "void [ImageNativeModule, ImageRef, useImage];"}
 `,
   );
   const implementationFiles = [];

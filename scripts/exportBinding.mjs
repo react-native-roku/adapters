@@ -81,6 +81,9 @@ export function writeBinding(name, directory) {
     { cwd: source, encoding: "utf8" }).split("\0").filter(Boolean);
   assert.ok(tracked.includes("LICENSE"), "Missing binding license");
   for (const path of tracked) {
+    // The companion's type alias points back to the installed Expo package.
+    // The library itself should correct the original declaration.
+    if (name === "expo-image" && path === "public.d.ts") continue;
     // Coverage metadata and the optional Video ref wrapper belong to the companion.
     if (variants.has(path) || path.endsWith("coverage.ts") || (name === "react-native-video" && path === "index.tsx")) continue;
     let data = readFileSync(resolve(source, path), "utf8");

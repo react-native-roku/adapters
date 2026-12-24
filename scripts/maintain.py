@@ -3,6 +3,7 @@ import argparse
 import difflib
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -36,6 +37,11 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None, notes=No
         # candidate discovered by the weekly job.
         subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(scratch)], check=True)
         subprocess.run(["git", "remote", "remove", "origin"], cwd=scratch, check=True)
+        cached = ROOT / "reports/renderer.tgz"
+        if not renderer and cached.is_file():
+            # The normal consumer revalidates the artifact against its source pin.
+            (scratch / "reports").mkdir()
+            shutil.copyfile(cached, scratch / "reports/renderer.tgz")
         (scratch / MATRIX).write_text(json.dumps(matrix, indent=2) + "\n")
 
         def check(*args):

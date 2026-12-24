@@ -123,9 +123,22 @@ async function runCatalog() {
     for (const op of operations) {
       await line("LIBREADY " + library + " " + op + " run");
       await focus("run");
+      const box = op === "withTiming"
+        ? [...scene.nodes.values()].find(n => n.fields.id === "timing-box")
+        : null;
+      if (op === "withTiming") {
+        assert.ok(box, "Missing timing box");
+        assert.deepEqual(box.fields.translation, [0, 0]);
+        assert.equal(box.fields.opacity ?? 1, 1);
+      }
       app.select();
       if (library === "react-native-video") await video(op);
       await line("LIBREF " + library + " " + op + " ");
+      if (box) {
+        await app.whenCommitted();
+        assert.deepEqual(box.fields.translation, [360, 0]);
+        assert.equal(box.fields.opacity, 0.5);
+      }
     }
     await line("LIBREADY " + library + " next run");
     await focus("run");

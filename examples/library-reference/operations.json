@@ -15,7 +15,7 @@
   "expo-splash-screen": ["hold-hide"],
   "expo-web-browser": ["openAuthSessionAsync"],
   "react-native-gesture-handler": ["render-root"],
-  "react-native-reanimated": ["makeMutable"],
+  "react-native-reanimated": ["makeMutable", "withTiming"],
   "react-native-safe-area-context": ["insets"],
   "react-native-screens": ["render"],
   "react-native-svg": ["render"],

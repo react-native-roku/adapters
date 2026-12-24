@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -11,6 +13,27 @@ import { still } from "./checks";
 
 const size = { width: 320, height: 180 };
 const label = { fontSize: 25, color: "#ffffff" };
+
+// Keep the same view mounted before selection and after the callback so a
+// screenshot pair can check both endpoints independently of the pass line.
+export function TimingBox({ start }) {
+  const progress = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: 360 * progress.value }],
+    opacity: 1 - 0.5 * progress.value,
+  }), [progress]);
+  useEffect(() => {
+    start.current = finish => {
+      progress.value = withTiming(1, { duration: 900 }, finished => {
+        scheduleOnRN(finish, finished === true);
+      });
+    };
+    return () => { start.current = null; };
+  }, [progress, start]);
+  return <View style={{ width: 480, height: 120, marginBottom: 16, backgroundColor: "#000000" }}>
+    <Animated.View nativeID="timing-box" style={[{ width: 120, height: 120, backgroundColor: "#ff8000" }, style]} />
+  </View>;
+}
 
 function Insets({ finish }) {
   const { top, left, right, bottom } = useSafeAreaInsets();

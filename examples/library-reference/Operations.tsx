@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { checks } from "./checks";
-import { Sample } from "./Sample";
+import { TimingBox, Sample } from "./Sample";
 import { Page, Button } from "./ui";
 import catalog from "./operations.json";
 
@@ -12,6 +12,7 @@ export function Operations() {
   const [results, setResults] = useState([]);
   const [sample, setSample] = useState(null);
   const [busy, setBusy] = useState(false);
+  const startTiming = useRef(null);
   const pending = useRef(false);
   const library = screens[index];
   const operation = catalog[library][results.length];
@@ -41,7 +42,8 @@ export function Operations() {
       pending.current = false;
       setBusy(false);
     }
-    if (checks[operation]) {
+    if (operation === "withTiming") startTiming.current(finish);
+    else if (checks[operation]) {
       Promise.resolve().then(() => checks[operation]()).then(finish, error => {
         console.log("LIBERROR " + String(error));
         finish(false);
@@ -50,6 +52,7 @@ export function Operations() {
   }
 
   return <Page title={library}>
+    {library === "react-native-reanimated" && <TimingBox start={startTiming} />}
     {catalog[library].map((name, i) => {
       const current = name === operation;
       return <Button key={library + "/" + name} id={current ? "run" : "operation-" + i}

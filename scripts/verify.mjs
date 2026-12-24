@@ -229,6 +229,9 @@ import {RokuRouterProvider} from "expo-router";
         assert.ok(files.some((file) => file.startsWith(name + "/")), bundler + " missing upstream " + name);
         assert.ok(!files.some((file) => file.startsWith(provider + "/" + name + "/")));
       }
+      assert.ok(files.some((file) => file.startsWith("react-native-reanimated/") &&
+        /\/webUtils\.native\.[jt]s$/.test(file)), bundler + " missing the upstream native style helper");
+      assert.ok(!files.some((file) => file.startsWith("react-native-web/")), bundler + " bundled the web renderer");
       assert.ok(files.some((file) => file.startsWith("react-native-css-interop/")), bundler + " missing CSS Interop");
       assert.ok(result.warnings.some((w) => w.includes('react-native-css-interop declares react-native-roku peer "0.88.4-rc.0"')),
         bundler + " expected the published CSS Interop peer warning");

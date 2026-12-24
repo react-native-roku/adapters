@@ -148,7 +148,6 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
           delete pins[key];
         }
       delete deps.nativewind;
-      delete deps["react-native-web"];
     } else {
       for (const [key, pkg] of Object.entries(experiment.localPackages)) {
         copyFileSync(resolve(directory, pkg.file), resolve(app, pkg.file));

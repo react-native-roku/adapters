@@ -291,6 +291,7 @@
     "react-native-roku/primitives#useNativeHost"
   ],
   "0.88.4-rc.1": [
+    "binding#1",
     "react-native-roku/primitives#LinearGradient",
     "react-native-roku/primitives#SceneGraphVideo",
     "react-native-roku/primitives#SceneGraphVideoRef",

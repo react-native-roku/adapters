@@ -83,7 +83,7 @@ test("binding level 1 ships tested optional peers and only the baseline is publi
     }
     for (const host of ["rn", "tv"]) {
       const { deps, pins } = plan(profile, host, true);
-      assert.equal(deps["react-native-web"], "0.21.4");
+      assert.equal(deps["react-native-web"], undefined);
       assert.equal(pkg.peerDependencies["react-native-web"], undefined);
       assert.equal(pins["expo-status-bar"].name, "expo-status-bar");
       assert.equal(deps["expo-status-bar"], matrix[profile]["expo-status-bar"]?.version ?? packages["expo-status-bar"].upstream);

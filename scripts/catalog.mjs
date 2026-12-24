@@ -52,7 +52,6 @@ export function plan(profile, host, expanded = false) {
     deps[name] = p.name === name ? p.version : "npm:" + p.name + "@" + p.version;
   }
   // The original Reanimated JS entry imports React Native Web style utilities.
-  if (expanded && companion) deps["react-native-web"] = "0.21.4";
   return { deps, peers, pins, companion };
 }
 

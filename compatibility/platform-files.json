@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "build/async-require/messageSocket": "src/async-require/messageSocket.roku.ts"
+  },
+  "expo-linear-gradient": {
+    "build/NativeLinearGradient": "src/NativeLinearGradient.roku.tsx"
+  },
+  "expo-font": {
+    "build/ExpoFontLoader": "src/ExpoFontLoader.roku.ts"
+  },
+  "expo-router": {
+    "build/react-navigation/native-stack/views/FontProcessor": "src/react-navigation/native-stack/views/FontProcessor.roku.tsx"
+  }
+}

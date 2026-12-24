@@ -4,26 +4,34 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
-import { fields, libraryClass, manifest } from "./companion.mjs";
+import { fields, libraryClass } from "./companion.mjs";
+import { checkoutTag, hostTools } from "./exportCheckout.mjs";
+import { fileRoles } from "./ownership.mjs";
+import { rendererPeer } from "./rendererPeer.mjs";
 import { libraries, packages, root } from "./catalog.mjs";
 
 export function bindingSource(name) {
   const spec = fields.libraries[name];
-  assert.ok(Object.hasOwn(fields.libraries, name) && libraryClass(spec) === "binding",
-    "Only native bindings can be exported: " + name);
+  assert.ok(Object.hasOwn(fields.libraries, name), "Unknown binding " + name);
+  const { platform } = fileRoles(name, spec);
+  assert.ok(libraryClass(name, spec) === "binding" || Object.keys(platform).length,
+    "Only native bindings and platform files can be exported: " + name);
   const folder = basename(name);
   const directory = resolve(root, Object.hasOwn(libraries, name) ? "adapters" : "pilot", folder, "roku");
-  const declaration = { binding: fields.binding, ...spec };
+  const {files = {}, ...rest} = spec;
+  const declaration = { binding: fields.binding, ...rest };
+  const variants = new Map(Object.entries(files).map(([key, file]) =>
+    [file.slice(("./" + folder + "/roku/").length), platform[key]]));
   for (const kind of ["nativeModules", "nativeComponents"]) {
     if (!spec[kind]) continue;
     declaration[kind] = Object.fromEntries(Object.entries(spec[kind]).map(([key, path]) =>
       [key, path.replace("./" + folder + "/roku/", "./roku/")]));
   }
-  return { declaration, directory };
+  return { declaration, directory, variants };
 }
 
 export function writeBinding(name, directory) {
-  const { declaration, directory: source } = bindingSource(name);
+  const { declaration, directory: source, variants } = bindingSource(name);
   const file = resolve(directory, "package.json");
   assert.equal(realpathSync(file), file);
   const text = readFileSync(file, "utf8");
@@ -31,13 +39,27 @@ export function writeBinding(name, directory) {
   assert.equal(pkg.name, name);
   assert.ok(!Object.hasOwn(pkg, "react-native-roku") && !existsSync(resolve(directory, "roku")),
     "Upstream already contains Roku code");
+  const native = Boolean(declaration.nativeModules || declaration.nativeComponents);
+  const files = new Map();
+  for (const [sourcePath, target] of variants) {
+    // Shared replacements are never proposed upstream.
+    if (!target) continue;
+    assert.ok(/^src\/(?:[\w-]+\/)*[\w-]+\.roku\.tsx?$/.test(target));
+    const dest = resolve(directory, target);
+    assert.equal(realpathSync(dirname(dest)), dirname(dest));
+    const stem = dest.split(".roku.")[0];
+    assert.ok(["web","ios","android","native"].some(platform =>
+      [".tsx",".ts"].some(ext=>existsSync(stem+"."+platform+ext))), "No upstream platform sibling for " + target);
+    const data = readFileSync(resolve(source,sourcePath),"utf8");
+    writeFileSync(dest,data,{flag:"wx"});
+    files.set(target,data);
+  }
+  if (!native) return;
   pkg["react-native-roku"] = declaration;
-  const peer = "react-native-roku";
-  (pkg.peerDependencies ??= {})[peer] = manifest("baseline").peerDependencies[peer];
-  (pkg.peerDependenciesMeta ??= {})[peer] = { optional: true };
   if (pkg.files && !pkg.files.includes("roku")) pkg.files.push("roku");
 
   const write = (path, data) => {
+    files.set(path,data);
     const destination = resolve(directory, "roku", path);
     mkdirSync(dirname(destination), { recursive: true });
     writeFileSync(destination, data, { flag: "wx" });
@@ -49,7 +71,7 @@ export function writeBinding(name, directory) {
   assert.ok(tracked.includes("LICENSE"), "Missing binding license");
   for (const path of tracked) {
     // Coverage metadata and the optional Video ref wrapper belong to the companion.
-    if (path === "coverage.ts" || (name === "react-native-video" && path === "index.tsx")) continue;
+    if (variants.has(path) || path.endsWith("coverage.ts") || (name === "react-native-video" && path === "index.tsx")) continue;
     let data = readFileSync(resolve(source, path), "utf8");
     data = data.replaceAll(/"\.\.\/\.\.\/expo-shared\/(\w+\.ts)"/g, (_, helper) => {
       shared.add(helper);
@@ -66,14 +88,17 @@ export function writeBinding(name, directory) {
     for (const path of [...shared, "LICENSE"])
       write("shared/" + path, readFileSync(resolve(root, "adapters/expo-shared", path)));
   }
+  const peer = "react-native-roku";
+  (pkg.peerDependencies ??= {})[peer] = rendererPeer(files, undefined, undefined, fields.binding);
+  (pkg.peerDependenciesMeta ??= {})[peer] = { optional: true };
   writeFileSync(file, JSON.stringify(pkg, null, text.match(/\n([ \t]+)"/)?.[1] ?? 2) + "\n");
 }
 
 if (import.meta.main) {
   const [name, tag, checkout, modules, ...extra] = process.argv.slice(2);
-  assert.ok(checkout && !extra.length, "pnpm export:binding LIBRARY TAG CHECKOUT [NODE_MODULES]");
+  assert.ok(name && tag && !extra.length, "pnpm export:binding LIBRARY TAG [CHECKOUT [NODE_MODULES]]");
   bindingSource(name);
-  const cwd = realpathSync(checkout);
+  const cwd = realpathSync(checkout ?? checkoutTag(name,tag));
   const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
   const ref = "refs/tags/" + tag;
   git("check-ref-format", ref);
@@ -84,13 +109,12 @@ if (import.meta.main) {
   const directory = resolve(cwd, repo === "expo" ? "packages/" + name :
     repo === "async-storage" ? "packages/default-storage" : ".");
   assert.equal(realpathSync(directory), directory);
-  const dependencies = realpathSync(modules ?? resolve(root, "node_modules"));
+  const dependencies = realpathSync(modules ?? hostTools());
   const req = createRequire(resolve(dependencies, "../package.json"));
-  req.resolve("react-native-roku/primitives");
-  req.resolve("esbuild");
-  req.resolve("react");
+  req.resolve("react-native-roku/testing/binding");
   writeBinding(name, directory);
   execFileSync(process.execPath, [resolve(root, "test/export/host.mjs"), dependencies],
     { cwd: directory, stdio: "inherit" });
+  if (!checkout) git("add", "--", ".");
   console.log("Exported", name, tag, git("rev-parse", "HEAD"), directory);
 }

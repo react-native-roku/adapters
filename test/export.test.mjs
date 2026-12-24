@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { globSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, relative, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "node:path";
 import test from "node:test";
 import { fields, manifest } from "../scripts/companion.mjs";
 import { libraries, root } from "../scripts/catalog.mjs";
@@ -11,6 +11,7 @@ test("upstream exports use only the companion's native sources and package-local
   const dir = realpathSync(mkdtempSync(resolve(tmpdir(), "binding-exports-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [name, spec] of Object.entries(fields.libraries)) {
+    if (spec.files && ["expo","expo-linear-gradient","expo-font","expo-router"].includes(name)) continue;
     if (spec.entry || spec.files || spec.subpaths) {
       assert.throws(() => bindingSource(name), /Only native bindings/);
       continue;
@@ -57,5 +58,30 @@ test("upstream exports use only the companion's native sources and package-local
     assert.deepEqual(new Set(globSync("**/*", { cwd: exported, withFileTypes: true })
       .filter((entry) => entry.isFile()).map((entry) => relative(exported, resolve(entry.parentPath, entry.name)))), expected);
     assert.throws(() => writeBinding(name, pkg), /already contains/);
+  }
+});
+
+test("export platform choices as upstream siblings without overwriting shared files", t => {
+  const root = realpathSync(mkdtempSync(resolve(tmpdir(), "platform-exports-")));
+  t.after(() => rmSync(root, {recursive:true,force:true}));
+  for (const [name, sibling] of Object.entries({
+    expo: "async-require/messageSocket.native.ts",
+    "expo-linear-gradient": "NativeLinearGradient.ios.tsx",
+    "expo-font": "ExpoFontLoader.web.ts",
+    "expo-router": "react-navigation/native-stack/views/FontProcessor.native.tsx",
+  })) {
+    if (!fields.libraries[name]?.files) continue;
+    const pkg = resolve(root,name);
+    const path = resolve(pkg,"src",sibling);
+    mkdirSync(dirname(path),{recursive:true});
+    writeFileSync(path,"original");
+    writeFileSync(resolve(pkg,"package.json"),JSON.stringify({name,version:"1.0.0"}));
+    writeBinding(name,pkg);
+    assert.equal(readFileSync(path,"utf8"),"original");
+    const variants=globSync("src/**/*.roku.*",{cwd:pkg});
+    assert.deepEqual(variants,["src/"+sibling.replace(/\.(?:native|ios|web)\./,".roku.")]);
+    assert.equal(globSync("roku/**/FontHooks.ts",{cwd:pkg}).length,0);
+    const exportedField = JSON.parse(readFileSync(resolve(pkg,"package.json")))["react-native-roku"];
+    assert.equal(exportedField?.files,undefined);
   }
 });

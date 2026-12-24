@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
 import { developmentLibraries, withoutBinding, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
-import { deepImports } from "./ownership.mjs";
+import { deepImports, fileRoles } from "./ownership.mjs";
+import { bindingReport } from "./bindingReport.mjs";
 import { rendererPeer } from "./rendererPeer.mjs";
 import ts from "@typescript/typescript6";
 import paths from "../pilot/paths.json" with { type: "json" };
@@ -68,7 +69,7 @@ export function manifest(profile, files = companionSources()) {
       },
     },
     peerDependencies: {
-      "react-native-roku": rendererPeer(files),
+      "react-native-roku": rendererPeer(files, undefined, undefined, fields.binding),
       ...Object.fromEntries(Object.entries(peers).map(([key, version]) => [key, "~" + version])),
     },
     peerDependenciesMeta: Object.fromEntries(["react-native-roku", ...targets].map((key) => [key, { optional: true }])),
@@ -76,7 +77,11 @@ export function manifest(profile, files = companionSources()) {
   };
 }
 
-export const libraryClass = (spec) => spec.entry || spec.subpaths || spec.files ? "replacement" : "binding";
+export function libraryClass(name, spec) {
+  const { platform, replacements } = fileRoles(name, spec);
+  if (spec.entry || spec.subpaths || replacements.length) return "replacement";
+  return Object.keys(platform).length ? "platform file" : "binding";
+}
 
 // Count shipped files, excluding the shared helpers and the build plugin.
 // Every provider reports the exact version used for these observations.
@@ -86,16 +91,29 @@ export function supportInventory(files, profile) {
   for (const [target, spec] of Object.entries(fields.libraries)) {
     const folder = basename(target) + "/roku/";
     const imports = new Set();
+    const { platform, replacements } = fileRoles(target, spec);
+    const sizes = new Map();
     let lines = 0;
     for (const [file, data] of files) {
       if (!file.startsWith(folder) || !/\.[cm]?[jt]sx?$/.test(file)) continue;
       const source = data.toString();
-      lines += source.split("\n").length - Number(source.endsWith("\n"));
+      const count = source.split("\n").length - Number(source.endsWith("\n"));
+      sizes.set("./" + file, count);
+      lines += count;
       for (const key of deepImports(source, targets)) imports.add(key);
     }
     assert.ok(lines && peers[target], "Missing source or tested version for " + target);
+    const total = (keys) => [...new Set(keys.map((key) => spec.files[key]))].reduce((sum, path) => {
+      assert.ok(sizes.has(path), "File missing from inventory: " + path);
+      return sum + sizes.get(path);
+    }, 0);
+    const platformLines = total(Object.keys(platform));
     rows[target] = {
-      class: libraryClass(spec),
+      class: libraryClass(target, spec),
+      platformFiles: platform,
+      platformLines,
+      replacementFiles: replacements,
+      replacementLines: spec.entry || spec.subpaths ? lines - platformLines : total(replacements),
       lines,
       tested: peers[target],
       privateImports: [...imports].sort(),
@@ -150,6 +168,7 @@ export function pack(directory, archive, profile, pin = renderer) {
       provenance.commit === (commit || pin.commit),
     "Use a clean, reviewed renderer archive",
   );
+  bindingReport(runtime);
   const files = companionSources();
   const pkg = manifest(profile, files);
   const add = (path, bytes) => files.set(path, bytes);

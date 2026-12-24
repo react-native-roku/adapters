@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import ts from "@typescript/typescript6";
+import platformFiles from "../compatibility/platform-files.json" with { type: "json" };
 import { root } from "./catalog.mjs";
 
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trimEnd();
@@ -20,6 +21,19 @@ export function deepImports(source, names) {
             /^(src|lib|build|dist|internal)\//.test(path.slice(name.length + 1)),
         ),
     );
+}
+
+// Only paths with a platform sibling in the upstream source qualify.
+// A library may also have a separate replacement of shared JavaScript.
+export function fileRoles(name, spec) {
+  const platform = {};
+  const replacements = [];
+  for (const key of Object.keys(spec.files ?? {})) {
+    const target = platformFiles[name]?.[key];
+    if (target) platform[key] = target;
+    else replacements.push(key);
+  }
+  return { platform, replacements };
 }
 
 // Read historical data as text only. Never load a previous revision's modules.
@@ -53,6 +67,7 @@ export function inventory(base) {
         lines,
         entry: Boolean(spec.entry),
         files: Object.keys(spec.files ?? {}).sort(),
+        ...fileRoles(name, spec),
         subpaths: Object.keys(spec.subpaths ?? {}).sort(),
         imports: [...imports].sort(),
       };
@@ -83,8 +98,10 @@ export function report({ base, current, previous }) {
       " lines, " +
       sum((r) => Number(r.entry)) +
       " replacement entries, " +
-      sum((r) => r.files.length) +
-      " file overrides, " +
+      sum((r) => Object.keys(r.platform ?? {}).length) +
+      " platform files, " +
+      sum((r) => (r.replacements ?? r.files).length) +
+      " replacements of shared files, " +
       sum((r) => r.subpaths.length) +
       " subpaths and " +
       sum((r) => r.imports.length) +
@@ -99,8 +116,8 @@ export function report({ base, current, previous }) {
     "",
     base ? "Changes since `" + base.slice(0, 10) + "`" : "No earlier snapshot available.",
     "",
-    "| Library | Lines | Entry replaced | Files | Subpaths | Deep imports | Changes |",
-    "| --- | ---: | --- | ---: | ---: | ---: | --- |",
+    "| Library | Lines | Entry replaced | Platform files | Shared files replaced | Subpaths | Deep imports | Changes |",
+    "| --- | ---: | --- | ---: | ---: | ---: | ---: | --- |",
   ];
   for (const [name, row] of rows) {
     const old = previous?.rows[name];
@@ -120,7 +137,8 @@ export function report({ base, current, previous }) {
         name,
         row.lines,
         row.entry ? "yes" : "no",
-        row.files.length,
+        Object.keys(row.platform ?? {}).length,
+        (row.replacements ?? row.files).length,
         row.subpaths.length,
         row.imports.length,
         changes.join(", ") || "—",
@@ -131,7 +149,7 @@ export function report({ base, current, previous }) {
     );
   }
   for (const name of Object.keys(previous?.rows ?? {}))
-    if (!Object.hasOwn(current.rows, name)) output.push("| " + name + " | — | — | — | — | — | removed |");
+    if (!Object.hasOwn(current.rows, name)) output.push("| " + name + " | — | — | — | — | — | — | removed |");
   output.push(
     "",
     "Keep new packages outside the companion. Test the original import, the operation and cleanup first.",

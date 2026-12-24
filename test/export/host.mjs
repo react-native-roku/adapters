@@ -1,10 +1,9 @@
 // Exercise the exported factories discovered by the installed renderer.
 // Only the upstream checkout is installed as a provider, never the companion.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { test } from "node:test";
 
 const modules = process.argv[2];
@@ -64,36 +63,13 @@ const probes = {
   },
 };
 
-test(pkg.name + " " + pkg.version + " library-owned factories", async (t) => {
-  const app = mkdtempSync(resolve(tmpdir(), "roku-export-"));
-  t.after(() => rmSync(app, { recursive: true, force: true }));
-  const link = resolve(app, "node_modules", pkg.name);
-  mkdirSync(dirname(link), { recursive: true });
-  symlinkSync(process.cwd(), link, "dir");
-  writeFileSync(resolve(app, "package.json"), JSON.stringify({ dependencies: { [pkg.name]: pkg.version } }));
-  const { library } = req("react-native-roku/build/project").prepareLibraryBindings(app);
-  const records = [...library.modules, ...library.components];
+test(pkg.name + " " + pkg.version + " library-owned factories", async () => {
   const spec = pkg["react-native-roku"];
-  const declared = { ...spec.nativeModules, ...spec.nativeComponents };
-  assert.deepEqual(records.map((r) => r.name).sort(), Object.keys(declared).sort());
-  const source = records.map(({ name, file }) => {
-    assert.equal(realpathSync(file), resolve(declared[name]));
-    return 'export {default as ' + name + '} from ' + JSON.stringify(realpathSync(file)) + ';';
-  });
-  const outfile = resolve(app, "host.cjs");
-  req("esbuild").buildSync({
-    stdin: { contents: source.join("\n"), resolveDir: process.cwd() },
-    nodePaths: [modules], platform: "node", format: "cjs", bundle: true, outfile,
-    // A parent workspace may contain a different renderer. Use only the supplied host.
-    tsconfigRaw: {},
-    alias: {
-      "react-native": req("react-native-roku/build").resolveAdapter("react-native"),
-      "react-native-roku/primitives": req.resolve("react-native-roku/primitives"),
-      react: dirname(req.resolve("react/package.json")),
-    },
-    define: { __DEV__: "false" },
-  });
-  const factories = req(outfile);
+  if (!spec) return; // A platform-only change has no factory.
+  const { loadBinding } = req("react-native-roku/testing/binding");
+  const bindings = loadBinding();
+  for (const [kind, declared] of [["modules",spec.nativeModules],["components",spec.nativeComponents]])
+    assert.deepEqual(Object.keys(bindings[kind]).sort(), Object.keys(declared ?? {}).sort());
   const values = new Map(), events = [];
   const platform = {
     appManifest: { slug: "sample" },
@@ -105,6 +81,7 @@ test(pkg.name + " " + pkg.version + " library-owned factories", async (t) => {
       write: async (key, value) => value === null ? values.delete(key) : values.set(key, value),
     }),
   };
-  for (const { name } of library.modules) await probes[name](factories[name](platform), events);
-  for (const { name } of library.components) assert.ok(factories[name](platform), name);
+  for (const [name, factory] of Object.entries(bindings.modules))
+    await probes[name](factory(platform),events);
+  for (const [name, factory] of Object.entries(bindings.components)) assert.ok(factory(platform), name);
 });

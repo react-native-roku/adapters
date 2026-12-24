@@ -118,9 +118,16 @@ test("the packed inventory includes only active libraries and accounts for their
   const { rows } = inventory();
   const { peers } = plan("baseline", "rn", true);
   assert.deepEqual(Object.keys(actual), Object.keys(fields.libraries));
+  assert.equal(actual["expo-linear-gradient"].class, "platform file");
+  assert.equal(actual["expo-font"].platformLines, 20);
+  assert.equal(actual["expo-font"].replacementLines, 54);
   for (const [name, row] of Object.entries(actual)) {
     const source = rows[name];
-    assert.equal(row.class, source.entry || source.files.length || source.subpaths.length ? "replacement" : "binding");
+    assert.deepEqual([...Object.keys(row.platformFiles), ...row.replacementFiles].sort(), source.files);
+    assert.equal(row.class, source.entry || row.replacementFiles.length || source.subpaths.length
+      ? "replacement" : row.platformLines ? "platform file" : "binding");
+    assert.ok(row.platformLines + row.replacementLines <= row.lines);
+    assert.equal(row.replacementLines > 0, row.class === "replacement");
     assert.equal(row.lines, source.lines);
     assert.equal(row.tested, peers[name]);
     assert.deepEqual(row.privateImports, source.imports);

@@ -2,6 +2,7 @@ import {
   resolveVideoFormat,
   videoSourceError,
   type SceneVideoSource,
+  type SceneDrmParams,
 } from 'react-native-roku/primitives';
 import {sidecars, type Sidecar} from './subtitles.ts';
 import {warnOnce} from './warn.ts';
@@ -16,7 +17,7 @@ export interface NativeSrc {
   }>;
   /** Milliseconds; the library sends -1 when none was asked for. */
   readonly startPosition?: number;
-  readonly drm?: object;
+  readonly drm?: Readonly<Record<string, unknown>>;
   readonly textTracks?: readonly Sidecar[];
   readonly ad?: object;
   readonly cropStart?: number;
@@ -61,11 +62,44 @@ export function resolveSource(
   if (uri == null || uri === '') {
     return {kind: 'empty'};
   }
-  if (src.drm && Object.keys(src.drm).length > 0) {
-    return fail(
-      'C30_VIDEO_DRM',
-      'DRM playback is not available on Roku through this library',
-    );
+  let drmParams: SceneDrmParams | undefined;
+  const drm = src.drm;
+  if (
+    drm != null &&
+    (typeof drm !== 'object' ||
+      Array.isArray(drm) ||
+      Object.keys(drm).length > 0)
+  ) {
+    if (drm.useExternalGetLicense || drm.getLicense) {
+      return fail(
+        'C30_VIDEO_DRM',
+        'JavaScript license requests are unavailable on Roku',
+      );
+    }
+    const unsupported = Object.entries(drm).some(([key, value]) => {
+      if (value == null || key === 'type' || key === 'licenseServer') {
+        return false;
+      }
+      if (key === 'headers') {
+        return !Array.isArray(value) || value.length > 0;
+      }
+      return !(
+        ['multiDrm', 'useExternalGetLicense', 'base64Certificate'].includes(
+          key,
+        ) && value === false
+      );
+    });
+    if (
+      unsupported ||
+      (drm.type !== 'widevine' && drm.type !== 'playready') ||
+      typeof drm.licenseServer !== 'string'
+    ) {
+      return fail(
+        'C30_VIDEO_DRM',
+        'Expected a supported DRM type and licenseServer without additional options',
+      );
+    }
+    drmParams = {keySystem: drm.type, licenseServerURL: drm.licenseServer};
   }
   if (typeof uri !== 'string') {
     return fail(
@@ -111,6 +145,7 @@ export function resolveSource(
   const source: SceneVideoSource = {
     uri,
     format,
+    ...(drmParams ? {drmParams} : {}),
     ...(entries.length ? {headers} : {}),
     ...(typeof start === 'number' && Number.isFinite(start) && start >= 0
       ? {startPosition: start / 1000}

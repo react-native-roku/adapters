@@ -57,8 +57,8 @@ export default function createVideoManager(
     ),
     enterPictureInPictureCmd: unavailable('pip', 'Picture in picture'),
     exitPictureInPictureCmd: unavailable('pip', 'Picture in picture'),
-    setLicenseResultCmd: unavailable('drm', 'DRM'),
-    setLicenseResultErrorCmd: unavailable('drm', 'DRM'),
+    setLicenseResultCmd: unavailable('drm', 'Manual license handling'),
+    setLicenseResultErrorCmd: unavailable('drm', 'Manual license handling'),
     save: () => Promise.reject(new Error('Roku cannot save a stream')),
   };
 }

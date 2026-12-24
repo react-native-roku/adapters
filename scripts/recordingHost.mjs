@@ -48,11 +48,17 @@ async function video() {
   await screen("https://fixture.invalid/first.mp4", "replace");
   app.input.observeFocus("replace", true);
   app.select();
-  const second = "https://fixture.invalid/second.mp4";
+  const second = "https://fixture.invalid/second.mpd";
   await screen(second, "replace");
   const videos = [...scene.nodes.values()].filter(node => node.type === "video");
   assert.equal(videos.length, 1);
-  assert.equal(videos[0].fields.content.fields.url, second);
+  const fields = videos[0].fields.content.fields;
+  assert.equal(fields.url, second);
+  assert.equal(fields.maxBandwidth, 2500);
+  assert.deepEqual(fields.drmParams,{keySystem:"widevine",licenseServerURL:"https://fixture.invalid/license"});
+  app.select();
+  await screen("C30_VIDEO_DRM","replace");
+  assert.ok(![...scene.nodes.values()].some(node => node.type === "video"));
 }
 
 const checkVideo = process.argv[3] === "video";

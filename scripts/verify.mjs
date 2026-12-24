@@ -331,7 +331,7 @@ export async function verifyVideo(root, { name }) {
   writeFileSync(resolve(root, "Extended.tsx"), `
     import { useRef, useState } from "react";
     import { Pressable, Text, View } from "react-native";
-    import Video, { type VideoRef } from "react-native-video";
+    import Video, { DRMType, type VideoRef } from "react-native-video";
     import { SceneVideoObserver, type SceneVideoObserverRef } from "react-native-roku/primitives";
     export default function Extended() {
       const ref = useRef<VideoRef>(null);
@@ -341,7 +341,10 @@ export async function verifyVideo(root, { name }) {
         const player = ref.current;
         if (!player || !observer.current?.hasActiveSource()) throw Error("No active source");
         observer.current.getDownloadedTimeRanges();
-        player.setSource({uri:"https://fixture.invalid/second.mp4", type:"video/mp4"});
+        const drm = {type:DRMType.WIDEVINE, licenseServer:"https://fixture.invalid/license"};
+        if (address.endsWith("second.mpd")) {
+          player.setSource({uri:address, drm:{...drm, getLicense:() => { throw Error("Unexpected license request"); }}});
+        } else player.setSource({uri:"https://fixture.invalid/second.mpd", drm});
       }
       return <View>
         <Pressable nativeID="replace" onPress={replace}><Text>Replace</Text></Pressable>
@@ -349,9 +352,11 @@ export async function verifyVideo(root, { name }) {
           if (event.kind === "frame") setAddress("presented " + event.snapshot.renderedPosition);
         }}>
           <Video ref={ref} paused source={{uri:"https://fixture.invalid/first.mp4", type:"video/mp4"}}
+            maxBitRate={2500900} onError={({error})=>setAddress(String(error.errorCode))}
             style={{width:640,height:360}} onLoadStart={event => setAddress(event.uri)}
             renderLoader={() => <Text>{address}</Text>} />
         </SceneVideoObserver>
+        {address === "C30_VIDEO_DRM" && <Text>{address}</Text>}
       </View>;
     }`);
   const host = recordingHost(root, req("esbuild").buildSync);

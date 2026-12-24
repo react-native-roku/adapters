@@ -30,7 +30,7 @@ const androidOnly = no("an Android-only feature");
 /** Props of `VideoNativeProps` (the ViewProps it extends are passed to the view as usual). */
 export const props: Readonly<Record<string, Entry>> = {
   src: partial(
-    "plays the address, type, headers and start position; DRM reports onVideoError. SRT and TTML sidecars are mapped. Ads and cropping are ignored (see src fields)",
+    "plays the address, type, headers and start position; Native DRM configuration supports type and licenseServer. SRT and TTML sidecars are mapped. Ads and cropping are ignored (see src fields)",
   ),
   allowsExternalPlayback: no("AirPlay is an Apple feature"),
   disableFocus: androidOnly,
@@ -101,7 +101,7 @@ export const srcFields: Readonly<Record<string, Entry>> = {
   cropEnd: no("the Roku Video node cannot play a part of a stream; the whole stream plays"),
   contentStartTime: androidOnly,
   metadata: no("Roku has no media session to show it in"),
-  drm: no("DRM content cannot play through this library on Roku; onVideoError reports it"),
+  drm: partial("maps native Widevine and legacy PlayReady type plus licenseServer. JavaScript requests and extra license options report onVideoError"),
   cmcd: androidOnly,
   textTracksAllowChunklessPreparation: androidOnly,
   textTracks: partial("maps SRT and TTML files with ISO 639-1 language. WebVTT sidecars are skipped"),
@@ -133,7 +133,7 @@ export const events: Readonly<Record<string, Entry>> = {
   ),
   onVolumeChange: partial("reports 0 or 1 when the volume changes between muted and full"),
   onVideoExternalPlaybackChange: no("AirPlay is an Apple feature"),
-  onGetLicense: no("DRM content cannot play through this library on Roku"),
+  onGetLicense: no("the native license agent does not expose the challenge or accept JavaScript responses"),
   onPictureInPictureStatusChanged: no("Roku has no picture in picture"),
   onRestoreUserInterfaceForPictureInPictureStop: no("Roku has no picture in picture"),
   onReceiveAdEvent: no("ad insertion is not available"),
@@ -153,8 +153,8 @@ export const events: Readonly<Record<string, Entry>> = {
 export const commands: Readonly<Record<string, Entry>> = {
   seekCmd: partial("seeks to the exact time; the tolerance is not used"),
   setPlayerPauseStateCmd: works,
-  setLicenseResultCmd: no("DRM content cannot play through this library on Roku"),
-  setLicenseResultErrorCmd: no("DRM content cannot play through this library on Roku"),
+  setLicenseResultCmd: no("the native license agent does not expose the challenge or accept JavaScript responses"),
+  setLicenseResultErrorCmd: no("the native license agent does not expose the challenge or accept JavaScript responses"),
   setFullScreenCmd: no("there is no separate full screen; size the Video with style"),
   setSourceCmd: works,
   setVolumeCmd: partial("0 mutes this video; any other value plays at full volume"),

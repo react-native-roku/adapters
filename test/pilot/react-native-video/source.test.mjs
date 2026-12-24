@@ -98,7 +98,7 @@ test("reports content Roku cannot play as an error, not a crash", () => {
   assert.equal(
     code(
       plain("https://cdn.invalid/a.m3u8", {
-        drm: { type: "widevine", licenseServer: "https://l.invalid" },
+        drm: { type: "fairplay", licenseServer: "https://l.invalid" },
       }),
     ),
     "C30_VIDEO_DRM",
@@ -192,4 +192,29 @@ test("an opaque URL may have a format from the caller, but an unsupported declar
   assert.equal(resolveVideoFormat("https://example.invalid/play", undefined, "mp4"), "mp4");
   assert.equal(resolveVideoFormat("https://example.invalid/play", "webm", "mp4"), undefined);
   assert.equal(resolveVideoFormat("https://example.invalid/live.m3u8", undefined, "mp4"), "hls");
+});
+
+test("simple DRM uses the native agent and keeps license fields separate from media headers", () => {
+  const uri = "https://fixture.invalid/movie.mpd";
+  const licenseServer = "https://fixture.invalid/license";
+  for (const type of ["widevine", "playready"]) {
+    const drm = {type, licenseServer, headers:[], useExternalGetLicense: false, contentId:undefined};
+    const result = resolveSource(plain(uri, {drm}));
+    assert.deepEqual(result.source, {uri, format:"dash", drmParams:{keySystem:type,licenseServerURL:licenseServer}});
+    assert.notEqual(sourceIdentity(result),sourceIdentity(resolveSource(plain(uri))));
+  }
+});
+
+test("rejects manual licensing, unknown systems and extra options before sending any request", () => {
+  const uri = "https://fixture.invalid/movie.mpd";
+  for (const field of [
+    {type:"clearkey"}, {licenseServer:undefined}, {licenseServer:"pkg:/secret"}, {licenseServer:"https://"},
+    {headers:[{key:"Authorization",value:"secret"}]}, {multiDrm:true}, {certificateUrl:"secret"},
+    {contentId:"secret"}, {useExternalGetLicense:true}, {getLicense:()=>assert.fail("unexpected JS license request")},
+  ]) {
+    const drm = {type:"widevine",licenseServer:"https://fixture.invalid/license",...field};
+    const result = resolveSource(plain(uri,{drm}));
+    assert.equal(result.code, "C30_VIDEO_DRM");
+    assert.doesNotMatch(JSON.stringify(result),/secret|fixture.invalid/);
+  }
 });

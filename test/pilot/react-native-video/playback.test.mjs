@@ -229,12 +229,12 @@ test("an error ends the playing state and any seek in progress", () => {
   assert.equal(t.events[1][0], "onPlaybackRateChange");
 });
 
-test("a source that cannot play reports onVideoError at start and warns once", () => {
+test("a JS license callback reports onVideoError at start and warns once", () => {
   const warnings = [];
   console.warn = (...args) => warnings.push(args.join(" "));
   for (let i = 0; i < 2; i++) {
     const t = setup({
-      source: src({ drm: { type: "widevine", licenseServer: "https://l.invalid" } }),
+      source: src({ drm: { type: "widevine", licenseServer: "https://l.invalid", useExternalGetLicense: true } }),
     });
     t.playback.start();
     assert.equal(t.events.length, 1);

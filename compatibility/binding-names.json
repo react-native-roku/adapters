@@ -305,6 +305,8 @@
     "react-native-roku/primitives#DownloadedVideoRanges",
     "react-native-roku/primitives#NativeVideoErrorDetails",
     "react-native-roku/primitives#SceneBufferingStatus",
+    "react-native-roku/primitives#SceneDrmParams",
+    "react-native-roku/primitives#SceneGraphVideo#drmParams",
     "react-native-roku/primitives#SceneGraphVideo#maxBandwidth",
     "react-native-roku/primitives#SceneGraphVideo#minBandwidth",
     "react-native-roku/primitives#SceneGraphVideo#onBufferingStatus",
@@ -315,15 +317,18 @@
     "react-native-roku/primitives#SceneVideoObserverProps",
     "react-native-roku/primitives#SceneVideoObserverRef",
     "react-native-roku/primitives#SceneVideoSource",
+    "react-native-roku/primitives#SceneVideoSource#drmParams",
     "react-native-roku/primitives#SceneVideoTrack",
     "react-native-roku/primitives#VideoObservation",
     "react-native-roku/primitives#VideoSnapshot",
     "react-native-roku/primitives#VideoState",
     "react-native-roku/primitives#createVideoFailureReporter",
     "react-native-roku/primitives#resolveVideoFormat",
+    "react-native-roku/primitives#resolveVideoFormat#drmParams",
     "react-native-roku/primitives#videoEndedBeforePlayback",
     "react-native-roku/primitives#videoReady",
     "react-native-roku/primitives#videoSourceError",
+    "react-native-roku/primitives#videoSourceError#drmParams",
     "react-native-roku/primitives#videoTracks"
   ]
 }

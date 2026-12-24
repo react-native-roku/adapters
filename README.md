@@ -77,6 +77,15 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   sidecars are skipped. `maxBitRate` rounds down to whole kbps. Use zero
   for no cap. Changing the cap or file list replaces the current content.
 
+  For native Widevine, enable `"widevine": true` in `roku.config.json` and
+  rebuild. Use `source.drm` with `type: DRMType.WIDEVINE` and an HTTPS
+  `licenseServer`. Native PlayReady is deprecated and limited to UK Streaming
+  Store apps. See [Roku content protection](https://developer.roku.com/dev/docs/content-protection).
+  The platform handles the license exchange. A JavaScript `getLicense`,
+  unsupported system, malformed endpoint or custom license headers produce
+  `onError` with `error.errorCode === "C30_VIDEO_DRM"` before playback.
+  Field mapping alone cannot establish decryption.
+
 - **Expo Router** uses Expo's entry and hooks with the companion's route discovery.
   Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need
   migration. Check repeated query values and use a regular Stack with headers hidden.

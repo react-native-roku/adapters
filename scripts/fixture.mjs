@@ -26,7 +26,7 @@ import {
 } from "./catalog.mjs";
 import { verify, verifyVideo } from "./verify.mjs";
 import { expand, checkPilotLock } from "./pilot.mjs";
-import { pack, exceptions, integrity } from "./companion.mjs";
+import { pack, exceptions, integrity, snapshotPeerRule } from "./companion.mjs";
 import { prepareRenderer } from "./renderer.mjs";
 import { behavior } from "./behavior.mjs";
 
@@ -174,11 +174,13 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
     nodeLinker: "hoisted",
     autoInstallPeers: false,
   };
-  if (experiment && !videoOnly) {
-    const css = experiment.localPackages["react-native-css-interop"];
-    workspace.peerDependencyRules = {
-      allowedVersions: { [css.name + "@" + css.version + ">react-native-roku"]: experiment.rendererVersion },
-    };
+  if (experiment) {
+    const allowedVersions = snapshotPeerRule(experiment);
+    if (!videoOnly) {
+      const css = experiment.localPackages["react-native-css-interop"];
+      allowedVersions[css.name + "@" + css.version + ">react-native-roku"] = experiment.rendererVersion;
+    }
+    if (Object.keys(allowedVersions).length) workspace.peerDependencyRules = { allowedVersions };
   }
   write("pnpm-workspace.yaml", workspace);
   if (host === "tv") copyFileSync(resolve(root, "scripts/tv-hook.cjs"), resolve(app, ".pnpmfile.cjs"));

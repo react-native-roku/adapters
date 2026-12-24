@@ -384,13 +384,43 @@
       ]
     },
     "overlay-select": {
-      "status": "host"
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
     },
     "reopen-three": {
-      "status": "host"
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
     },
     "subtitle-track": {
-      "status": "host"
+      "status": "tv",
+      "devices": [
+        {
+          "model": "4850X",
+          "os": "16.0.4"
+        },
+        {
+          "model": "3840R",
+          "os": "16.0.4"
+        }
+      ]
     }
   },
   "expo-router": {

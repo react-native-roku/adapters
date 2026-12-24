@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { root, packages, libraries, matrix, plan } from "../scripts/catalog.mjs";
+import { developmentRenderer, root, packages, libraries, matrix, plan } from "../scripts/catalog.mjs";
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
 import { tmpdir } from "node:os";
-import { checkRelativeImports, pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
+import { snapshotPeerRule, checkRelativeImports, pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
 import { checkPilotLock } from "../scripts/pilot.mjs";
 
 test("pilot keeps only the remaining alias and all source paths are local", () => {
@@ -143,4 +143,15 @@ test("companion sources must stay on the renderer's binding import list", () => 
   const file = (path) => new Map([["binding.ts", Buffer.from(`export * from "${path}"`)]]);
   checkRelativeImports(file(allowed[0]), allowed);
   assert.throws(() => checkRelativeImports(file("react-native-roku/media"), allowed), /outside the binding contract/);
+});
+
+test("only the pinned pre-release snapshot may exercise the next video API", () => {
+  const build = { name, snapshot: true, version: "0.88.0-rc.0", commit: developmentRenderer.commit,
+    rendererVersion: "0.88.4-rc.1", rendererRange: ">=0.88.4-rc.2 <0.89.0-0" };
+  assert.deepEqual(snapshotPeerRule(build), {
+    "@react-native-roku/adapters@0.88.0-rc.0>react-native-roku": "0.88.4-rc.1",
+  });
+  for (const patch of [{ name:"other" }, { snapshot:false }, { commit:"other" },
+    { rendererVersion:"0.88.4-rc.0" }, { rendererRange:">=0.88.4-rc.3" }])
+    assert.deepEqual(snapshotPeerRule({...build,...patch}), {});
 });

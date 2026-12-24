@@ -218,9 +218,21 @@ export function pack(directory, archive, profile, pin = renderer) {
     rendererIntegrity,
     commit: provenance.commit,
     rendererVersion: pin.version,
+    rendererRange: pkg.peerDependencies["react-native-roku"],
+    snapshot: provenance.mode === "snapshot",
     companion,
     companionIntegrity: result.integrity,
     fields,
     profile,
   };
+}
+
+// Pre-release snapshots can contain the next API before the version changes.
+// Only the exact, verified development snapshot may stand in for that release
+// in the local fixture. Never lower the peer advertised by the package.
+export function snapshotPeerRule(build) {
+  if (!build.snapshot || build.commit !== renderer.commit ||
+      build.name !== name || build.rendererVersion !== "0.88.4-rc.1" ||
+      build.rendererRange !== ">=0.88.4-rc.2 <0.89.0-0") return {};
+  return { [name + "@" + build.version + ">react-native-roku"]: build.rendererVersion };
 }

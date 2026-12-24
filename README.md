@@ -2,6 +2,14 @@
 
 For the beta SDK on Roku OS 16 or later. Sideload only.
 
+## Unreleased video support
+
+The development binding now requires the scoped video API. Its provisional
+renderer floor is 0.88.4-rc.2. The package versions below describe the previous
+preview. Neither version has been advanced in this checkout. The local
+consumer test accepts the verified development snapshot with its current
+version label. This exception is confined to the fixture.
+
 ## Moving from 0.88.4-rc.0
 
 Replace scoped aliases and overrides with the original libraries, except for

@@ -6,6 +6,7 @@
   "developmentRenderer": {
     "version": "0.88.4-rc.1",
     "commit": "8cb2b2ffcfe556dd98fbe6a680d04a6ad61f093e",
+    "contentSha256": "c85381084e39a2fd1f164af9325ddb3521eeacbc66b870eaa939514f53002e51",
     "integrity": "sha512-J45OFUrjIYYeBUDMGbCoZj1EZiGZ9Mt59A1qRZEtfr0GqEZJIleZYvnBo+oPgx8ijMxY/nSQb6u9pJ+bmb70qw=="
   },
   "sources": {

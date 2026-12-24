@@ -125,7 +125,7 @@ test("the install must resolve both reviewed local archives", () => {
   assert.throws(() => check(lock + "  tarball: https://example.org/a.tgz"));
 });
 
-test("reject an unreviewed renderer before reading any archive members", (t) => {
+test("reject an unreviewed renderer before packing adapters", (t) => {
   const dir = mkdtempSync(resolve(tmpdir(), "adapter-integrity-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const archive = resolve(dir, "bad.tgz");

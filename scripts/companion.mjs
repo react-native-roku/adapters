@@ -1,6 +1,6 @@
 // Build the companion from the same registrations used by the preview checks.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
@@ -15,6 +15,18 @@ export const fields = { binding: 1, ...extra, libraries: developmentLibraries };
 export const targets = Object.keys(fields.libraries);
 export const exceptions = Object.keys(packages).filter((key) => !targets.includes(key) && !withoutBinding.includes(key));
 export const integrity = (file) => "sha512-" + createHash("sha512").update(readFileSync(file)).digest("base64");
+
+// Gzip headers vary across operating systems. Source pins cover the clean
+// commit and the names, modes and hashes of every file in the package.
+// Registry tarballs and explicit qualification overrides still use exact SRI.
+export function matchesRenderer(file, pin) {
+  if (!pin.contentSha256) return integrity(file) === pin.integrity;
+  const result = spawnSync("python3", ["-B", "-m", "scripts.renderer_manifest", file, pin.commit, pin.version], {
+    cwd: root, encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  return result.status === 0 && result.stdout.trim() === pin.contentSha256;
+}
 
 // Resolve against the archive allowlist. Bundlers erase broken type imports
 // and a checkout can contain files that never reach the consumer.
@@ -129,7 +141,7 @@ export function pack(directory, archive, profile) {
   const rendererIntegrity = integrity(runtime);
   const { ROKU_RENDERER_COMMIT: commit, ROKU_RENDERER_INTEGRITY: digest } = process.env;
   assert.equal(Boolean(commit), Boolean(digest), "Supply both the renderer commit and integrity");
-  assert.equal(rendererIntegrity, digest || renderer.integrity, "Renderer integrity mismatch");
+  assert.ok(digest ? rendererIntegrity === digest : matchesRenderer(runtime, renderer), "Renderer integrity mismatch");
   const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
   assert.ok(
     provenance.name === "react-native-roku" &&

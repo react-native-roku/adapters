@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { developmentRenderer as pin, root } from "./catalog.mjs";
-import { integrity } from "./companion.mjs";
+import { matchesRenderer } from "./companion.mjs";
 
 const source = "https://github.com/react-native-roku/react-native-roku.git";
 
@@ -22,14 +22,14 @@ export function snapshot(directory, commit, archive) {
 export function prepareRenderer(renderer = pin, output = resolve(root, "reports"), build = snapshot) {
   mkdirSync(output, { recursive: true });
   const target = resolve(output, "renderer.tgz");
-  if (existsSync(target) && integrity(target) === renderer.integrity) return target;
+  if (existsSync(target) && matchesRenderer(target, renderer)) return target;
   const dir = mkdtempSync(resolve(output, "renderer-"));
   try {
     const checkout = resolve(dir, "checkout");
     mkdirSync(checkout);
     const file = resolve(dir, "renderer.tgz");
     build(checkout, renderer.commit, file);
-    assert.equal(integrity(file), renderer.integrity, "Snapshot differs from compatibility/catalog.json");
+    assert.ok(matchesRenderer(file, renderer), "Snapshot differs from compatibility/catalog.json");
     renameSync(file, target);
     return target;
   } finally {

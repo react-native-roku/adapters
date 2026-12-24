@@ -2,21 +2,31 @@ import { SharedRef, UnavailabilityError } from "expo-modules-core";
 import { Image as Poster, type ImageSourcePropType } from "react-native-roku/image";
 import { RokuHostError } from "react-native-roku/scene";
 
-// Expo passes a shared image's numeric ID to the view. Retain only the
-// resolved source until release. The Poster owns decoding and caching.
+// Expo passes a numeric ID to the view. Its hooks release references, but
+// callers of loadAsync can also let them be garbage collected.
 let nextID = 0;
-const sources = new Map<number, string>();
+const sources = new Map<number, WeakRef<{ uri: string }> | string>();
 export function sourceForView(value: ImageSourcePropType | undefined) {
-  return typeof value === "number" ? sources.get(value) : value;
+  if (typeof value !== "number") return value;
+  const entry = sources.get(value);
+  return typeof entry === "string" ? entry : entry?.deref()?.uri;
 }
 
 class ImageRef extends SharedRef<"image"> {
   nativeRefType = "image";
   readonly __expo_shared_object_id__ = ++nextID;
   readonly mediaType = null;
+  readonly #source: { uri: string };
   constructor(uri: string, readonly width: number, readonly height: number, readonly scale: number) {
     super();
-    sources.set(this.__expo_shared_object_id__, uri);
+    this.#source = { uri };
+    const id = this.__expo_shared_object_id__;
+    // Some hosts lack finalizers. Reclaim dead IDs in batches.
+    if (id % 32 === 0) {
+      for (const [key, entry] of sources)
+        if (typeof entry !== "string" && !entry.deref()) sources.delete(key);
+    }
+    sources.set(id, typeof WeakRef === "function" ? new WeakRef(this.#source) : uri);
   }
   release() {
     sources.delete(this.__expo_shared_object_id__);

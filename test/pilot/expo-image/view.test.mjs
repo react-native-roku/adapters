@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
@@ -23,6 +24,8 @@ const result = await req("esbuild").build({
       require(${path(image.nativeComponents.ViewManagerAdapter_ExpoImage)}).default());
     require(${path(libraries["expo-modules-core"].setup)}).default();
     export const images = require("expo-image");
+    export const native = require("expo-modules-core").requireNativeModule("ExpoImage");
+    export const lookup = require(${path(image.nativeModules.ExpoImage)}).sourceForView;
   ` },
   plugins: [rokuPlugin({ root })],
   define: { __DEV__: "false", "process.env.NODE_ENV": '"production"' },
@@ -30,9 +33,9 @@ const result = await req("esbuild").build({
   mainFields: ["react-native", "module", "main"], write: false, metafile: true,
 });
 assert.ok(Object.keys(result.metafile.inputs).some(file => file.endsWith("expo-image/build/Image.js")));
-const { images, createElement, createNativeRoot, RecordingSceneGraph } = await import(
-  "data:text/javascript;base64," + Buffer.from(result.outputFiles[0].text + "\n//# sourceURL=expo-image-test.mjs").toString("base64")
-);
+const bundle = "data:text/javascript;base64," +
+  Buffer.from(result.outputFiles[0].text + "\n//# sourceURL=expo-image-test.mjs").toString("base64");
+const { images, createElement, createNativeRoot, RecordingSceneGraph } = await import(bundle);
 
 const { Image, ImageBackground } = images;
 
@@ -92,4 +95,33 @@ test("the installed Image and ImageBackground receive a single load end from eac
     root.unmount();
   }
   assert.equal(scene.listenerCount, 0);
+});
+
+test("dropping an ImageRef releases its source even without explicit release", () => {
+  const child = spawnSync(process.execPath, ["--expose-gc", "--input-type=module"], {
+    encoding: "utf8",
+    input: `
+      import assert from "node:assert/strict";
+      import { setImmediate as turn } from "node:timers/promises";
+      const { native, lookup } = await import("${bundle}");
+      const make = () => new native.Image("pkg:/still.png", 32, 18, 1);
+      const held = make();
+      const discarded = make().__expo_shared_object_id__;
+      assert.equal(lookup(discarded), "pkg:/still.png");
+      for (let i = 0; i < 5 && lookup(discarded); i++) {
+        await turn();
+        global.gc();
+      }
+      assert.equal(lookup(discarded), undefined);
+      assert.equal(lookup(held.__expo_shared_object_id__), "pkg:/still.png");
+      held.release();
+      assert.equal(lookup(held.__expo_shared_object_id__), undefined);
+      globalThis.WeakRef = undefined;
+      const manual = make();
+      assert.equal(lookup(manual.__expo_shared_object_id__), "pkg:/still.png");
+      manual.release();
+      assert.equal(lookup(manual.__expo_shared_object_id__), undefined);
+    `,
+  });
+  assert.equal(child.status, 0, child.stderr);
 });

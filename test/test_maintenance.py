@@ -61,7 +61,9 @@ class MaintenanceTest(unittest.TestCase):
                 for file in maintain.FILES[1:]:
                     (cwd / file).write_text("new graph\n")
 
-        diff = maintain.validate(matrix, record)
+        with patch.object(maintain, "require_clean_checkout") as clean:
+            diff = maintain.validate(matrix, record)
+            clean.assert_called_once_with()
         self.assertEqual([x[6:] for x in diff.splitlines() if x.startswith("+++ b/")], maintain.FILES)
         self.assertEqual([a[2:] for a in calls if a[0] == "node"],
                          [("lock", "candidate"), ("audit", "candidate"),

@@ -14,7 +14,7 @@ pnpm add -E react-native-roku@0.88.4-rc.1 @react-native-roku/adapters@0.88.0-rc.
 
 Both packages follow the React Native minor. The companion uses its own
 patch counter within that line. Version 0.88.0-rc.0 targets the 0.88
-renderer from 0.88.4-rc.0 onward, including release candidates. The renderer
+renderer from 0.88.4-rc.1 onward, including release candidates. The renderer
 checks prereleases within the line. npm may require updating the peer floor
 for a later patch’s prerelease.
 
@@ -150,3 +150,18 @@ AsyncStorage, pass the monorepo root. Review the changed checkout, including
 untracked files. No commit, network request or push is required. Only
 `binding` rows are eligible. Keep changes in this repository and regenerate
 from a fresh checkout instead of maintaining a separate fork branch.
+
+## Checking a change before a release
+
+Run `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm check`.
+The published profile keeps its released aliases. The other three build a
+clean renderer snapshot from the exact Git commit in
+`compatibility/catalog.json`, check its integrity, then pack and test the
+current adapters. `pnpm renderer:prepare` runs just the fetch and build.
+Publish the renderer **source branch** before submitting an adapter change
+that depends on it. Neither package needs to be on npm for this check.
+
+The package peer floor comes from the named imports in the shipped files.
+`compatibility/binding-names.json` records the first release of each export
+across the renderer tags and the reviewed snapshot, in release order.
+Type imports count too. A missing name stops the pack.

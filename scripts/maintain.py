@@ -23,13 +23,17 @@ def review_diff(before, after):
         fromfile="a/" + name, tofile="b/" + name)) for name in FILES)
 
 
+def require_clean_checkout():
+    subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=True)
+
+
 def validate(matrix, run=subprocess.run, renderer=None, scan_root=None, notes=None):
     before = {file: (ROOT / file).read_text() for file in FILES}
     with tempfile.TemporaryDirectory(prefix="roku-weekly-") as directory:
+        require_clean_checkout()
         scratch = Path(directory)
         # The package allowlist comes from git ls-files, including for a
         # candidate discovered by the weekly job.
-        subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=True)
         subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(scratch)], check=True)
         subprocess.run(["git", "remote", "remove", "origin"], cwd=scratch, check=True)
         (scratch / MATRIX).write_text(json.dumps(matrix, indent=2) + "\n")
@@ -180,8 +184,8 @@ def main(renderer=None, scan_root=None):
             if notes:
                 status += "\n\n" + "\n".join(notes)
     finally:
-        scope = (f"{len(LIBRARIES.keys() | DEVELOPMENT.keys())} companion targets with the local renderer" if renderer else
-                 f"{len(LIBRARIES)} companion targets with the released preview")
+        source = "local" if renderer else "pinned"
+        scope = f"{len(LIBRARIES.keys() | DEVELOPMENT.keys())} companion targets with the {source} renderer"
         summary = dashboard(rows, patches, "Patch review covers " + scope + ".\n\n" + status)
         if releases:
             summary += "\n## Published packages\n\n" + registry_summary(releases) + " See `registry.json` for each tag.\n"

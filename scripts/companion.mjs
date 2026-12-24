@@ -6,6 +6,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
 import { developmentLibraries, withoutBinding, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
 import { deepImports } from "./ownership.mjs";
+import { rendererPeer } from "./rendererPeer.mjs";
 import ts from "@typescript/typescript6";
 import paths from "../pilot/paths.json" with { type: "json" };
 
@@ -35,7 +36,7 @@ export function checkRelativeImports(files, bindingImports) {
   }
 }
 
-export function manifest(profile) {
+export function manifest(profile, files = companionSources()) {
   const { peers, companion } = plan(profile, "rn", true);
   assert.ok(companion, "Expected a companion profile");
   return {
@@ -55,7 +56,7 @@ export function manifest(profile) {
       },
     },
     peerDependencies: {
-      "react-native-roku": ">=0.88.4-rc.0 <0.89.0-0",
+      "react-native-roku": rendererPeer(files),
       ...Object.fromEntries(Object.entries(peers).map(([key, version]) => [key, "~" + version])),
     },
     peerDependenciesMeta: Object.fromEntries(["react-native-roku", ...targets].map((key) => [key, { optional: true }])),
@@ -91,24 +92,7 @@ export function supportInventory(files, profile) {
   return rows;
 }
 
-export function pack(directory, archive, profile) {
-  const source = resolve(directory, "source");
-  mkdirSync(source);
-  const runtime = resolve(directory, "renderer.tgz");
-  copyFileSync(archive, runtime);
-  const rendererIntegrity = integrity(runtime);
-  const { ROKU_RENDERER_COMMIT: commit, ROKU_RENDERER_INTEGRITY: digest } = process.env;
-  assert.equal(Boolean(commit), Boolean(digest), "Supply both the renderer commit and integrity");
-  assert.equal(rendererIntegrity, digest || renderer.integrity, "Renderer integrity mismatch");
-  const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
-  assert.ok(
-    provenance.name === "react-native-roku" &&
-      provenance.version === renderer.version &&
-      provenance.clean === true &&
-      provenance.commit === (commit || renderer.commit),
-    "Use a clean, reviewed renderer archive",
-  );
-  const pkg = manifest(profile);
+function companionSources() {
   const files = new Map();
   const add = (path, bytes) => {
     assert.ok(!files.has(path), "Duplicate adapter file " + path);
@@ -134,6 +118,29 @@ export function pack(directory, archive, profile) {
   for (const key of folders) assert.ok(files.has(key + "/roku/LICENSE"), "Missing license " + key);
   assert.ok(tracked.includes("pilot/project.mjs"));
   add("project.mjs", readFileSync(resolve(root, "pilot/project.mjs")));
+  return files;
+}
+
+export function pack(directory, archive, profile) {
+  const source = resolve(directory, "source");
+  mkdirSync(source);
+  const runtime = resolve(directory, "renderer.tgz");
+  copyFileSync(archive, runtime);
+  const rendererIntegrity = integrity(runtime);
+  const { ROKU_RENDERER_COMMIT: commit, ROKU_RENDERER_INTEGRITY: digest } = process.env;
+  assert.equal(Boolean(commit), Boolean(digest), "Supply both the renderer commit and integrity");
+  assert.equal(rendererIntegrity, digest || renderer.integrity, "Renderer integrity mismatch");
+  const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
+  assert.ok(
+    provenance.name === "react-native-roku" &&
+      provenance.version === renderer.version &&
+      provenance.clean === true &&
+      provenance.commit === (commit || renderer.commit),
+    "Use a clean, reviewed renderer archive",
+  );
+  const files = companionSources();
+  const pkg = manifest(profile, files);
+  const add = (path, bytes) => files.set(path, bytes);
   const bindingImports = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/build/bindingImports.json"]));
   checkRelativeImports(files, bindingImports);
   add("LICENSE", readFileSync(resolve(root, "LICENSE")));

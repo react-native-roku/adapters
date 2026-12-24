@@ -388,6 +388,9 @@
     },
     "reopen-three": {
       "status": "host"
+    },
+    "subtitle-track": {
+      "status": "host"
     }
   },
   "expo-router": {

@@ -20,6 +20,6 @@
   "react-native-screens": ["render"],
   "react-native-svg": ["render"],
   "react-native-worklets": ["scheduleOnRN"],
-  "react-native-video": ["play-pause-resume", "seek-end", "overlay-select", "reopen-three"],
+  "react-native-video": ["play-pause-resume", "seek-end", "overlay-select", "reopen-three", "subtitle-track"],
   "expo-router": ["push-back"]
 }

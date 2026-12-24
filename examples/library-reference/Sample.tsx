@@ -9,7 +9,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import { Screen } from "react-native-screens";
 import Svg, { Circle } from "react-native-svg";
 import Video from "react-native-video";
-import { OverlaySelect, ReopenClip } from "./VideoChecks";
+import { OverlaySelect, ReopenClip, Sidecar } from "./VideoChecks";
 import { still } from "./checks";
 
 const size = { width: 320, height: 180 };
@@ -84,6 +84,7 @@ export function Sample({ library, operation, finish }) {
     case "react-native-screens": return <Screen activityState={2} style={size}><Text style={label}>Active screen</Text></Screen>;
     case "react-native-svg": return <Svg width={180} height={180}><Circle cx={90} cy={90} r={75} fill="#79e9c4" /></Svg>;
     case "react-native-video":
+      if (operation === "subtitle-track") return <Sidecar finish={finish} />;
       if (operation === "overlay-select") return <OverlaySelect finish={finish} />;
       if (operation === "reopen-three") return <ReopenClip finish={finish} />;
       return <Clip operation={operation} finish={finish} />;

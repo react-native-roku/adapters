@@ -111,6 +111,17 @@ async function video(operation) {
   emit("duration", 8);
   emit("state", "playing");
   position(1);
+  if (operation === "subtitle-track") {
+    const track = { Language:"eng", Description:"English", TrackName:"pkg:/captions.srt" };
+    assert.deepEqual(node.fields.content.fields.subtitleTracks, [track]);
+    emit("availableSubtitleTracks", [track]);
+    await until(() => node.fields.subtitleTrack === track.TrackName && !node.fields.suppressCaptions, "sidecar selection");
+    emit("currentSubtitleTrack", track.TrackName);
+    await until(() => lines.some(l => l.startsWith("CLIP captions ") && l.includes('"selected":true')), "selected subtitle");
+    position(2);
+    await line("CLIP subtitle selected 2");
+    return;
+  }
   if (operation === "overlay-select") {
     await focus("clip-overlay");
     app.select();

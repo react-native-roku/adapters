@@ -31,7 +31,7 @@ for (const mode of modes(directory, selected)) {
   if (!hostOnly) {
     const { zip, warnings } = await buildRokuProject(root);
     console.log(warnings);
-    execFileSync("zip", ["-q", zip, "clip.mp4", "still.png"], { cwd: source });
+    execFileSync("zip", ["-q", zip, "clip.mp4", "still.png", "captions.srt"], { cwd: source });
     copyFileSync(zip, resolve(directory, mode + ".zip"), constants.COPYFILE_EXCL);
     if (mode === "pair") copyFileSync(zip, resolve(directory, routerMode(root) + ".zip"), constants.COPYFILE_EXCL);
   }

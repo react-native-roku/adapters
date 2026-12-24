@@ -83,3 +83,27 @@ export function ReopenClip({ finish }) {
     </Pressable>}
   </View>;
 }
+
+const sidecar = {
+  ...clip,
+  textTracks: [{ title: "English", language: "en", type: "application/x-subrip", uri: "pkg:/captions.srt" }],
+};
+
+// A selected track is a decoder observation. Visibility also depends on
+// the user's caption setting, which this example never changes.
+export function Sidecar({ finish }) {
+  const selected = useRef(false);
+  function tracks({ textTracks }) {
+    console.log("CLIP captions " + JSON.stringify(textTracks));
+    selected.current = textTracks.some(track => track.selected && track.title === "English" && /^(eng|en)$/i.test(track.language));
+  }
+  function progress({ currentTime }) {
+    if (selected.current && currentTime >= 1.5) {
+      console.log("CLIP subtitle selected " + currentTime);
+      finish(true, "English selected");
+    }
+  }
+  return <Video source={sidecar} style={size} controls={false} focusable={false} muted
+    selectedTextTrack={{ type: "index", value: 0 }} onTextTracks={tracks}
+    onProgress={progress} onEnd={() => finish(false)} onError={() => finish(false)} />;
+}

@@ -28,3 +28,25 @@ test("imports are unique, qualified by entry and unaffected by comments or other
   `);
   assert.deepEqual([...names], ["react-native-roku/image#Image", "react-native-roku/image#Source", "react-native-roku/drawing#Image"]);
 });
+
+test("a new field in a helper raises the generated peer without aging the original name", async () => {
+  const { nameLedger } = await import("../scripts/bindingReport.mjs");
+  const history = nameLedger({
+    levels: { 1: "0.88.4-rc.1" },
+    entries: {
+      "react-native-roku/primitives": {
+        View: { since: "0.88.4-rc.0", fields: { mode: "0.88.4-rc.2" } },
+      },
+    },
+  });
+  const files = new Map([
+    ["view.tsx", 'import { View as Surface } from "react-native-roku/primitives"; import { props } from "./props"; <Surface {...props}/>'],
+    ["props.ts", 'export const props = { label: "mode" };'],
+  ]);
+  const range = () => rendererPeer(files, history, "0.88.4-rc.1", 1);
+  assert.equal(range(), ">=0.88.4-rc.1 <0.89.0-0");
+  files.set("props.ts", 'export const props = { ["mode"]: "auto" };');
+  assert.equal(range(), ">=0.88.4-rc.2 <0.89.0-0");
+  files.set("view.tsx", 'import * as Views from "react-native-roku/primitives";');
+  assert.equal(range(), ">=0.88.4-rc.2 <0.89.0-0");
+});

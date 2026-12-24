@@ -12,8 +12,11 @@ export function nameLedger(report) {
     (ledger[since] ??= []).push("binding#" + level);
   }
   for (const [entry, names] of Object.entries(report.entries)) {
-    for (const [name, { since }] of Object.entries(names)) {
-      (ledger[since] ??= []).push(entry + "#" + name);
+    for (const [name, { since, fields }] of Object.entries(names)) {
+      const key = entry + "#" + name;
+      (ledger[since] ??= []).push(key);
+      for (const [member, version] of Object.entries(fields ?? {}))
+        (ledger[version] ??= []).push(key + "#" + member);
     }
   }
   // Release candidates precede stable versions of the same patch.

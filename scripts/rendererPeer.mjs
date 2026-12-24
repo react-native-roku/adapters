@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { rendererImports } from "../compatibility/bindingNames.mjs";
+import { bindingMembers, rendererImports } from "../compatibility/bindingNames.mjs";
 export { rendererImports };
 import introductions from "../compatibility/binding-names.json" with { type: "json" };
 import { developmentRenderer } from "./catalog.mjs";
@@ -10,17 +10,22 @@ export function rendererPeer(files, ledger = introductions, version = developmen
   const [major, minor] = version.split(".");
   const line = major + "." + minor + ".";
   const required = new Set(level === undefined ? [] : ["binding#" + level]);
+  const members = new Set();
   for (const [path, bytes] of files) {
     if (!/\.[cm]?[jt]sx?$/.test(path)) continue;
-    for (const name of rendererImports(path, bytes.toString())) required.add(name);
+    const source = bytes.toString();
+    for (const name of rendererImports(path, source)) required.add(name);
+    for (const field of bindingMembers(path, source)) members.add(field);
   }
   let floor = line + "0";
-  const namespaces = new Set([...required].filter((name) => name.endsWith("#*")));
+  const imports = new Set(required);
   for (const [since, exports] of Object.entries(ledger)) {
     for (const key of exports) {
-      const wildcard = key.slice(0, key.lastIndexOf("#")) + "#*";
-      const used = required.delete(key);
-      if (!used && !namespaces.has(wildcard)) continue;
+      const [entry, name, field] = key.split("#");
+      const wildcard = entry + "#*";
+      if (!imports.has(entry + "#" + name) && !imports.has(wildcard)) continue;
+      if (field !== undefined && !members.has(field)) continue;
+      required.delete(key);
       required.delete(wildcard);
       if (since.startsWith(line)) floor = since;
     }

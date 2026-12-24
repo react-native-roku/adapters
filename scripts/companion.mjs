@@ -63,10 +63,6 @@ export function manifest(profile, files = companionSources()) {
     exports: {
       "./package.json": "./package.json",
       "./tsconfig.json": "./tsconfig.json",
-      "./video": {
-        types: "./react-native-video/roku/public.d.ts",
-        default: "./react-native-video/roku/index.tsx",
-      },
     },
     peerDependencies: {
       "react-native-roku": rendererPeer(files, undefined, undefined, fields.binding),

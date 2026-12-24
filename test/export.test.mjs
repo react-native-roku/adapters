@@ -3,7 +3,7 @@ import { globSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync, w
 import { tmpdir } from "node:os";
 import { basename, dirname, relative, resolve } from "node:path";
 import test from "node:test";
-import { fields, manifest } from "../scripts/companion.mjs";
+import { fields } from "../scripts/companion.mjs";
 import { libraries, root } from "../scripts/catalog.mjs";
 import { bindingSource, packageDirectory, writeBinding } from "../scripts/exportBinding.mjs";
 
@@ -22,11 +22,16 @@ test("upstream exports use only the companion's native sources and package-local
     mkdirSync(pkg);
     const file = resolve(pkg, "package.json");
     writeFileSync(file, JSON.stringify({ name, files: ["src"], peerDependencies: { react: "*" } }));
+    const tsconfig = resolve(pkg,"tsconfig.json");
+    if (name === "react-native-video")
+      writeFileSync(tsconfig, '{"compilerOptions":{"rootDir":"./src"},"exclude": ["lib"]}');
     writeBinding(name, pkg);
+    if (name === "react-native-video")
+      assert.deepEqual(JSON.parse(readFileSync(tsconfig)).exclude,["roku","lib"]);
     const result = JSON.parse(readFileSync(file));
     assert.deepEqual(result.files, ["src", "roku"]);
     assert.equal(result.peerDependencies.react, "*");
-    assert.equal(result.peerDependencies["react-native-roku"], manifest("baseline").peerDependencies["react-native-roku"]);
+    assert.equal(result.peerDependencies["react-native-roku"], name === "react-native-video" ? ">=0.88.4-rc.2 <0.89.0-0" : ">=0.88.4-rc.1 <0.89.0-0");
     assert.equal(result.peerDependenciesMeta["react-native-roku"].optional, true);
     assert.deepEqual(result["react-native-roku"], {
       binding: 1,
@@ -36,7 +41,7 @@ test("upstream exports use only the companion's native sources and package-local
     const expected = new Set();
     for (const path of globSync(["**/*.ts", "**/*.tsx", "LICENSE"], { cwd: source })) {
       if (name === "expo-image" && path === "public.d.ts") continue;
-      if (path === "coverage.ts" || path === "index.tsx") continue;
+      if (path === "coverage.ts") continue;
       expected.add(path);
       const original = readFileSync(resolve(source, path), "utf8");
       for (const [, helper] of original.matchAll(/"\.\.\/\.\.\/expo-shared\/(\w+\.ts)"/g)) {
@@ -46,9 +51,7 @@ test("upstream exports use only the companion's native sources and package-local
       let restored = readFileSync(resolve(exported, path), "utf8")
         .replaceAll(/"\.\/shared\/(classes|errors)\.ts"/g, '"../../expo-shared/$1.ts"');
       if (name === "react-native-video") {
-        restored = restored.replaceAll('from "../src/index"', 'from "react-native-video"')
-          .replaceAll('from "../src/', 'from "react-native-video/src/');
-        if (path === "RCTVideo.tsx") restored = restored.replaceAll('from "./public"', 'from "./index"');
+        restored = restored.replaceAll(/from (["'])\.\.\/src\//g, "from $1react-native-video/src/");
       }
       assert.equal(restored, original, name + "/" + path);
     }

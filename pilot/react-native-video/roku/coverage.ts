@@ -30,11 +30,11 @@ const androidOnly = no("an Android-only feature");
 /** Props of `VideoNativeProps` (the ViewProps it extends are passed to the view as usual). */
 export const props: Readonly<Record<string, Entry>> = {
   src: partial(
-    "plays the address, type, headers and start position; DRM reports onVideoError; ads, side-loaded text tracks and cropping are ignored (see src fields)",
+    "plays the address, type, headers and start position; DRM reports onVideoError. SRT and TTML sidecars are mapped. Ads and cropping are ignored (see src fields)",
   ),
   allowsExternalPlayback: no("AirPlay is an Apple feature"),
   disableFocus: androidOnly,
-  maxBitRate: no("not mapped to the Roku Video node yet"),
+  maxBitRate: partial("positive bits/s rounded down to whole kbps, 0 removes the cap. Changing the limit replaces content. Adaptive variant choice is unverified"),
   resizeMode: partial(
     "Roku fits video inside the view, which is 'contain'; cover and stretch show as contain",
   ),
@@ -43,7 +43,7 @@ export const props: Readonly<Record<string, Entry>> = {
   shutterColor: no("the Roku Video node has no shutter"),
   audioOutput: no("Roku does not choose between speaker and earpiece"),
   selectedTextTrack: partial(
-    "chooses among text tracks inside the stream by language, title or index; system uses Roku's caption setting; side-loaded tracks are not available",
+    "chooses reported tracks by language, title or index. Visibility follows device caption settings",
   ),
   selectedAudioTrack: works,
   selectedVideoTrack: no("Roku chooses the video quality by itself"),
@@ -104,7 +104,7 @@ export const srcFields: Readonly<Record<string, Entry>> = {
   drm: no("DRM content cannot play through this library on Roku; onVideoError reports it"),
   cmcd: androidOnly,
   textTracksAllowChunklessPreparation: androidOnly,
-  textTracks: no("side-loaded text tracks are not shown; tracks inside the stream are"),
+  textTracks: partial("maps SRT and TTML files with ISO 639-1 language. WebVTT sidecars are skipped"),
   ad: no("ad insertion is not available; the stream plays without ads"),
   minLoadRetryCount: androidOnly,
   bufferConfig: androidOnly,
@@ -143,7 +143,7 @@ export const events: Readonly<Record<string, Entry>> = {
   onTimedMetadata: no("the Roku Video node does not report timed metadata"),
   onAudioTracks: works,
   onTextTracks: partial(
-    "lists the text tracks inside the stream; side-loaded tracks are not available",
+    "lists native IDs and selection. Unreported tracks and cues are unavailable",
   ),
   onTextTrackDataChanged: iosOnly,
   onVideoTracks: no("Roku does not list video qualities"),

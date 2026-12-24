@@ -39,14 +39,35 @@ project only. Keep the other targets' TypeScript configurations unchanged.
 
 ## Migration details
 
-- **Video** keeps the original `react-native-video` API. For Roku ref methods,
-  events or a loader that follows `setSource`, move the component and extended
-  type imports to the companion in the Roku file. Keep standard types such as
-  `ReactVideoProps` in the original import. Video alone needs no build plugin.
+- **Video** uses the stock `react-native-video` component and `VideoRef`.
+  The beta `@react-native-roku/adapters/video` export and its extra props
+  have been removed. Video alone needs no build plugin. Use a compatible
+  renderer and wrap a single video in `SceneVideoObserver` for Roku detail.
 
-  ```ts
-  import Video, { type RokuVideoRef } from "@react-native-roku/adapters/video";
+  ```tsx
+  import Video, { type VideoRef } from "react-native-video";
+  import { SceneVideoObserver, type SceneVideoObserverRef } from "react-native-roku/primitives";
+
+  <SceneVideoObserver ref={observer} onObservation={onSample}
+    onLoad={({ snapshot, startPosition }) => onStart(snapshot, startPosition)}
+    onBufferingProgress={onPercent}>
+    <Video ref={video} source={source} onProgress={onProgress} />
+  </SceneVideoObserver>;
   ```
+
+  Replace `onRokuVideoObservation`, `onRokuLoad` and `onRokuBufferingProgress`
+  with the scope's three callbacks. Replace `onRokuProgress` with ordinary
+  `onProgress` and read `observer.current?.getDownloadedTimeRanges()`.
+  Move `hasActiveSource()` to the observer ref. Read bounded native codes
+  from `snapshot.error` and use `resolveVideoFormat` from the same renderer
+  entry for opaque sources. The library's loader gets the declared source.
+  For imperative `setSource`, keep its current URI in app state via
+  `onLoadStart`. The first presented frame clears the poster or loader.
+
+  SRT and TTML files in `source.textTracks` need a title, ISO 639-1 language
+  and file URI. Caption visibility follows the device setting. WebVTT
+  sidecars are skipped. `maxBitRate` rounds down to whole kbps. Use zero
+  for no cap. Changing the cap or file list replaces the current content.
 
 - **Expo Router** uses Expo's entry and hooks with the companion's route discovery.
   Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need

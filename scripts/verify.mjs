@@ -66,7 +66,14 @@ export async function verify(root, packages, companion, experiment) {
 ${experiment ? `import { internalNavigationEvents } from "expo-router/build/global-state/internalNavigationEvents";
 const stop: () => void = internalNavigationEvents.addListener("actionDispatched", () => {});
 stop();` : ""}
-import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "${experiment ? provider + "/video" : "react-native-video"}";
+${experiment ? `
+import Video, {Video as NamedVideo, type VideoRef} from "react-native-video";
+import {SceneVideoObserver, type SceneVideoObserverRef, resolveVideoFormat} from "react-native-roku/primitives";
+// @ts-expect-error The companion no longer exports a separate video entry.
+import type {RokuVideoRef} from "${provider}/video";
+` : `
+import Video, {Video as NamedVideo, type RokuVideoRef,resolveRokuVideoFormat} from "react-native-video";
+`}
 import { useCanGoBack, useCanDismiss, router, useRouter } from "expo-router";
 ${experiment ? `
 import { ExpoRoot, Stack, usePreventRemove } from "expo-router";
@@ -104,14 +111,28 @@ import { Image, ImageNativeModule, ImageRef, useImage } from "${experiment ? "ex
 import type {ComponentProps} from "react";
 type Assert<T extends true> = T;
 type Typed<T> = 0 extends (1 & T) ? false : true;
-type CheckVideo = Assert<Typed<RokuVideoRef>>;
+type CheckVideo = Assert<Typed<${experiment ? "VideoRef" : "RokuVideoRef"}>>;
 type CheckRouter = Assert<Typed<typeof ${experiment ? "ExpoRoot" : "RouterStore"}>>;
+${experiment ? `
+declare const ref: VideoRef;
+declare const observer: SceneVideoObserverRef;
+const active:boolean = observer.hasActiveSource();
+observer.getDownloadedTimeRanges();
+ref.seek(1);
+const props: ComponentProps<typeof SceneVideoObserver> = {onBufferingProgress: percent => percent.toFixed()};
+// @ts-expect-error Native observations stay off the library ref.
+ref.hasActiveSource();
+// @ts-expect-error Native observations stay off the library component.
+const foreign: ComponentProps<typeof Video> = {onRokuBufferingProgress: () => {}};
+resolveVideoFormat("x.mp4");
+` : `
 declare const ref: RokuVideoRef;
 const active:boolean = ref.hasActiveSource();
 ref.seek(1);
 const props:ComponentProps<typeof Video> = {onRokuBufferingProgress: percent => percent.toFixed()};
-const named: typeof Video = NamedVideo;
 resolveRokuVideoFormat("x.mp4");
+`}
+const named: typeof Video = NamedVideo;
 Image.loadAsync("x.jpg");
 Image.clearMemoryCache();
 Image.clearDiskCache();
@@ -243,7 +264,7 @@ import {RokuRouterProvider} from "expo-router";
       assert.ok(files.some((file) => file.startsWith("react-native-css-interop/")), bundler + " missing CSS Interop");
       assert.ok(result.warnings.some((w) => w.includes('react-native-css-interop declares react-native-roku peer "0.88.4-rc.0"')),
         bundler + " expected the published CSS Interop peer warning");
-      assert.ok(files.includes(provider + "/react-native-video/roku/index.tsx"), "Missing optional Video entry");
+      assert.ok(!files.includes(provider + "/react-native-video/roku/index.tsx"), "Unexpected Video wrapper");
       const picker = req.resolve("expo-document-picker").split("node_modules/").at(-1);
       const factory = experiment.fields.libraries["expo-document-picker"].nativeModules.ExpoDocumentPicker;
       assert.ok(files.includes(picker), bundler + " missing upstream picker");
@@ -308,22 +329,29 @@ export async function verifyVideo(root, { name }) {
     }`,
   );
   writeFileSync(resolve(root, "Extended.tsx"), `
-    import { useRef } from "react";
+    import { useRef, useState } from "react";
     import { Pressable, Text, View } from "react-native";
-    import Video, { type RokuVideoRef } from "${name}/video";
+    import Video, { type VideoRef } from "react-native-video";
+    import { SceneVideoObserver, type SceneVideoObserverRef } from "react-native-roku/primitives";
     export default function Extended() {
-      const ref = useRef<RokuVideoRef>(null);
+      const ref = useRef<VideoRef>(null);
+      const observer = useRef<SceneVideoObserverRef>(null);
+      const [address, setAddress] = useState("");
       function replace() {
         const player = ref.current;
-        if (!player?.hasActiveSource()) throw Error("No active source");
-        player.getDownloadedTimeRanges();
+        if (!player || !observer.current?.hasActiveSource()) throw Error("No active source");
+        observer.current.getDownloadedTimeRanges();
         player.setSource({uri:"https://fixture.invalid/second.mp4", type:"video/mp4"});
       }
       return <View>
         <Pressable nativeID="replace" onPress={replace}><Text>Replace</Text></Pressable>
-        <Video ref={ref} paused source={{uri:"https://fixture.invalid/first.mp4", type:"video/mp4"}}
-          style={{width:640,height:360}}
-          renderLoader={({source}) => <Text>{typeof source === "object" && source?.uri}</Text>} />
+        <SceneVideoObserver ref={observer} onObservation={event => {
+          if (event.kind === "frame") setAddress("presented " + event.snapshot.renderedPosition);
+        }}>
+          <Video ref={ref} paused source={{uri:"https://fixture.invalid/first.mp4", type:"video/mp4"}}
+            style={{width:640,height:360}} onLoadStart={event => setAddress(event.uri)}
+            renderLoader={() => <Text>{address}</Text>} />
+        </SceneVideoObserver>
       </View>;
     }`);
   const host = recordingHost(root, req("esbuild").buildSync);

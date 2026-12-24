@@ -1,7 +1,7 @@
-// Run with: node --test roku/*.test.mjs  (Node 24 or newer)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
+import binding from "./binding.mjs";
+const {
   chooseAudioTrack,
   chooseTextTrack,
   describeAudioTracks,
@@ -12,9 +12,10 @@ import {
   loadStartEvent,
   playbackRateEvent,
   progressEvent,
-  rokuAudioTracks,
-  rokuTextTracks,
-} from "../../../pilot/react-native-video/roku/events.ts";
+  videoTracks,
+} = binding;
+const rokuAudioTracks = (value) => videoTracks("audio", value);
+const rokuTextTracks = (value) => videoTracks("subtitle", value);
 
 test("progress reports the playhead, the duration and how far the download reaches", () => {
   assert.deepEqual(progressEvent(5, 100, undefined), {
@@ -67,7 +68,6 @@ test("a decoder error carries Roku's code and category", () => {
       errorCode: "-3",
       code: -3,
       domain: "http",
-      roku: { nativeCode: -3, category: "http", internalCode: 404 },
     },
   });
   assert.deepEqual(errorEvent(undefined), { error: { errorString: "Roku video playback failed" } });

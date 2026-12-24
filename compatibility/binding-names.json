@@ -300,5 +300,30 @@
     "react-native-roku/primitives#getRandomBytes",
     "react-native-roku/primitives#getRandomValues",
     "react-native-roku/primitives#randomUUID"
+  ],
+  "0.88.4-rc.2": [
+    "react-native-roku/primitives#DownloadedVideoRanges",
+    "react-native-roku/primitives#NativeVideoErrorDetails",
+    "react-native-roku/primitives#SceneBufferingStatus",
+    "react-native-roku/primitives#SceneGraphVideo#maxBandwidth",
+    "react-native-roku/primitives#SceneGraphVideo#minBandwidth",
+    "react-native-roku/primitives#SceneGraphVideo#onBufferingStatus",
+    "react-native-roku/primitives#SceneGraphVideo#subtitleTracks",
+    "react-native-roku/primitives#SceneSubtitleTrack",
+    "react-native-roku/primitives#SceneVideoLoad",
+    "react-native-roku/primitives#SceneVideoObserver",
+    "react-native-roku/primitives#SceneVideoObserverProps",
+    "react-native-roku/primitives#SceneVideoObserverRef",
+    "react-native-roku/primitives#SceneVideoSource",
+    "react-native-roku/primitives#SceneVideoTrack",
+    "react-native-roku/primitives#VideoObservation",
+    "react-native-roku/primitives#VideoSnapshot",
+    "react-native-roku/primitives#VideoState",
+    "react-native-roku/primitives#createVideoFailureReporter",
+    "react-native-roku/primitives#resolveVideoFormat",
+    "react-native-roku/primitives#videoEndedBeforePlayback",
+    "react-native-roku/primitives#videoReady",
+    "react-native-roku/primitives#videoSourceError",
+    "react-native-roku/primitives#videoTracks"
   ]
 }

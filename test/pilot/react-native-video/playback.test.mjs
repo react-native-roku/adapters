@@ -1,11 +1,9 @@
-// Run with: node --test roku/*.test.mjs  (Node 24 or newer)
 // Drives the event translator with the observations a Roku Video node makes and
 // checks the library's native events that come out, in order.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { createPlayback } from "../../../pilot/react-native-video/roku/playback.ts";
-import { resolveSource } from "../../../pilot/react-native-video/roku/source.ts";
-import { resetWarnings } from "../../../pilot/react-native-video/roku/warn.ts";
+import binding from "./binding.mjs";
+const {createPlayback, resolveSource, resetWarnings} = binding;
 
 const src = (extra = {}) => ({
   uri: "https://cdn.invalid/clip.m3u8",
@@ -423,34 +421,16 @@ test("retiring a source inside a load callback suppresses the rest of that obser
   assert.deepEqual(calls, ["load"]);
 });
 
-test("Roku observers receive one early load, seconds and downloaded ranges until retirement", () => {
-  const loads = [],
-    observations = [],
-    progress = [],
-    normal = [];
-  const handlers = {
-    onRokuLoad: (data) => loads.push(data),
-    onRokuVideoObservation: (data) => observations.push(data.kind),
-    onRokuProgress: (data) => progress.push(data),
-    onVideoLoad: (event) => normal.push(event.nativeEvent),
-  };
-  const playback = createPlayback({
-    resolved: resolveSource(src({ startPosition: 2300 })),
-    handlers: () => handlers,
-    downloadedRanges: () => [[0, 12]],
-  });
-  const state = { kind: "state", snapshot: { state: "playing", position: 2.3 } };
-  const tick = { kind: "progress", snapshot: { state: "playing", position: 3, duration: 20 } };
-  playback.start();
-  playback.observe(state);
-  assert.equal(loads[0].startPositionSeconds, 2.3);
-  assert.equal(normal.length, 0);
-  playback.observe(tick);
-  assert.equal(normal[0].duration, 20);
-  playback.retire();
-  playback.observe(tick);
-  assert.equal(loads.length, 1);
-  assert.deepEqual(observations, ["state", "progress"]);
-  assert.equal(progress.length, 1);
-  assert.deepEqual(progress[0].loadedTimeRanges, [[0, 12]]);
+test("ordinary load and progress carry only library fields", () => {
+  const t = setup({source:src({startPosition:2300}), ranges:[[0,12]]});
+  t.playback.start();
+  t.state("playing", {position:2.3});
+  assert.ok(!t.names().includes("onVideoLoad"));
+  t.progress(3,20);
+  const load = t.events.find(([name])=>name==="onVideoLoad")[1];
+  assert.deepEqual(Object.keys(load).sort(), ["audioTracks","currentTime","duration","naturalSize","textTracks","videoTracks"]);
+  assert.deepEqual(t.events.at(-1), ["onVideoProgress",{currentTime:3,playableDuration:12,seekableDuration:20}]);
+  t.playback.retire();
+  t.progress(5,20);
+  assert.equal(t.events.at(-1)[1].currentTime,3);
 });

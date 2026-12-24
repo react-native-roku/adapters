@@ -24,7 +24,9 @@ const players = new Map<number, RokuPlayer>();
 export function registerPlayer(tag: number, player: RokuPlayer): () => void {
   players.set(tag, player);
   return () => {
-    if (players.get(tag) === player) players.delete(tag);
+    if (players.get(tag) === player) {
+      players.delete(tag);
+    }
   };
 }
 

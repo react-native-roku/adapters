@@ -1,14 +1,7 @@
-// Run with: node --test roku/*.test.mjs  (Node 24 or newer)
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import {
-  effectiveSrc,
-  invalidHeader,
-  resolveRokuFormat,
-  resolveSource,
-  sourceIdentity,
-} from "../../../pilot/react-native-video/roku/source.ts";
-import { resetWarnings } from "../../../pilot/react-native-video/roku/warn.ts";
+import binding from "./binding.mjs";
+const { effectiveSrc, resolveVideoFormat, resolveSource, sourceIdentity, resetWarnings } = binding;
 
 let warnings;
 beforeEach(() => {
@@ -33,19 +26,19 @@ const plain = (uri, extra = {}) => ({
 });
 
 test("finds the stream format from the type or the address", () => {
-  assert.equal(resolveRokuFormat("https://cdn.invalid/a.m3u8"), "hls");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/a.mpd?token=1"), "dash");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/a.MP4#t=3"), "mp4");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/a.mkv"), "mkv");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/show.ism/manifest"), "ism");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/stream", "m3u8"), "hls");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/stream", "application/vnd.apple.mpegurl; charset=utf-8"), "hls");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/stream", "mpd"), "dash");
-  assert.equal(resolveRokuFormat("https://cdn.invalid/a.mp4", "auto"), "mp4");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/a.m3u8"), "hls");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/a.mpd?token=1"), "dash");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/a.MP4#t=3"), "mp4");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/a.mkv"), "mkv");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/show.ism/manifest"), "ism");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/stream", "m3u8"), "hls");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/stream", "application/vnd.apple.mpegurl; charset=utf-8"), "hls");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/stream", "mpd"), "dash");
+  assert.equal(resolveVideoFormat("https://cdn.invalid/a.mp4", "auto"), "mp4");
   // A declared type that Roku cannot play wins over the address.
-  assert.equal(resolveRokuFormat("https://cdn.invalid/a.mp4", "webm"), undefined);
-  assert.equal(resolveRokuFormat("https://cdn.invalid/stream"), undefined);
-  assert.equal(resolveRokuFormat("https://cdn.invalid/toString", "toString"), undefined);
+  assert.equal(resolveVideoFormat("https://cdn.invalid/a.mp4", "webm"), undefined);
+  assert.equal(resolveVideoFormat("https://cdn.invalid/stream"), undefined);
+  assert.equal(resolveVideoFormat("https://cdn.invalid/toString", "toString"), undefined);
 });
 
 test("plays a plain address", () => {
@@ -128,10 +121,29 @@ test("an empty drm object is not DRM", () => {
   assert.equal(resolveSource(plain("https://cdn.invalid/a.m3u8", { drm: {} })).kind, "ready");
 });
 
-test("validates headers the way the Video element does", () => {
-  assert.equal(invalidHeader("Accept-Language", "en"), false);
-  assert.equal(invalidHeader("a b", "x"), true);
-  assert.equal(invalidHeader("a", "x\ny"), true);
+test("invalid headers become playback errors before a view mounts", () => {
+  for (const [key,value] of [["Bad Name","ok"],["Accept","bad\0data"],["Accept",{}]]) {
+    assert.equal(resolveSource(plain("pkg:/clip.mp4",{requestHeaders:[{key,value}]})).code, "C30_VIDEO_HEADER");
+  }
+});
+
+test("maps external SRT and TTML files and converts the adaptive cap to kbps",()=>{
+  const source = plain("https://fixture.invalid/video.m3u8", {textTracks:[
+    {title:"English",type:"application/x-subrip",language:"en",uri:"pkg:/en.srt"},
+    {title:"French",type:"application/ttml+xml",language:"fr",uri:"https://fixture.invalid/fr.ttml"},
+  ]});
+  const mapped = resolveSource(source,2500900);
+  assert.deepEqual(mapped.source.subtitleTracks, [
+    {Description:"English",Language:"eng",TrackName:"pkg:/en.srt"},
+    {Description:"French",Language:"fre",TrackName:"https://fixture.invalid/fr.ttml"},
+  ]);
+  assert.equal(mapped.source.maxBandwidth,2500);
+  assert.notEqual(sourceIdentity(mapped),sourceIdentity(resolveSource(source)));
+  assert.deepEqual(resolveSource(source,0),resolveSource(source));
+  for (const value of [-1,999,NaN,Infinity])
+    assert.equal(resolveSource(source,value).code,"C30_VIDEO_BANDWIDTH");
+  source.textTracks[0].uri = "file:/invalid";
+  assert.equal(resolveSource(source).code, "C30_VIDEO_SUBTITLES");
 });
 
 test("warns once about parts of the source Roku ignores, and still plays", () => {
@@ -177,7 +189,7 @@ test("setSourceCmd's replacement lasts only until the app's own source changes",
 });
 
 test("an opaque URL may have a format from the caller, but an unsupported declaration wins", () => {
-  assert.equal(resolveRokuFormat("https://example.invalid/play", undefined, "mp4"), "mp4");
-  assert.equal(resolveRokuFormat("https://example.invalid/play", "webm", "mp4"), undefined);
-  assert.equal(resolveRokuFormat("https://example.invalid/live.m3u8", undefined, "mp4"), "hls");
+  assert.equal(resolveVideoFormat("https://example.invalid/play", undefined, "mp4"), "mp4");
+  assert.equal(resolveVideoFormat("https://example.invalid/play", "webm", "mp4"), undefined);
+  assert.equal(resolveVideoFormat("https://example.invalid/live.m3u8", undefined, "mp4"), "hls");
 });

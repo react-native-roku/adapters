@@ -84,23 +84,34 @@ export function writeBinding(name, directory) {
     // The companion's type alias points back to the installed Expo package.
     // The library itself should correct the original declaration.
     if (name === "expo-image" && path === "public.d.ts") continue;
-    // Coverage metadata and the optional Video ref wrapper belong to the companion.
-    if (variants.has(path) || path.endsWith("coverage.ts") || (name === "react-native-video" && path === "index.tsx")) continue;
+    // Coverage metadata belongs to the companion.
+    if (variants.has(path) || path.endsWith("coverage.ts")) continue;
     let data = readFileSync(resolve(source, path), "utf8");
     data = data.replaceAll(/"\.\.\/\.\.\/expo-shared\/(\w+\.ts)"/g, (_, helper) => {
       shared.add(helper);
       return '"./shared/' + helper + '"';
     });
     if (name === "react-native-video") {
-      data = data.replaceAll('from "./index"', 'from "./public"')
-        .replaceAll('from "react-native-video/src/', 'from "../src/')
-        .replaceAll('from "react-native-video"', 'from "../src/index"');
+      data = data.replaceAll(/from (["'])react-native-video\/src\//g, "from $1../src/");
     }
     write(path, data);
   }
   if (shared.size) {
     for (const path of [...shared, "LICENSE"])
       write("shared/" + path, readFileSync(resolve(root, "adapters/expo-shared", path)));
+  }
+  // The upstream TypeScript build emits only src to lib. Keep the separate
+  // platform sources out of that build and the renderer peer optional.
+  const config = resolve(directory, "tsconfig.json");
+  if (name === "react-native-video" && existsSync(config)) {
+    assert.equal(realpathSync(config), config);
+    const text = readFileSync(config, "utf8");
+    const { compilerOptions, exclude } = JSON.parse(text);
+    if (compilerOptions?.rootDir === "./src" && !exclude?.includes("roku")) {
+      assert.ok(Array.isArray(exclude) && text.includes('"exclude": ['),
+        "Review the upstream tsconfig before exporting");
+      writeFileSync(config, text.replace('"exclude": [', '"exclude": ["roku", '));
+    }
   }
   const peer = "react-native-roku";
   (pkg.peerDependencies ??= {})[peer] = rendererPeer(files, undefined, undefined, fields.binding);

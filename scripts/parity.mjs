@@ -30,7 +30,7 @@ export function checkAPIs(root, packages, companion) {
     "expo-router/build/global-state/getRouteInfoFromState",
     "expo-router/build/global-state/internalNavigationEvents",
   ] : []);
-  const video = companion ? companion + "/video" : "react-native-video";
+  const video = "react-native-video";
   const names = [...new Set([...projects, ...entries.keys(), ...installed, video])];
   const routerChecks = [];
   const probe = resolve(root, "public-names.ts");
@@ -51,7 +51,7 @@ type HostMembers = {
   File: typeof ${files}.File;
   filePrototype: ${files}.File;
   Animated: typeof ${api("react-native-reanimated")}.default;
-  video: ${api(video)}.RokuVideoRef;
+  video: ${api(video)}.${companion ? "VideoRef" : "RokuVideoRef"};
 };`,
     ].join("\n"),
   );
@@ -60,7 +60,6 @@ type HostMembers = {
       assert.ok(!entries.has(name), "Unexpected Router replacement " + name);
       return req.resolve(name);
     }
-    if (companion && name === video) return req.resolve(video);
     if (entries.has(name)) return entries.get(name);
     const dir = resolve(root, "node_modules", name);
     const pkg = JSON.parse(readFileSync(resolve(dir, "package.json")));

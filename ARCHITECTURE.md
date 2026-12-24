@@ -47,8 +47,8 @@ and configuration for rollback.
 
 - Document Picker delegates option handling to Expo. Its native factory
   rejects with `ERR_UNAVAILABLE` until a picker exists.
-- Video binds `RCTVideo` and `VideoManager`. Drop the optional wrapper when
-  upstream provides the extended ref and loader behavior.
+- Video binds `RCTVideo` and `VideoManager`. The stock component owns its ref
+  and loader. The renderer observes the underlying node through a scoped ancestor.
 - SVG needs a drawing path for the native shape nodes. A group that
   renders only its children leaves the reference image blank.
 - Expo Image uses the upstream entry. Verify an actual Poster, loading,

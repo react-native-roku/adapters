@@ -53,6 +53,11 @@ test("binding level 1 ships tested optional peers and only the baseline is publi
     assert.equal(pkg["react-native-roku"].binding, 1);
     if (profile === "baseline") {
       assert.equal(pkg.private, undefined);
+      assert.match(pkg.description, /Roku bindings/);
+      assert.deepEqual(pkg.repository, {
+        type: "git",
+        url: "git+https://github.com/react-native-roku/adapters.git",
+      });
       assert.equal(pkg.version, "0.88.0-rc.0");
       assert.deepEqual(pkg.publishConfig, { access: "public", tag: "next" });
     } else assert.equal(pkg.private, true);

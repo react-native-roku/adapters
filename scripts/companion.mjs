@@ -44,6 +44,8 @@ export function manifest(profile) {
       ? { version: "0.88.0-rc.0", publishConfig: { access: "public", tag: "next" } }
       : { version: "0.0.0-" + profile, private: true }),
     license: "MIT",
+    description: "Roku bindings and compatibility adapters for React Native and Expo libraries.",
+    repository: { type: "git", url: "git+https://github.com/react-native-roku/adapters.git" },
     exports: {
       "./package.json": "./package.json",
       "./tsconfig.json": "./tsconfig.json",

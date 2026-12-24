@@ -121,6 +121,23 @@ test("an empty drm object is not DRM", () => {
   assert.equal(resolveSource(plain("https://cdn.invalid/a.m3u8", { drm: {} })).kind, "ready");
 });
 
+test("omits absent headers and preserves numeric and boolean values as strings", () => {
+  const resolve = (requestHeaders) => resolveSource(plain("https://cdn.invalid/a.mp4", { requestHeaders }));
+  const absent = [{ key: "Authorization", value: undefined }, { key: "X-Other", value: null }];
+  assert.deepEqual(resolve(absent), resolve([]));
+  const result = resolve([
+    ...absent,
+    { key: "X-A", value: 42 },
+    { key: "X-B", value: false },
+    { key: "X-C", value: 0 },
+    { key: "X-D", value: true },
+    { key: "X-A", value: undefined },
+  ]);
+  assert.equal(result.kind, "ready");
+  assert.deepEqual(result.source.headers, { "x-a": "42", "x-b": "false", "x-c": "0", "x-d": "true" });
+  assert.equal(resolve([{ key: "Bad Name", value: 1 }]).code, "C30_VIDEO_HEADER");
+});
+
 test("invalid headers become playback errors before a view mounts", () => {
   for (const [key,value] of [["Bad Name","ok"],["Accept","bad\0data"],["Accept",{}]]) {
     assert.equal(resolveSource(plain("pkg:/clip.mp4",{requestHeaders:[{key,value}]})).code, "C30_VIDEO_HEADER");

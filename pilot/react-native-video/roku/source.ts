@@ -13,7 +13,7 @@ export interface NativeSrc {
   readonly type?: string;
   readonly requestHeaders?: ReadonlyArray<{
     readonly key: string;
-    readonly value: string;
+    readonly value?: string | number | boolean | null;
   }>;
   /** Milliseconds; the library sends -1 when none was asked for. */
   readonly startPosition?: number;
@@ -124,7 +124,16 @@ export function resolveSource(
     if (!item || typeof item.key !== 'string') {
       continue;
     }
-    entries.push([item.key.toLowerCase(), item.value]);
+    const {value} = item;
+    if (value == null) {
+      continue;
+    }
+    // Leave malformed values for the renderer's header validation.
+    const header =
+      typeof value === 'number' || typeof value === 'boolean'
+        ? String(value)
+        : value;
+    entries.push([item.key.toLowerCase(), header]);
   }
   entries.sort(([a], [b]) => (a === b ? 0 : a < b ? -1 : 1));
   const headers = Object.fromEntries(entries);

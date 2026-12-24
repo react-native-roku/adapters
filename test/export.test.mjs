@@ -76,9 +76,10 @@ test("export platform choices as upstream siblings without overwriting shared fi
     mkdirSync(dirname(path),{recursive:true});
     writeFileSync(path,"original");
     writeFileSync(resolve(pkg,"package.json"),JSON.stringify({name,version:"1.0.0"}));
-    writeBinding(name,pkg);
+    const written = writeBinding(name,pkg);
     assert.equal(readFileSync(path,"utf8"),"original");
     const variants=globSync("src/**/*.roku.*",{cwd:pkg});
+    assert.deepEqual(written, variants);
     assert.deepEqual(variants,["src/"+sibling.replace(/\.(?:native|ios|web)\./,".roku.")]);
     assert.equal(globSync("roku/**/FontHooks.ts",{cwd:pkg}).length,0);
     const exportedField = JSON.parse(readFileSync(resolve(pkg,"package.json")))["react-native-roku"];

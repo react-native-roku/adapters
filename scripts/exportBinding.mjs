@@ -54,7 +54,8 @@ export function writeBinding(name, directory) {
     writeFileSync(dest,data,{flag:"wx"});
     files.set(target,data);
   }
-  if (!native) return;
+  const variantsWritten = [...files.keys()];
+  if (!native) return variantsWritten;
   pkg["react-native-roku"] = declaration;
   if (pkg.files && !pkg.files.includes("roku")) pkg.files.push("roku");
 
@@ -92,6 +93,7 @@ export function writeBinding(name, directory) {
   (pkg.peerDependencies ??= {})[peer] = rendererPeer(files, undefined, undefined, fields.binding);
   (pkg.peerDependenciesMeta ??= {})[peer] = { optional: true };
   writeFileSync(file, JSON.stringify(pkg, null, text.match(/\n([ \t]+)"/)?.[1] ?? 2) + "\n");
+  return variantsWritten;
 }
 
 if (import.meta.main) {
@@ -112,8 +114,8 @@ if (import.meta.main) {
   const dependencies = realpathSync(modules ?? hostTools());
   const req = createRequire(resolve(dependencies, "../package.json"));
   req.resolve("react-native-roku/testing/binding");
-  writeBinding(name, directory);
-  execFileSync(process.execPath, [resolve(root, "test/export/host.mjs"), dependencies],
+  const variants = writeBinding(name, directory);
+  execFileSync(process.execPath, [resolve(root, "test/export/host.mjs"), dependencies, ...variants],
     { cwd: directory, stdio: "inherit" });
   if (!checkout) git("add", "--", ".");
   console.log("Exported", name, tag, git("rev-parse", "HEAD"), directory);

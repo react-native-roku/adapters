@@ -27,19 +27,33 @@ import {
 import { verify, verifyVideo } from "./verify.mjs";
 import { expand, checkPilotLock } from "./pilot.mjs";
 import { pack, exceptions, integrity } from "./companion.mjs";
+import { prepareRenderer } from "./renderer.mjs";
 import { behavior } from "./behavior.mjs";
 
 const [command, arg, host = "all", selected, ...extra] = process.argv.slice(2);
-const pilot = command === "pilot" || command === "companion";
-const profile = pilot ? (selected ?? "baseline") : (arg ?? "all");
+const explicit = command === "pilot" || command === "companion";
+const profile = explicit ? (selected ?? "baseline") : (arg ?? "all");
 assert.ok(
   !extra.length &&
-    (pilot
+    (explicit
       ? ["previous", "baseline", "candidate"].includes(profile)
       : !selected && ["check", "lock", "audit"].includes(command)),
   "Usage: node scripts/fixture.mjs check|lock|audit [profile] [rn|tv] or companion [renderer.tgz] [rn|tv|all] [profile]",
 );
 assert.equal(execFileSync("pnpm", ["--version"], { cwd: tmpdir(), encoding: "utf8" }).trim(), "11.23.0");
+// The published profile exercises the original scoped packages and their
+// frozen registry lock. Check every other profile with the actual companion.
+// Its consumer install validates the local archive digests and runs pnpm audit.
+if (command === "check" && profile === "all") {
+  for (const name of Object.keys(matrix))
+    execFileSync(process.execPath, [process.argv[1], "check", name, host], { stdio: "inherit" });
+  process.exit(0);
+}
+const pilot = explicit || (command === "check" && profile !== "published");
+if (pilot) {
+  assert.ok(["previous", "baseline", "candidate"].includes(profile));
+  assert.ok(host === "all" || Object.hasOwn(toolchain.hosts, host));
+}
 const registry = "--registry=https://registry.npmjs.org";
 function sourceState() {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
@@ -53,7 +67,9 @@ function sourceState() {
 const directory = realpathSync(mkdtempSync(resolve(tmpdir(), "roku-matrix-")));
 try {
   const initial = pilot && host === "all" ? sourceState() : undefined;
-  const build = pilot ? pack(directory, resolve(arg ?? "reports/renderer.tgz"), profile) : undefined;
+  const build = pilot
+    ? pack(directory, explicit ? resolve(arg ?? "reports/renderer.tgz") : prepareRenderer(), profile)
+    : undefined;
   const out = initial && resolve(root, "reports/companion", build.version);
   if (out) {
     // A failed retry of this exact version must not look like a new pass.

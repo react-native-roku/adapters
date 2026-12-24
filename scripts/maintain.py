@@ -3,7 +3,6 @@ import argparse
 import difflib
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -28,16 +27,11 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None, notes=No
     before = {file: (ROOT / file).read_text() for file in FILES}
     with tempfile.TemporaryDirectory(prefix="roku-weekly-") as directory:
         scratch = Path(directory)
-        if renderer:
-            # Pack only tracked adapter sources from the reviewed checkout.
-            subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=True)
-            subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(scratch)], check=True)
-            subprocess.run(["git", "remote", "remove", "origin"], cwd=scratch, check=True)
-        else:
-            for folder in ("compatibility", "scripts", "test", "adapters", "fixtures", "patches", "pilot"):
-                shutil.copytree(ROOT / folder, scratch / folder, ignore=shutil.ignore_patterns("__pycache__"))
-            for file in ("package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
-                shutil.copyfile(ROOT / file, scratch / file)
+        # The package allowlist comes from git ls-files, including for a
+        # candidate discovered by the weekly job.
+        subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=True)
+        subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(scratch)], check=True)
+        subprocess.run(["git", "remote", "remove", "origin"], cwd=scratch, check=True)
         (scratch / MATRIX).write_text(json.dumps(matrix, indent=2) + "\n")
 
         def check(*args):
@@ -49,9 +43,10 @@ def validate(matrix, run=subprocess.run, renderer=None, scan_root=None, notes=No
         after = {file: (scratch / file).read_text() for file in FILES}
         check("pnpm", "test")
         check("node", "scripts/fixture.mjs", "audit", "candidate")
-        for host in ("rn", "tv"):
-            check("node", "scripts/fixture.mjs", "check", "candidate", host)
-        if renderer:
+        if not renderer:
+            for host in ("rn", "tv"):
+                check("node", "scripts/fixture.mjs", "check", "candidate", host)
+        else:
             check("node", "scripts/fixture.mjs", "companion", str(renderer), "all", "candidate")
             if scan_root:
                 receipts = list((scratch / "reports/companion").glob("*/verified.json"))

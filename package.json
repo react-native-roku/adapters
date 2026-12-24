@@ -17,6 +17,7 @@
     "ownership": "node scripts/ownership.mjs",
     "operations": "python3 -B -m scripts.operations",
     "maintain:companion": "python3 -B -m scripts.maintain --companion",
+    "renderer:prepare": "node scripts/renderer.mjs",
     "companion": "node scripts/fixture.mjs companion",
     "export:binding": "node scripts/exportBinding.mjs",
     "pilot": "node scripts/fixture.mjs pilot",

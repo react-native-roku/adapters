@@ -24,6 +24,11 @@ const probes = {
   async ExpoCryptoAES(aes) {
     await assert.rejects(aes.EncryptionKey.generate(), unavailable);
   },
+  async FileSystem(files) {
+    assert.throws(() => new files.FileSystemFile(), unavailable);
+    assert.throws(() => new files.FileSystemDirectory(), unavailable);
+    await assert.rejects(files.pickFileAsync(), unavailable);
+  },
   async ExpoImage(image) {
     assert.equal(await image.clearDiskCache(), false);
     assert.equal(await image.getCachePathAsync("sample"), null);

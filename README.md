@@ -67,8 +67,10 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   not export those constructors at runtime. Get a reference through
   `Image.loadAsync` and call `release()` when finished. Cache clearing
   returns false and hash generation reports unavailability.
-- **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.
-  Guard file access on Roku.
+- **Expo File System** uses Expo's path helpers, enums and JavaScript
+  classes. Constructing a File or Directory throws `ERR_UNAVAILABLE`.
+  Expo maps native picker rejection to cancellation in its object API.
+  Guard user file access on Roku.
 - **CSS Interop** keeps the published alias
   `react-native-css-interop@npm:@react-native-roku/react-native-css-interop-roku@0.2.7`.
   Use the same override for transitive consumers such as NativeWind. If compiling

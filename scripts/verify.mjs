@@ -89,16 +89,16 @@ declare const file: File;
 file.open(FileMode.ReadOnly).readBytes(file.size);
 router.push("/");
 useRouter().back();
-// @ts-expect-error The Roku file stub cannot pick files.
+${experiment?.fields.libraries["expo-file-system"]?.nativeModules?.FileSystem ? "" : "// @ts-expect-error The Roku file stub cannot pick files."}
 File.pickFileAsync;
-// @ts-expect-error The Roku file stub cannot write files.
+${experiment?.fields.libraries["expo-file-system"]?.nativeModules?.FileSystem ? "" : "// @ts-expect-error The Roku file stub cannot write files."}
 file.write;
 import { ImageBackground } from "expo-image";
 import { getStaticFeatureFlag } from "react-native-worklets";
 void [useCanGoBack, useCanDismiss, ImageBackground, getStaticFeatureFlag];
 ${experiment ? "" : "// @ts-expect-error The preview animation subset does not expose withClamp."}
 import {withClamp} from "react-native-reanimated";
-// @ts-expect-error The Roku file API has no directory support.
+${experiment?.fields.libraries["expo-file-system"]?.nativeModules?.FileSystem ? "" : "// @ts-expect-error The Roku file API has no directory support."}
 import {Directory} from "expo-file-system";
 import { Image, ImageNativeModule, ImageRef, useImage } from "${experiment ? "expo-image" : "react-native-roku/image"}";
 import type {ComponentProps} from "react";

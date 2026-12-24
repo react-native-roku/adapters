@@ -54,8 +54,9 @@ and configuration for rollback.
 - Expo Image uses the upstream entry. Verify an actual Poster, loading,
   failure and cleanup. The companion declaration marks two missing class
   values as type-only. Remove it once Expo ships matching declarations.
-- Expo File System cannot load while Directory and File extend missing
-  FileSystemDirectory and FileSystemFile classes.
+- Expo File System's original classes extend native FileSystemDirectory
+  and FileSystemFile. Supply the base classes and reject user file access
+  at the native boundary. Check Expo's own handling of picker failure.
 - Expo Modules Core's shared declarations request EventEmitter,
   NativeModule, SharedObject and SharedRef from empty modules.
 - FontHooks picks the server path without a browser window. Prove the

@@ -16,7 +16,12 @@
       }
     },
     "expo-image": {
-      "entry": "./expo-image/roku/index.ts"
+      "nativeModules": {
+        "ExpoImage": "./expo-image/roku/ExpoImage.ts"
+      },
+      "nativeComponents": {
+        "ViewManagerAdapter_ExpoImage": "./expo-image/roku/ExpoImageView.tsx"
+      }
     },
     "react-native-screens": {
       "nativeComponents": {

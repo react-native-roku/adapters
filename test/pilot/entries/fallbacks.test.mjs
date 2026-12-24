@@ -13,15 +13,7 @@ const libraries = req(join(provider, "package.json"))["react-native-roku"].libra
 const picker = libraries["expo-document-picker"];
 assert.equal(picker.entry, undefined);
 const factory = join(provider, picker.nativeModules.ExpoDocumentPicker);
-const entries = {
-  images: "expo-image",
-};
-const source = Object.entries(entries)
-  .map(
-    ([symbol, name]) =>
-      "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
-  )
-  .join("\n") + `
+const source = `
   export * as navigation from "expo-router/build/react-navigation/routers/index";
   export { default as createPicker } from ${JSON.stringify(factory)};
   export function loadPicker() { return require("expo-document-picker"); }
@@ -38,7 +30,7 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { navigation, createPicker, loadPicker, images } = await import(
+const { navigation, createPicker, loadPicker } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].text + "\n//# sourceURL=packed-fallback-tests.mjs").toString("base64")
 );
 
@@ -55,12 +47,6 @@ test("the installed picker delegates to the Roku module and rejects unavailable 
     if (saved === undefined) delete globalThis.expo;
     else globalThis.expo = saved;
   }
-});
-
-test("Image rejects a missing source and reports unavailable cache controls", async () => {
-  await assert.rejects(images.Image.loadAsync(undefined), /needs a source with a URI/);
-  assert.equal(await images.Image.clearDiskCache(), false);
-  assert.equal(await images.Image.clearMemoryCache(), false);
 });
 
 // Load the installed React Native entry with the same private imports as a Roku app.

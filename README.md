@@ -51,11 +51,17 @@ project only. Keep the other targets' TypeScript configurations unchanged.
 - **Expo Router** uses Expo's entry and hooks with the companion's route discovery.
   Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need
   migration. Check repeated query values and use a regular Stack with headers hidden.
-- **Reanimated** uses React Native Web style helpers on the JavaScript path.
-  Install `react-native-reanimated@4.7.1`, `react-native-worklets@0.13.0`
-  and `react-native-web@0.21.4` together. Worklets alone does not require
-  React Native Web. Use a single-runtime dispatch path for synchronous work.
-  Worklets rejects `runOnUISync` on this target.
+- **Reanimated** uses its own native style helper. Install
+  `react-native-reanimated@4.7.1` and `react-native-worklets@0.13.0`.
+  Neither requires React Native Web on Roku. Use a single-runtime dispatch
+  path for synchronous work. Worklets rejects `runOnUISync` on this target.
+- **Screens** uses the original navigation code. A native stack view keeps
+  covered screens mounted and excludes them from remote focus. It provides
+  no native gestures or transition animations.
+- **Gesture Handler** 3.1.0 attaches handlers. There is no touch stream or
+  separate UI runtime on Roku. Expect the upstream UI-runtime warning.
+  Use Pressable and focus for remote interaction. The legacy `/Swipeable`
+  import is absent in 3.1.0. The library still ships `/ReanimatedSwipeable`.
 - **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.
   Guard file access on Roku.
 - **CSS Interop** keeps the published alias
@@ -88,12 +94,15 @@ or timing difference.
 
 ## Check the operations you use
 
-The generated table distinguishes two classes. A **binding** supplies the
-native side and leaves the library’s JavaScript untouched. A **replacement**
-substitutes an entry, subpath or file. We maintain that code for one tested
-minor until the library ships a working platform file. Private paths include
-type imports and source helpers whose public root would resolve back to the
-replacement. The Video manager specification is internal to that library.
+A **binding** supplies a native module or view. A **platform file** fills
+a choice already made by the library, such as Linear Gradient's native
+view. A **replacement** takes over JavaScript shared by other platforms.
+We maintain each replacement for the tested minor until the library runs
+without it. The inventory counts platform files and replacements
+separately, even when one library needs both. A mixed library is marked
+as a replacement in the health table. Private paths include type imports
+and helpers whose public root would resolve back to a replacement.
+The Video manager specification is internal to that library.
 
 Each row counts the library’s own shipped source and declarations. Shared
 helpers and the build plugin are excluded. The tested version is the exact
@@ -127,41 +136,60 @@ pnpm test
 pnpm companion /path/to/renderer.tgz all baseline
 ```
 
-The last command checks the renderer commit and integrity in
-`compatibility/catalog.json`. To qualify a new clean renderer archive, supply
-both `ROKU_RENDERER_COMMIT` and `ROKU_RENDERER_INTEGRITY` (SHA-512 in npm
-integrity format). The baseline checks React Native and React Native TV with
-Metro and esbuild and writes the verified pair to `reports/companion/0.88.0-rc.0/`.
+The last command checks the renderer against `compatibility/catalog.json`.
+The baseline checks React Native and React Native TV with Metro and esbuild
+and writes the verified pair to `reports/companion/0.88.0-rc.0/`.
 
 ## Export a binding for a library owner
 
-Use a clean local checkout at the upstream tag and a separate app's
-`node_modules` with React, esbuild and the level 1 renderer installed.
-For example, from this repository run
+Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/release/0.88.4-rc.1/docs/add-roku-support.md)
+for a complete view and a Node test. From the companion checkout run
 
 ```sh
-pnpm export:binding react-native-video v6.20.0 /path/to/video /path/to/app/node_modules
+pnpm export:binding react-native-screens 4.30.1
+cd reports/exports/react-native-screens
+git diff --cached
 ```
 
-The command checks the tag, checkout and package name. It writes the
-library's native files, declaration and optional renderer peer, then tests
-the exported factories from that package on the host. For Expo and
-AsyncStorage, pass the monorepo root. Review the changed checkout, including
-untracked files. No commit, network request or push is required. Only
-`binding` rows are eligible. Keep changes in this repository and regenerate
-from a fresh checkout instead of maintaining a separate fork branch.
+The command clones the named tag, removes the remote, makes a local
+branch and stages the change. It checks the package name and source tag,
+adds the native declaration and optional renderer peer when needed, and
+runs the factories from that package on the host. It writes platform
+files alongside existing platform variants and checks them with esbuild.
+Shared replacements stay here. For example, exporting Expo Font supplies
+the loader and leaves the separate FontHooks issue for review.
+
+Use `ROKU_UPSTREAMS` to point to a directory of local repositories.
+Alternatively pass a clean checkout at the tag and a consumer's
+`node_modules` as the third and fourth arguments. In this mode changes
+are left unstaged. For Expo and AsyncStorage pass the monorepo root.
+Use only trusted source. Review the patch, refresh the upstream lockfile
+if it records optional peers, then run the library's own lint and tests.
+Check that the package ships the new files before testing on Roku.
 
 ## Checking a change before a release
 
-Run `pnpm install --frozen-lockfile --ignore-scripts`, then `pnpm check`.
-The published profile keeps its released aliases. The other three build a
-clean renderer snapshot from the exact Git commit in
-`compatibility/catalog.json`, check its integrity, then pack and test the
-current adapters. `pnpm renderer:prepare` runs just the fetch and build.
-Publish the renderer **source branch** before submitting an adapter change
-that depends on it. Neither package needs to be on npm for this check.
+Install with `pnpm install --frozen-lockfile --ignore-scripts`. Run
+`pnpm renderer:prepare`, then `pnpm check baseline rn` and
+`pnpm check baseline tv`. CI also tests the previous and candidate
+profiles. It shares one renderer build across these jobs. The published
+profile keeps its released aliases.
 
-The package peer floor comes from the named imports in the shipped files.
-`compatibility/binding-names.json` records the first release of each export
-across the renderer tags and the reviewed snapshot, in release order.
-Type imports count too. A missing name stops the pack.
+When a change needs an unreleased renderer, run
+`pnpm renderer:pin /path/to/clean-snapshot.tgz`. Review the name history,
+import scanner and source pin in `compatibility/`. The renderer source
+branch must be public before a companion review branch can build it.
+The pinned commit and a digest of every packaged file, including its mode,
+identify the build across hosts with different gzip headers. Require both
+public checks before tagging either package.
+
+After the renderer is on npm, run `pnpm renderer:use 0.88.4-rc.1` from
+a clean checkout. It checks the published integrity and compares the
+released files with the source build, allowing only provenance to change.
+It also checks identical packed companion bytes before updating the pin.
+Review and commit `compatibility/catalog.json` and run CI again.
+
+The package peer floor comes from the binding level and named imports in
+the shipped files. `compatibility/binding-names.json` records the first
+release of each export across the renderer tags and the reviewed snapshot,
+in release order. Type imports count too. A missing name stops the pack.

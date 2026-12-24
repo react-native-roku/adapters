@@ -29,12 +29,17 @@ A binding translates a library's native contract to those services.
 
 ## Rechecking exceptions
 
-The ownership test lists native names, replacement paths, private imports
-and permissions. The remaining entry exceptions cover SVG and
-Expo Image (missing paint), Gesture Handler and Screens (private React
-Native imports), and Expo File System (missing base class). Reanimated
-and Worklets now use upstream code. Keep their operations in the reference
-app to detect regressions.
+The ownership test lists native names, paths, private imports and
+permissions. A platform file fills an existing per-platform slot. A
+replacement takes over shared code. Verify the distinction against the
+upstream sources before changing `compatibility/platform-files.json`.
+
+Screens and Gesture Handler use their own entries. The renderer supports
+the private React Native imports those entries need. The companion supplies
+`RNSScreenStack` for covered-screen focus and `RNGestureHandlerModule`
+for registration on a device with no touch stream. Keep the original
+Reanimated and Worklets operations in the reference app as well.
+
 For each change compare the original and adapted forms on both bundlers.
 Check types, behavior and cleanup before removing the corresponding files
 and mappings. Repeat affected device operations and retain the prior lockfile
@@ -44,10 +49,23 @@ and configuration for rollback.
   rejects with `ERR_UNAVAILABLE` until a picker exists.
 - Video binds `RCTVideo` and `VideoManager`. Drop the optional wrapper when
   upstream provides the extended ref and loader behavior.
-- Expo Router uses its original entry and types. The companion retains
-  116 lines for route discovery, FontProcessor and ExperimentalStackView.
-  Remove the file replacements when Stack can load without the private
-  React Native style table and experimental Fabric split views.
+- SVG needs a drawing path for the native shape nodes. A group that
+  renders only its children leaves the reference image blank.
+- Expo Image's native view must paint the bundled source. A mount callback
+  alone passed while the host recorded zero posters.
+- Expo File System cannot load while Directory and File extend missing
+  FileSystemDirectory and FileSystemFile classes.
+- Expo Modules Core's shared declarations request EventEmitter,
+  NativeModule, SharedObject and SharedRef from empty modules.
+- FontHooks picks the server path without a browser window. Prove the
+  named face registers before removing its replacement.
+- Expo Router uses its original entry and types. Its FontProcessor platform
+  file preserves font names. Remove it when the native processor can load
+  on Roku. ExperimentalStackView still depends on Fabric split views.
+- Expo's development socket reads `window.location.protocol`. Roku handles
+  reloads through the platform's development server. Linear Gradient's
+  default view does not request a native gradient, and Expo Font's default
+  loader chooses the server branch. These platform files can move upstream.
 
 ## Reference app measurements
 

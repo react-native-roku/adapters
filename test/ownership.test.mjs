@@ -96,7 +96,7 @@ test("every library, native binding, replacement, private import and permission 
     "expo-web-browser": ["module ExpoWebBrowser"],
     "@react-native-async-storage/async-storage": ["module RNCAsyncStorage"],
     "react-native-safe-area-context": ["module RNCSafeAreaContext", "view RNCSafeAreaProvider", "view RNCSafeAreaView"],
-    "expo-image": ["entry"],
+    "expo-image": ["module ExpoImage", "view ViewManagerAdapter_ExpoImage"],
     "react-native-screens": ["view RNSScreenStack"],
     "react-native-gesture-handler": ["module RNGestureHandlerModule"],
     "react-native-svg": ["entry", "subpath css"],

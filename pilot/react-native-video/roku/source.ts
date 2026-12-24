@@ -25,10 +25,14 @@ export interface NativeSrc {
   readonly [other: string]: unknown;
 }
 
+// Keep the address out of serialized errors and event payloads.
+const failedUri = Symbol('failedUri');
+
 export type ResolvedSource =
   | {readonly kind: 'empty'}
   | {
       readonly kind: 'error';
+      readonly [failedUri]: string;
       /** A short stable code, reported as `errorCode` in `onVideoError`. */
       readonly code: string;
       readonly message: string;
@@ -40,12 +44,6 @@ export type ResolvedSource =
       readonly type: string;
       readonly isNetwork: boolean;
     };
-
-const fail = (code: string, message: string): ResolvedSource => ({
-  kind: 'error',
-  code,
-  message,
-});
 
 /**
  * Decides what the native view does with the library's `src`: nothing (no
@@ -62,6 +60,12 @@ export function resolveSource(
   if (uri == null || uri === '') {
     return {kind: 'empty'};
   }
+  const fail = (code: string, message: string): ResolvedSource => ({
+    kind: 'error',
+    [failedUri]: typeof uri === 'string' ? uri : '',
+    code,
+    message,
+  });
   let drmParams: SceneDrmParams | undefined;
   const drm = src.drm;
   if (
@@ -190,7 +194,7 @@ export function sourceIdentity(resolved: ResolvedSource): string {
   return resolved.kind === 'ready'
     ? JSON.stringify(resolved.source)
     : resolved.kind === 'error'
-    ? `error:${resolved.code}:${resolved.message}`
+    ? JSON.stringify(['error', resolved.code, resolved.message, resolved[failedUri]])
     : '';
 }
 

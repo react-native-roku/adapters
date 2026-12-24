@@ -265,3 +265,19 @@ test("rejects manual licensing, unknown systems and extra options before sending
     assert.doesNotMatch(JSON.stringify(result),/secret|fixture.invalid/);
   }
 });
+
+test("successive failed addresses have different identities without exposing them in errors", () => {
+  const bad = (id) => plain("https://fixture.invalid/" + id + ".mpd?key=private", {
+    drm: { type: "widevine", licenseServer: "https://fixture.invalid/license", headers: [{ key: "X", value: "1" }] },
+  });
+  const first = resolveSource(bad("a"));
+  const second = resolveSource(bad("b"));
+  assert.equal(first.code, "C30_VIDEO_DRM");
+  assert.equal(first.message, second.message);
+  assert.doesNotMatch(JSON.stringify([first, second]), /fixture.invalid|private/);
+  assert.equal(sourceIdentity(first), sourceIdentity(resolveSource(bad("a"))));
+  assert.notEqual(sourceIdentity(first), sourceIdentity(second));
+  const override = { declared: sourceIdentity(first), src: plain("pkg:/override.mp4") };
+  const next = bad("b");
+  assert.equal(effectiveSrc(next, override), next);
+});

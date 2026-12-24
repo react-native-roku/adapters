@@ -1,4 +1,4 @@
-import type {SceneSubtitleTrack} from 'react-native-roku/primitives';
+import {videoSourceError, type SceneSubtitleTrack} from 'react-native-roku/primitives';
 import {warnOnce} from './warn.ts';
 
 // ISO 639-1 to ISO 639-2/B, the 183 languages in src/types/language.ts.
@@ -57,18 +57,27 @@ export function sidecars(
         ? languageCode(item.language)
         : undefined;
     if (
-      !Language ||
-      typeof item?.uri !== 'string' ||
-      typeof item.title !== 'string' ||
-      (item.type !== 'application/x-subrip' &&
-        item.type !== 'application/ttml+xml')
+      Language &&
+      typeof item?.uri === 'string' &&
+      typeof item.title === 'string' &&
+      (item.type === 'application/x-subrip' ||
+        item.type === 'application/ttml+xml')
     ) {
-      warnOnce(
-        'text-tracks',
-        'Side-loaded subtitles need an SRT or TTML file, title and ISO 639-1 language',
-      );
-      return [];
+      const track = {Language, Description: item.title, TrackName: item.uri};
+      // Isolate the track from any errors in the actual video or its siblings.
+      const problem = videoSourceError({
+        uri: 'pkg:/clip.mp4',
+        format: 'mp4',
+        subtitleTracks: [track],
+      });
+      if (!problem) {
+        return [track];
+      }
     }
-    return [{Language, Description: item.title, TrackName: item.uri}];
+    warnOnce(
+      'text-tracks',
+      'Side-loaded subtitles need an SRT or TTML file, title and ISO 639-1 language',
+    );
+    return [];
   });
 }

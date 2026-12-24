@@ -142,8 +142,24 @@ test("maps external SRT and TTML files and converts the adaptive cap to kbps",()
   assert.deepEqual(resolveSource(source,0),resolveSource(source));
   for (const value of [-1,999,NaN,Infinity])
     assert.equal(resolveSource(source,value).code,"C30_VIDEO_BANDWIDTH");
-  source.textTracks[0].uri = "file:/invalid";
-  assert.equal(resolveSource(source).code, "C30_VIDEO_SUBTITLES");
+});
+
+test("one unusable subtitle never prevents valid tracks or the video playing", () => {
+  const en = { title: "English", language: "en", type: "application/x-subrip", uri: "pkg:/en.srt" };
+  const fr = { ...en, title: "French", language: "fr", uri: "https://fixture.invalid/fr.srt" };
+  const play = (...textTracks) => resolveSource(plain("pkg:/clip.mp4", { textTracks }));
+  const both = play(en, fr);
+  assert.equal(both.source.subtitleTracks.length, 2);
+  for (const bad of [
+    { title: "" }, { title: "  " }, { uri: "file:/invalid" }, { uri: "local.srt" },
+    { uri: "pkg:/bad name.srt" }, { uri: "https://fixture.invalid/\ntrack" },
+  ]) {
+    const track = { ...en, ...bad };
+    assert.deepEqual(play(en, track, fr), both);
+    assert.deepEqual(play(track), play());
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /Side-loaded subtitles/);
 });
 
 test("warns once about parts of the source Roku ignores, and still plays", () => {

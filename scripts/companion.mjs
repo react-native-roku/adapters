@@ -133,7 +133,7 @@ function companionSources() {
   return files;
 }
 
-export function pack(directory, archive, profile) {
+export function pack(directory, archive, profile, pin = renderer) {
   const source = resolve(directory, "source");
   mkdirSync(source);
   const runtime = resolve(directory, "renderer.tgz");
@@ -141,13 +141,13 @@ export function pack(directory, archive, profile) {
   const rendererIntegrity = integrity(runtime);
   const { ROKU_RENDERER_COMMIT: commit, ROKU_RENDERER_INTEGRITY: digest } = process.env;
   assert.equal(Boolean(commit), Boolean(digest), "Supply both the renderer commit and integrity");
-  assert.ok(digest ? rendererIntegrity === digest : matchesRenderer(runtime, renderer), "Renderer integrity mismatch");
+  assert.ok(digest ? rendererIntegrity === digest : matchesRenderer(runtime, pin), "Renderer integrity mismatch");
   const provenance = JSON.parse(execFileSync("tar", ["-xOzf", runtime, "package/provenance.json"]));
   assert.ok(
     provenance.name === "react-native-roku" &&
-      provenance.version === renderer.version &&
+      provenance.version === pin.version &&
       provenance.clean === true &&
-      provenance.commit === (commit || renderer.commit),
+      provenance.commit === (commit || pin.commit),
     "Use a clean, reviewed renderer archive",
   );
   const files = companionSources();
@@ -202,7 +202,7 @@ export function pack(directory, archive, profile) {
     runtime,
     rendererIntegrity,
     commit: provenance.commit,
-    rendererVersion: renderer.version,
+    rendererVersion: pin.version,
     companion,
     companionIntegrity: result.integrity,
     fields,

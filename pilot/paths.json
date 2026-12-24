@@ -1,7 +1,4 @@
 {
-  "react-native-gesture-handler/Swipeable": [
-    "./react-native-gesture-handler/roku/gestureHandlerSwipeable.ts"
-  ],
   "expo-file-system": [
     "./expo-file-system/roku/public.d.ts"
   ]

@@ -24,10 +24,8 @@
       }
     },
     "react-native-gesture-handler": {
-      "entry": "./react-native-gesture-handler/roku/index.ts",
-      "subpaths": {
-        "Swipeable": "./react-native-gesture-handler/roku/gestureHandlerSwipeable.ts",
-        "ReanimatedSwipeable": "./react-native-gesture-handler/roku/gestureHandlerSwipeable.ts"
+      "nativeModules": {
+        "RNGestureHandlerModule": "./react-native-gesture-handler/roku/RNGestureHandlerModule.ts"
       }
     },
     "react-native-svg": {

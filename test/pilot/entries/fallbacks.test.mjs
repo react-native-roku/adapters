@@ -15,7 +15,6 @@ assert.equal(picker.entry, undefined);
 const factory = join(provider, picker.nativeModules.ExpoDocumentPicker);
 const entries = {
   images: "expo-image",
-  gestures: "react-native-gesture-handler",
 };
 const source = Object.entries(entries)
   .map(
@@ -23,14 +22,9 @@ const source = Object.entries(entries)
       "export * as " + symbol + " from " + JSON.stringify(join(provider, libraries[name].entry)) + ";",
   )
   .join("\n") + `
-  export { createElement, Fragment } from "react";
-  export { createNativeRoot } from "react-native-roku";
-  export { RecordingSceneGraph } from "react-native-roku/testing";
   export * as navigation from "expo-router/build/react-navigation/routers/index";
   export { default as createPicker } from ${JSON.stringify(factory)};
   export function loadPicker() { return require("expo-document-picker"); }
-  export { State as upstreamState } from "react-native-gesture-handler/src/State";
-  export { Directions as upstreamDirections } from "react-native-gesture-handler/src/Directions";
 `;
 const { outputFiles } = req("esbuild").buildSync({
   stdin: { contents: source, resolveDir: modules },
@@ -44,15 +38,9 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { createElement, Fragment, createNativeRoot, RecordingSceneGraph,
-  navigation, createPicker, loadPicker, images, gestures, upstreamState, upstreamDirections } = await import(
+const { navigation, createPicker, loadPicker, images } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].text + "\n//# sourceURL=packed-fallback-tests.mjs").toString("base64")
 );
-
-test("remote fallbacks preserve upstream gesture states and directions", () => {
-  assert.deepEqual(gestures.State, upstreamState);
-  assert.deepEqual(gestures.Directions, upstreamDirections);
-});
 
 test("the installed picker delegates to the Roku module and rejects unavailable selections", async (t) => {
   const native = createPicker();
@@ -79,13 +67,32 @@ test("Image rejects a missing source and reports unavailable cache controls", as
 assert.equal(libraries["react-native-screens"].entry, undefined);
 const root = join(modules, "..");
 const { rokuPlugin } = req("react-native-roku/build/esbuild");
+const gesture = libraries["react-native-gesture-handler"];
+assert.equal(gesture.entry, undefined);
+assert.equal(gesture.subpaths, undefined);
+const modulePath = join(provider, gesture.nativeModules.RNGestureHandlerModule);
 const stock = await req("esbuild").build({
   absWorkingDir: root,
   stdin: { contents: `
+    export { createElement, Fragment } from "react";
+    export { createNativeRoot, NativeInput } from "react-native-roku";
+    export { Pressable, findNodeHandle } from "react-native";
+    export { RecordingSceneGraph } from "react-native-roku/testing";
+    import { registerNativeModule } from "react-native-roku/native";
+    import createModule from ${JSON.stringify(modulePath)};
+    export const native = createModule();
+    registerNativeModule("RNGestureHandlerModule", () => native);
+    export const gestures = require("react-native-gesture-handler");
+    export const swipeable = require("react-native-gesture-handler/ReanimatedSwipeable");
+    export { State as upstreamState } from "react-native-gesture-handler/src/State";
+    export { Directions as upstreamDirections } from "react-native-gesture-handler/src/Directions";
     export * as screens from "react-native-screens";
     export * as upstreamFlags from "react-native-screens/src/flags";
   `, resolveDir: root },
   plugins: [rokuPlugin({ root })],
+  // Reanimated schedules work after mount. Give this Node bundle a frame
+  // clock like the SDK runtime's, without installing globals on other tests.
+  banner: { js: "const requestAnimationFrame = fn => setTimeout(() => fn(performance.now()), 16), cancelAnimationFrame = clearTimeout;" },
   define: { __DEV__: "false", "process.env.NODE_ENV": '"production"' },
   bundle: true,
   format: "esm",
@@ -96,8 +103,10 @@ const stock = await req("esbuild").build({
   metafile: true,
 });
 assert.ok(Object.keys(stock.metafile.inputs).some(file => file.endsWith("react-native-screens/src/index.tsx")));
-const { screens, upstreamFlags } = await import(
-  "data:text/javascript;base64," + Buffer.from(stock.outputFiles[0].text + "\n//# sourceURL=upstream-screens.mjs").toString("base64")
+assert.ok(Object.keys(stock.metafile.inputs).some(file => file.endsWith("react-native-gesture-handler/src/index.ts")));
+const { screens, upstreamFlags, gestures, swipeable, upstreamState, upstreamDirections, native,
+  createElement, Fragment, createNativeRoot, NativeInput, Pressable, findNodeHandle, RecordingSceneGraph } = await import(
+  "data:text/javascript;base64," + Buffer.from(stock.outputFiles[0].text + "\n//# sourceURL=upstream-native.mjs").toString("base64")
 );
 
 test("Screens keeps native freezing off on unsupported platforms", () => {
@@ -113,16 +122,50 @@ test("Screens keeps native freezing off on unsupported platforms", () => {
   }
 });
 
-test("Touch gestures preserve children without firing a callback or becoming thenable", async () => {
-  let calls = 0;
-  const tap = gestures.Gesture.Tap().onEnd(() => {
-    calls++;
+test("the installed Gesture Handler owns states and directions", () => {
+  assert.equal(gestures.State, upstreamState);
+  assert.equal(gestures.Directions, upstreamDirections);
+  assert.equal(typeof swipeable.default, "function");
+  assert.equal(native.installUIRuntimeBindings(), false);
+});
+
+test("touch handlers attach to a live child, leave remote focus and Select alone, then detach", async (t) => {
+  const attach = t.mock.method(native, "attachGestureHandler");
+  const drop = t.mock.method(native, "dropGestureHandler");
+  const input = new NativeInput();
+  const root = createNativeRoot(new RecordingSceneGraph(), {
+    viewport: { width: 640, height: 360 },
+    text: { prepare() {}, metrics: () => ({ lineHeight: 20, width: text => text.length * 7 }) },
+    input,
   });
+  const events = [];
+  const tap = gestures.Gesture.Tap().runOnJS(true).onEnd(() => events.push("touch"));
   assert.equal(tap.then, undefined);
   assert.equal(await Promise.resolve(tap), tap);
-  const tree = gestures.GestureDetector({ gesture: tap, children: "kept" });
-  assert.equal(tree.props.children, "kept");
-  assert.equal(calls, 0);
+  const ref = { current: null };
+  try {
+    root.render(createElement(gestures.GestureHandlerRootView, null,
+      createElement(gestures.GestureDetector, { gesture: tap },
+        createElement(Pressable, {
+          ref, nativeID: "action", style: { width: 100, height: 50 },
+          onPress: () => events.push("select"), onFocus: () => events.push("focus"),
+        }))));
+    await root.whenCommitted();
+    root.flush();
+    const tag = findNodeHandle(ref.current);
+    assert.ok(tag > 0);
+    assert.deepEqual(attach.mock.calls[0].arguments.slice(0, 2), [tap.handlerTag, tag]);
+    input.observeFocus("action", true);
+    await root.whenCommitted();
+    assert.equal(input.focusedID, "action");
+    input.dispatch({ key: "select", phase: "down" });
+    input.dispatch({ key: "select", phase: "up" });
+    assert.deepEqual(events, ["focus", "select"]);
+  } finally {
+    root.unmount();
+    input.dispose();
+  }
+  assert.deepEqual(drop.mock.calls.at(-1).arguments, [tap.handlerTag]);
 });
 
 test("Screens exposes upstream flag setters so Router can initialize the stack", () => {
@@ -175,7 +218,7 @@ test("mounted gesture hooks keep instance state", async () => {
   });
   const instances = [];
   function Screen() {
-    instances.push([gestures.useTapGesture(), gestures.useHoverGesture(), gestures.useExclusiveGestures()]);
+    instances.push([gestures.useTapGesture(), gestures.useHoverGesture({ effect: 0 }), gestures.useExclusiveGestures()]);
     return null;
   }
   try {
@@ -184,7 +227,7 @@ test("mounted gesture hooks keep instance state", async () => {
     root.flush();
     const [first, second] = instances;
     assert.notEqual(first[0].gestureRelations.waitFor, second[0].gestureRelations.waitFor);
-    assert.deepEqual(first[1].config, { hoverEffect: 0 });
+    assert.equal(first[1].config.hoverEffect, 0);
     assert.notEqual(first[2].detectorCallbacks, second[2].detectorCallbacks);
   } finally {
     root.unmount();

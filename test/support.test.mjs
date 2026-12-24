@@ -37,5 +37,7 @@ test("keep testing upstream operations without publishing them as companion code
   assert.deepEqual(Object.keys(published).sort(), Object.keys(developmentLibraries).sort());
   const upstream = Object.keys(reference).filter((name) => withoutBinding.includes(name));
   assert.deepEqual(upstream.sort(), ["react-native-reanimated", "react-native-worklets"]);
-  assert.equal(Object.values(reference).flat().length, 33);
+  assert.deepEqual(reference["react-native-reanimated"], ["makeMutable", "withTiming"]);
+  assert.deepEqual(reference["react-native-worklets"], ["scheduleOnRN"]);
+  assert.equal(Object.values(reference).flat().length, 34);
 });

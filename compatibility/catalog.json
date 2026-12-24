@@ -4,10 +4,10 @@
     "integrity": "sha512-Vf+P/qGAZ+3LmuYece7QZB9YLKP/qgbZSTMJT1pgEB7yVVLm1Q5pqtmWr2L2s873C4Kt/gnVP5L+Wqg6Hlblrw=="
   },
   "developmentRenderer": {
-    "version": "0.88.4-rc.1",
-    "commit": "e1b411195003845a8163ab9610891a3a17df4b47",
-    "contentSha256": "5b323ebaf62c6fd2e03108816418f0421c7bf8242a09ad734a73da03cbb4b1eb",
-    "integrity": "sha512-KwnJJB76u+DuvE/8FhxDqmUZWA4gbQVP2IgmQESqm7qxYIZ9e4VZqbgqFWv1mAbV/Bwm9Np+41WzR/asT3MTUw=="
+    "version": "0.88.4-rc.2",
+    "commit": "e0f1f1a9c546e3e1e11173484fdd82ce173685aa",
+    "contentSha256": "47980e562bc870b0a813bdcd80671b89e99b56c245790e075861c1bd65a46c24",
+    "integrity": "sha512-5YYKHPPn587J7xmaRmeP6xUCggc/DhfKl26nyzXbkQg/dkU/qZIaVMSOh/bb59+MuGzAyNv0++JyVWDbrIpruQ=="
   },
   "sources": {
     "react-native-gesture-handler": {

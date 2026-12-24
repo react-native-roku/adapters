@@ -6,7 +6,7 @@ import { developmentRenderer, root, packages, libraries, matrix, plan } from "..
 import extra from "../pilot/libraries.json" with { type: "json" };
 import paths from "../pilot/paths.json" with { type: "json" };
 import { tmpdir } from "node:os";
-import { snapshotPeerRule, checkRelativeImports, pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
+import { checkRelativeImports, pack, manifest, name, exceptions, targets } from "../scripts/companion.mjs";
 import { checkPilotLock } from "../scripts/pilot.mjs";
 
 test("pilot keeps only the remaining alias and all source paths are local", () => {
@@ -62,7 +62,7 @@ test("binding level 1 ships tested optional peers and only the baseline is publi
         type: "git",
         url: "git+https://github.com/react-native-roku/adapters.git",
       });
-      assert.equal(pkg.version, "0.88.0-rc.0");
+      assert.equal(pkg.version, "0.88.0-rc.1");
       assert.deepEqual(pkg.publishConfig, { access: "public", tag: "next" });
     } else assert.equal(pkg.private, true);
     assert.equal(pkg.scripts, undefined);
@@ -145,13 +145,8 @@ test("companion sources must stay on the renderer's binding import list", () => 
   assert.throws(() => checkRelativeImports(file("react-native-roku/media"), allowed), /outside the binding contract/);
 });
 
-test("only the pinned pre-release snapshot may exercise the next video API", () => {
-  const build = { name, snapshot: true, version: "0.88.0-rc.0", commit: developmentRenderer.commit,
-    rendererVersion: "0.88.4-rc.1", rendererRange: ">=0.88.4-rc.2 <0.89.0-0" };
-  assert.deepEqual(snapshotPeerRule(build), {
-    "@react-native-roku/adapters@0.88.0-rc.0>react-native-roku": "0.88.4-rc.1",
-  });
-  for (const patch of [{ name:"other" }, { snapshot:false }, { commit:"other" },
-    { rendererVersion:"0.88.4-rc.0" }, { rendererRange:">=0.88.4-rc.3" }])
-    assert.deepEqual(snapshotPeerRule({...build,...patch}), {});
+test("the reviewed renderer satisfies the companion peer without a snapshot exception", () => {
+  assert.equal(developmentRenderer.version, "0.88.4-rc.2");
+  assert.equal(manifest("baseline").peerDependencies["react-native-roku"],
+    ">=" + developmentRenderer.version + " <0.89.0-0");
 });

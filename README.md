@@ -2,13 +2,13 @@
 
 For the beta SDK on Roku OS 16 or later. Sideload only.
 
-## Unreleased video support
+## Changes in 0.88.0-rc.1
 
-The development binding now requires the scoped video API. Its provisional
-renderer floor is 0.88.4-rc.2. The package versions below describe the previous
-preview. Neither version has been advanced in this checkout. The local
-consumer test accepts the verified development snapshot with its current
-version label. This exception is confined to the fixture.
+Use the original video component and ref. The renderer now provides scoped
+observations, native license parameters, sidecar subtitles and bandwidth
+limits. [Migrate the video callbacks](#migration-details) before upgrading.
+Screens, Gesture Handler, Expo Image and Expo File System also use their
+original entries. See the [changelog](https://github.com/react-native-roku/adapters/blob/v0.88.0-rc.1/CHANGELOG.md).
 
 ## Moving from 0.88.4-rc.0
 
@@ -17,12 +17,12 @@ CSS Interop. Install the renderer and companion as direct production dependencie
 alongside the libraries you use. Keep normal imports. For the prerelease pair use
 
 ```sh
-pnpm add -E react-native-roku@0.88.4-rc.1 @react-native-roku/adapters@0.88.0-rc.0
+pnpm add -E react-native-roku@0.88.4-rc.2 @react-native-roku/adapters@0.88.0-rc.1
 ```
 
 Both packages follow the React Native minor. The companion uses its own
-patch counter within that line. Version 0.88.0-rc.0 targets the 0.88
-renderer from 0.88.4-rc.1 onward, including release candidates. The renderer
+patch counter within that line. Version 0.88.0-rc.1 targets the 0.88
+renderer from 0.88.4-rc.2 onward, including release candidates. The renderer
 checks prereleases within the line. npm may require updating the peer floor
 for a later patch’s prerelease.
 
@@ -49,7 +49,9 @@ project only. Keep the other targets' TypeScript configurations unchanged.
 
 - **Video** uses the stock `react-native-video` component and `VideoRef`.
   The beta `@react-native-roku/adapters/video` export and its extra props
-  have been removed. Video alone needs no build plugin. Use a compatible
+  have been removed. Remove `rokuHandle` and any alias or override pointing
+  to `@react-native-roku/react-native-video-roku`. Install the original
+  `react-native-video@6.20.0`. Video alone needs no build plugin. Use a compatible
   renderer and wrap a single video in `SceneVideoObserver` for Roku detail.
 
   ```tsx
@@ -119,7 +121,7 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   ```yaml
   peerDependencyRules:
     allowedVersions:
-      "@react-native-roku/react-native-css-interop-roku@0.2.7>react-native-roku": "0.88.4-rc.1"
+      "@react-native-roku/react-native-css-interop-roku@0.2.7>react-native-roku": "0.88.4-rc.2"
   ```
 
 ## Reference app costs
@@ -183,11 +185,11 @@ pnpm companion /path/to/renderer.tgz all baseline
 
 The last command checks the renderer against `compatibility/catalog.json`.
 The baseline checks React Native and React Native TV with Metro and esbuild
-and writes the verified pair to `reports/companion/0.88.0-rc.0/`.
+and writes the verified pair to `reports/companion/0.88.0-rc.1/`.
 
 ## Export a binding for a library owner
 
-Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/release/0.88.4-rc.1/docs/add-roku-support.md)
+Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/release/0.88.4-rc.2/docs/add-roku-support.md)
 for a complete view and a Node test. From the companion checkout run
 
 ```sh
@@ -228,7 +230,7 @@ The pinned commit and a digest of every packaged file, including its mode,
 identify the build across hosts with different gzip headers. Require both
 public checks before tagging either package.
 
-After the renderer is on npm, run `pnpm renderer:use 0.88.4-rc.1` from
+After the renderer is on npm, run `pnpm renderer:use 0.88.4-rc.2` from
 a clean checkout. It checks the published integrity and compares the
 released files with the source build, allowing only provenance to change.
 It also checks identical packed companion bytes before updating the pin.

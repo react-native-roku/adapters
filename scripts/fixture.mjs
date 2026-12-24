@@ -26,7 +26,7 @@ import {
 } from "./catalog.mjs";
 import { verify, verifyVideo } from "./verify.mjs";
 import { expand, checkPilotLock } from "./pilot.mjs";
-import { pack, exceptions, integrity, snapshotPeerRule } from "./companion.mjs";
+import { pack, exceptions, integrity } from "./companion.mjs";
 import { prepareRenderer } from "./renderer.mjs";
 import { behavior } from "./behavior.mjs";
 
@@ -175,7 +175,7 @@ async function run(app, profile, host, { deps, peers, pins, companion }, experim
     autoInstallPeers: false,
   };
   if (experiment) {
-    const allowedVersions = snapshotPeerRule(experiment);
+    const allowedVersions = {};
     if (!videoOnly) {
       const css = experiment.localPackages["react-native-css-interop"];
       allowedVersions[css.name + "@" + css.version + ">react-native-roku"] = experiment.rendererVersion;

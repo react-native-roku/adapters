@@ -27,7 +27,7 @@ test("only an exact pinned snapshot can replace or reuse the renderer cache", (t
 
 test("registry promotion requires matching companion bytes and release provenance", async () => {
   const { registryPin, promote } = await import("../scripts/renderer.mjs");
-  const version = "0.88.4-rc.1";
+  const version = "0.88.4-rc.2";
   const release = { name: "react-native-roku", version, tag: "v" + version, mode: "release", clean: true, commit: "b".repeat(40) };
   const use = (record, bytes) => registryPin({ version }, record, "sha512-test", Buffer.from("same"), Buffer.from(bytes));
   assert.deepEqual(use(release, "same"), { registry: true, version, commit: release.commit, integrity: "sha512-test" });

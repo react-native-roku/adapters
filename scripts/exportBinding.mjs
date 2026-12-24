@@ -30,6 +30,16 @@ export function bindingSource(name) {
   return { declaration, directory, variants };
 }
 
+export function packageDirectory(name, checkout) {
+  const repo = packages[name].repo;
+  const workspace = repo === "expo" || repo === "react-native-gesture-handler";
+  const directory = workspace ? resolve(checkout, "packages", name)
+    : repo === "async-storage" ? resolve(checkout, "packages/default-storage")
+    : checkout;
+  assert.equal(realpathSync(directory), directory);
+  return directory;
+}
+
 export function writeBinding(name, directory) {
   const { declaration, directory: source, variants } = bindingSource(name);
   const file = resolve(directory, "package.json");
@@ -107,10 +117,7 @@ if (import.meta.main) {
   assert.equal(git("rev-parse", "--show-toplevel"), cwd, "Supply the checkout root");
   assert.equal(git("rev-parse", "HEAD"), git("rev-parse", "--verify", ref + "^{commit}"), "Expected " + tag);
   assert.equal(git("status", "--porcelain", "--untracked-files=all"), "", "Checkout must be clean");
-  const repo = packages[name].repo;
-  const directory = resolve(cwd, repo === "expo" ? "packages/" + name :
-    repo === "async-storage" ? "packages/default-storage" : ".");
-  assert.equal(realpathSync(directory), directory);
+  const directory = packageDirectory(name, cwd);
   const dependencies = realpathSync(modules ?? hostTools());
   const req = createRequire(resolve(dependencies, "../package.json"));
   req.resolve("react-native-roku/testing/binding");

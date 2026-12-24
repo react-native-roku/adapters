@@ -5,7 +5,7 @@ import { basename, dirname, relative, resolve } from "node:path";
 import test from "node:test";
 import { fields, manifest } from "../scripts/companion.mjs";
 import { libraries, root } from "../scripts/catalog.mjs";
-import { bindingSource, writeBinding } from "../scripts/exportBinding.mjs";
+import { bindingSource, packageDirectory, writeBinding } from "../scripts/exportBinding.mjs";
 
 test("upstream exports use only the companion's native sources and package-local imports", (t) => {
   const dir = realpathSync(mkdtempSync(resolve(tmpdir(), "binding-exports-")));
@@ -84,5 +84,20 @@ test("export platform choices as upstream siblings without overwriting shared fi
     assert.equal(globSync("roku/**/FontHooks.ts",{cwd:pkg}).length,0);
     const exportedField = JSON.parse(readFileSync(resolve(pkg,"package.json")))["react-native-roku"];
     assert.equal(exportedField?.files,undefined);
+  }
+});
+
+test("exports target the package inside an upstream workspace", (t) => {
+  const checkout = realpathSync(mkdtempSync(resolve(tmpdir(), "workspace-")));
+  t.after(() => rmSync(checkout, { recursive: true, force: true }));
+  for (const [name, path] of [
+    ["react-native-gesture-handler", "packages/react-native-gesture-handler"],
+    ["expo-linear-gradient", "packages/expo-linear-gradient"],
+    ["@react-native-async-storage/async-storage", "packages/default-storage"],
+    ["react-native-screens", "."],
+  ]) {
+    const directory = resolve(checkout, path);
+    mkdirSync(directory, { recursive: true });
+    assert.equal(packageDirectory(name, checkout), directory);
   }
 });

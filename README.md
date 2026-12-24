@@ -162,7 +162,7 @@ the loader and leaves the separate FontHooks issue for review.
 Use `ROKU_UPSTREAMS` to point to a directory of local repositories.
 Alternatively pass a clean checkout at the tag and a consumer's
 `node_modules` as the third and fourth arguments. In this mode changes
-are left unstaged. For Expo and AsyncStorage pass the monorepo root.
+are left unstaged. For Expo, Gesture Handler and AsyncStorage pass the monorepo root.
 Use only trusted source. Review the patch, refresh the upstream lockfile
 if it records optional peers, then run the library's own lint and tests.
 Check that the package ships the new files before testing on Roku.

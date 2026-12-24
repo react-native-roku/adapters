@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
 import { developmentLibraries, withoutBinding, packages, developmentRenderer as renderer, root, plan, additional as extra } from "./catalog.mjs";
 import { deepImports, fileRoles } from "./ownership.mjs";
@@ -147,9 +147,38 @@ function companionSources() {
   return files;
 }
 
-export function pack(directory, archive, profile, pin = renderer) {
+export function packFiles(directory, files) {
   const source = resolve(directory, "source");
   mkdirSync(source);
+  for (const [path, data] of files) {
+    mkdirSync(dirname(resolve(source, path)), { recursive: true });
+    const file = resolve(source, path);
+    writeFileSync(file, data);
+    // Creation modes are masked by the calling process. The archive records
+    // each file's actual permissions, including the generated manifest.
+    chmodSync(file, 0o644);
+  }
+  const [result] = JSON.parse(
+    execFileSync(
+      "npm",
+      [
+        "pack",
+        "--offline",
+        "--ignore-scripts",
+        "--json",
+        "--cache",
+        resolve(directory, "npm-cache"),
+        "--pack-destination",
+        directory,
+      ],
+      { cwd: source, encoding: "utf8" },
+    ),
+  );
+  assert.deepEqual(result.files.map((f) => f.path).sort(), [...files.keys()].sort());
+  return result;
+}
+
+export function pack(directory, archive, profile, pin = renderer) {
   const runtime = resolve(directory, "renderer.tgz");
   copyFileSync(archive, runtime);
   const rendererIntegrity = integrity(runtime);
@@ -187,28 +216,8 @@ export function pack(directory, archive, profile, pin = renderer) {
       2,
     ) + "\n",
   );
-  for (const [path, data] of files) {
-    mkdirSync(dirname(resolve(source, path)), { recursive: true });
-    writeFileSync(resolve(source, path), data);
-  }
-  writeFileSync(resolve(source, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
-  const [result] = JSON.parse(
-    execFileSync(
-      "npm",
-      [
-        "pack",
-        "--offline",
-        "--ignore-scripts",
-        "--json",
-        "--cache",
-        resolve(directory, "npm-cache"),
-        "--pack-destination",
-        directory,
-      ],
-      { cwd: source, encoding: "utf8" },
-    ),
-  );
-  assert.deepEqual(result.files.map((f) => f.path).sort(), [...files.keys(), "package.json"].sort());
+  add("package.json", JSON.stringify(pkg, null, 2) + "\n");
+  const result = packFiles(directory, files);
   const companion = resolve(directory, result.filename);
   assert.equal(integrity(companion), result.integrity);
   return {

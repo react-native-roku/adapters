@@ -72,7 +72,12 @@ test("every library, native binding, replacement, private import and permission 
       ...row.imports.map((key) => "import " + key),
     ]);
   }
-  for (const key of Object.keys(paths))
+  // This correction only narrows two declarations missing from Expo's JS.
+  // The installed namespace test tells us when Expo starts shipping them.
+  const { "expo-image": images, "#expo-image-types": upstream, ...overrides } = paths;
+  assert.deepEqual(images, ["./expo-image/roku/public.d.ts"]);
+  assert.deepEqual(upstream, ["../../expo-image/build/index.d.ts"]);
+  for (const key of Object.keys(overrides))
     assert.ok(replacements.has(key), "Type override without matching JavaScript replacement: " + key);
   assert.deepEqual(Object.fromEntries(reviewed), {
     expo: ["skip native files", "file build/async-require/messageSocket"],

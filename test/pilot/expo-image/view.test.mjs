@@ -22,7 +22,7 @@ const result = await req("esbuild").build({
     registerNativeComponent("ViewManagerAdapter_ExpoImage", () =>
       require(${path(image.nativeComponents.ViewManagerAdapter_ExpoImage)}).default());
     require(${path(libraries["expo-modules-core"].setup)}).default();
-    export const { Image, ImageBackground } = require("expo-image");
+    export const images = require("expo-image");
   ` },
   plugins: [rokuPlugin({ root })],
   define: { __DEV__: "false", "process.env.NODE_ENV": '"production"' },
@@ -30,9 +30,15 @@ const result = await req("esbuild").build({
   mainFields: ["react-native", "module", "main"], write: false, metafile: true,
 });
 assert.ok(Object.keys(result.metafile.inputs).some(file => file.endsWith("expo-image/build/Image.js")));
-const { Image, ImageBackground, createElement, createNativeRoot, RecordingSceneGraph } = await import(
+const { images, createElement, createNativeRoot, RecordingSceneGraph } = await import(
   "data:text/javascript;base64," + Buffer.from(result.outputFiles[0].text + "\n//# sourceURL=expo-image-test.mjs").toString("base64")
 );
+
+const { Image, ImageBackground } = images;
+
+test("the type correction matches the installed Expo Image values", () => {
+  assert.deepEqual(Object.keys(images).sort(), ["Image", "ImageBackground", "useImage"]);
+});
 
 test("Image rejects a missing source and reports unavailable cache controls", async () => {
   await assert.rejects(Image.loadAsync(undefined), /needs a source with a URI/);

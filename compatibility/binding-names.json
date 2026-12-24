@@ -331,6 +331,7 @@
     "react-native-roku/primitives#videoReady",
     "react-native-roku/primitives#videoSourceError",
     "react-native-roku/primitives#videoSourceError#drmParams",
-    "react-native-roku/primitives#videoTracks"
+    "react-native-roku/primitives#videoTracks",
+    "react-native-roku/react-native#ViewProps"
   ]
 }

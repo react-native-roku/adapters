@@ -81,8 +81,13 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   SRT and TTML files in `source.textTracks` need a nonblank title,
   ISO 639-1 language and an HTTP(S) or `pkg:/` address. An unusable
   entry or WebVTT file is skipped with a warning. Other entries stay
-  available. Caption visibility follows the device setting. `maxBitRate` rounds down to whole kbps. Use zero
-  for no cap. Changing the cap or file list replaces the current content.
+  available. Caption visibility follows the device setting.
+
+  `maxBitRate` rounds down from bits per second to whole kbps. Zero
+  removes the cap. Values outside 1 to 2147483647 kbps are ignored
+  with a warning. Changing the cap or subtitle list during playback
+  restarts playback from `startPosition` or the beginning. Set both
+  before playback, or pass the current position in milliseconds.
 
   For native Widevine, enable `"widevine": true` in `roku.config.json` and
   rebuild. Use `source.drm` with `type: DRMType.WIDEVINE` and an HTTPS

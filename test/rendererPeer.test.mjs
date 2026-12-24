@@ -47,6 +47,8 @@ test("a new field in a helper raises the generated peer without aging the origin
   assert.equal(range(), ">=0.88.4-rc.1 <0.89.0-0");
   files.set("props.ts", 'export const props = { ["mode"]: "auto" };');
   assert.equal(range(), ">=0.88.4-rc.2 <0.89.0-0");
+  files.set("props.ts", 'const key = "mode" as const; const other = key; export const props = { [other]: "auto" };');
+  assert.equal(range(), ">=0.88.4-rc.2 <0.89.0-0");
   files.set("view.tsx", 'import * as Views from "react-native-roku/primitives";');
   assert.equal(range(), ">=0.88.4-rc.2 <0.89.0-0");
 });

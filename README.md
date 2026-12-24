@@ -52,8 +52,9 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   Apps using the preview's custom `RouterStore` or `RokuRouterProvider` need
   migration. Check repeated query values and use a regular Stack with headers hidden.
 - **Reanimated** uses React Native Web style helpers on the JavaScript path.
-  Install `react-native-web` alongside Reanimated and Worklets. The reference
-  pins 0.21.4. Use a single-runtime dispatch path for synchronous work.
+  Install `react-native-reanimated@4.7.1`, `react-native-worklets@0.13.0`
+  and `react-native-web@0.21.4` together. Worklets alone does not require
+  React Native Web. Use a single-runtime dispatch path for synchronous work.
   Worklets rejects `runOnUISync` on this target.
 - **Expo File System** throws `ERR_UNAVAILABLE` when constructing a File.
   Guard file access on Roku.
@@ -105,6 +106,13 @@ operation is `tv` for the listed model and OS, `host` for the recording host
 alone, or `unsupported` for a documented rejection. Test your own app on the
 target device. To roll back, restore the dependency manifest, lockfile, Roku
 configuration and TypeScript settings together.
+
+The reference also checks upstream `makeMutable`, `withTiming` on
+`Animated.View` and `scheduleOnRN`. Capture the Reanimated screen before
+selecting `withTiming` and again after it finishes. Run
+`node examples/library-reference/checkTiming.mjs before.jpg after.jpg`
+with libjpeg's `djpeg` on your path. It checks that the square moves
+360 design pixels and fades to half opacity.
 
 ## Checking the companion source
 

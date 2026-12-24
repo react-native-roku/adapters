@@ -74,9 +74,14 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   For imperative `setSource`, keep its current URI in app state via
   `onLoadStart`. The first presented frame clears the poster or loader.
 
-  SRT and TTML files in `source.textTracks` need a title, ISO 639-1 language
-  and file URI. Caption visibility follows the device setting. WebVTT
-  sidecars are skipped. `maxBitRate` rounds down to whole kbps. Use zero
+  Encode spaces in media addresses as `%20` before setting the source.
+  A literal space now causes `C30_VIDEO_URI`. For example, use
+  `pkg:/My%20Clip.mp4`.
+
+  SRT and TTML files in `source.textTracks` need a nonblank title,
+  ISO 639-1 language and an HTTP(S) or `pkg:/` address. An unusable
+  entry or WebVTT file is skipped with a warning. Other entries stay
+  available. Caption visibility follows the device setting. `maxBitRate` rounds down to whole kbps. Use zero
   for no cap. Changing the cap or file list replaces the current content.
 
   For native Widevine, enable `"widevine": true` in `roku.config.json` and

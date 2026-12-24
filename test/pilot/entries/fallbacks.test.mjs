@@ -15,7 +15,6 @@ assert.equal(picker.entry, undefined);
 const factory = join(provider, picker.nativeModules.ExpoDocumentPicker);
 const entries = {
   images: "expo-image",
-  screens: "react-native-screens",
   gestures: "react-native-gesture-handler",
 };
 const source = Object.entries(entries)
@@ -28,7 +27,6 @@ const source = Object.entries(entries)
   export { createNativeRoot } from "react-native-roku";
   export { RecordingSceneGraph } from "react-native-roku/testing";
   export * as navigation from "expo-router/build/react-navigation/routers/index";
-  export * as upstreamFlags from "react-native-screens/src/flags";
   export { default as createPicker } from ${JSON.stringify(factory)};
   export function loadPicker() { return require("expo-document-picker"); }
   export { State as upstreamState } from "react-native-gesture-handler/src/State";
@@ -46,8 +44,8 @@ const { outputFiles } = req("esbuild").buildSync({
   format: "esm",
   write: false,
 });
-const { createElement, Fragment, upstreamFlags, createNativeRoot, RecordingSceneGraph,
-  navigation, createPicker, loadPicker, images, screens, gestures, upstreamState, upstreamDirections } = await import(
+const { createElement, Fragment, createNativeRoot, RecordingSceneGraph,
+  navigation, createPicker, loadPicker, images, gestures, upstreamState, upstreamDirections } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].text + "\n//# sourceURL=packed-fallback-tests.mjs").toString("base64")
 );
 
@@ -77,13 +75,38 @@ test("Image rejects a missing source and reports unavailable cache controls", as
   assert.equal(await images.Image.clearMemoryCache(), false);
 });
 
-test("Screen and freeze settings are independent and reversible", () => {
+// Load the installed React Native entry with the same private imports as a Roku app.
+assert.equal(libraries["react-native-screens"].entry, undefined);
+const root = join(modules, "..");
+const { rokuPlugin } = req("react-native-roku/build/esbuild");
+const stock = await req("esbuild").build({
+  absWorkingDir: root,
+  stdin: { contents: `
+    export * as screens from "react-native-screens";
+    export * as upstreamFlags from "react-native-screens/src/flags";
+  `, resolveDir: root },
+  plugins: [rokuPlugin({ root })],
+  define: { __DEV__: "false", "process.env.NODE_ENV": '"production"' },
+  bundle: true,
+  format: "esm",
+  jsx: "automatic",
+  platform: "neutral",
+  mainFields: ["react-native", "module", "main"],
+  write: false,
+  metafile: true,
+});
+assert.ok(Object.keys(stock.metafile.inputs).some(file => file.endsWith("react-native-screens/src/index.tsx")));
+const { screens, upstreamFlags } = await import(
+  "data:text/javascript;base64," + Buffer.from(stock.outputFiles[0].text + "\n//# sourceURL=upstream-screens.mjs").toString("base64")
+);
+
+test("Screens keeps native freezing off on unsupported platforms", () => {
   const initial = [screens.screensEnabled(), screens.freezeEnabled()];
   try {
     screens.enableScreens(!initial[0]);
     assert.deepEqual([screens.screensEnabled(), screens.freezeEnabled()], [!initial[0], initial[1]]);
     screens.enableFreeze(!initial[1]);
-    assert.equal(screens.freezeEnabled(), !initial[1]);
+    assert.equal(screens.freezeEnabled(), false);
   } finally {
     screens.enableScreens(initial[0]);
     screens.enableFreeze(initial[1]);

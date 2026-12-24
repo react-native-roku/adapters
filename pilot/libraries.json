@@ -19,7 +19,9 @@
       "entry": "./expo-image/roku/index.ts"
     },
     "react-native-screens": {
-      "entry": "./react-native-screens/roku/index.ts"
+      "nativeComponents": {
+        "RNSScreenStack": "./react-native-screens/roku/RNSScreenStack.tsx"
+      }
     },
     "react-native-gesture-handler": {
       "entry": "./react-native-gesture-handler/roku/index.ts",

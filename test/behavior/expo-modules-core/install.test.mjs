@@ -249,8 +249,14 @@ test("modules: a name nobody registered is a stand-in that warns once and answer
   // Listening works and never fires.
   const subscription = module.addListener("anything", () => {});
   subscription.remove();
-  assert.equal(module.doSomething(), undefined);
-  assert.equal(await module.getThingAsync(), undefined);
+  for (const name of ["doSomething", "signIn", "signOut", "removeCredentials", "signMessage"]) {
+    assert.throws(() => module[name](), { code: "ERR_UNAVAILABLE" }, name);
+  }
+  for (const name of ["getThingAsync", "doSomethingAsync", "setItemAsync", "cancelAuthenticationAsync"]) {
+    await assert.rejects(module[name](), { code: "ERR_UNAVAILABLE" }, name);
+  }
+  assert.equal(await module.hasValidCredentialsAsync(), false);
+  assert.equal(await module.isAuthenticatedAsync(), false);
   assert.equal(await module.isAvailableAsync(), false);
   assert.equal(await module.hasHardwareAsync(), false);
   assert.deepEqual(await module.requestCameraPermissionsAsync(), {

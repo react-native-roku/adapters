@@ -68,26 +68,16 @@ function isProtectionMethod(name: string): boolean {
 
 const denied = () => ({ status: "denied", granted: false, canAskAgain: false, expires: "never" });
 
-/**
- * What a method of a module nobody supports answers:
- *
- * - a protection method (authenticate, encrypt, verify, sign...) rejects with
- *   `ERR_UNAVAILABLE` when its name ends in `Async`, and throws otherwise,
- *   because an app would act on a made-up success;
- * - permission methods resolve denied; `is...Async`, `has...Async` and
- *   `supports...Async` resolve `false`;
- * - any other `...Async` method resolves `undefined`; any other method returns `undefined`.
- */
+/** Deny permission and availability probes. Unsupported actions must never claim success. */
 function standInMethod(module: string, property: string): () => unknown {
   return () => {
-    if (isProtectionMethod(property)) {
-      const error = new UnavailabilityError(module, property);
-      if (property.endsWith("Async")) return Promise.reject(error);
-      throw error;
+    if (!isProtectionMethod(property)) {
+      if (/Permissions?Async$/.test(property)) return Promise.resolve(denied());
+      if (/^(?:is|has|supports)[A-Z]\w*Async$/.test(property)) return Promise.resolve(false);
     }
-    if (/Permissions?Async$/.test(property)) return Promise.resolve(denied());
-    if (/^(?:is|has|supports)[A-Z]\w*Async$/.test(property)) return Promise.resolve(false);
-    return /Async$/.test(property) ? Promise.resolve(undefined) : undefined;
+    const error = new UnavailabilityError(module, property);
+    if (property.endsWith("Async")) return Promise.reject(error);
+    throw error;
   };
 }
 
@@ -95,7 +85,7 @@ function standInMethod(module: string, property: string): () => unknown {
 export function standIn(name: string, NativeModuleClass: typeof NativeModule): object {
   warnOnce(
     `stand-in:${name}`,
-    `The Expo native module "${name}" has no Roku support installed, so the library that uses it loads but its calls do nothing. Install a react-native-roku companion that supplies "${name}", or give Roku its own version of that library.`,
+    `The Expo native module "${name}" has no Roku support installed. Unsupported actions fail with ERR_UNAVAILABLE. Install a react-native-roku companion that supplies "${name}", or give Roku its own version of that library.`,
   );
   const target = new NativeModuleClass();
   Object.defineProperty(target, "__expo_module_name__", {
@@ -189,7 +179,7 @@ export function createModules(options: ModulesOptions): Record<string, unknown> 
       // A companion whose module could not start must not stop the app from starting.
       warnOnce(
         `start:${name}`,
-        `The Roku code for the Expo native module "${name}" failed to start (${error instanceof Error ? error.message : String(error)}), so its calls do nothing.`,
+        `The Roku code for the Expo native module "${name}" failed to start (${error instanceof Error ? error.message : String(error)}). Unsupported actions fail with ERR_UNAVAILABLE.`,
       );
       found = standIn(name, NativeModuleClass);
     }

@@ -26,7 +26,7 @@ for (const mode of modes(directory, selected)) {
     if (version.startsWith("0.0.0-local")) config.trustedLibraries = [companion + "@" + version];
   }
   writeFileSync(resolve(root, "roku.config.json"), JSON.stringify(config));
-  for (const file of ["app", "journey.ts", "ui.tsx", "Sample.tsx", "checks.ts", "storage.ts", "Operations.tsx", "operations.json"])
+  for (const file of ["app", "journey.ts", "ui.tsx", "Sample.tsx", "VideoChecks.tsx", "checks.ts", "storage.ts", "Operations.tsx", "operations.json"])
     cpSync(resolve(source, file), resolve(root, file), { recursive: true });
   if (!hostOnly) {
     const { zip, warnings } = await buildRokuProject(root);

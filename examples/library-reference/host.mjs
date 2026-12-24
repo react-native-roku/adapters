@@ -74,6 +74,35 @@ async function focus(id) {
 }
 async function video(operation) {
   const current = () => [...scene.nodes.values()].find(n => n.type === "video");
+  if (operation === "reopen-three") {
+    const ids = new Set();
+    for (let i = 1; i <= 3; i++) {
+      await focus("clip-open");
+      app.select();
+      await until(() => current()?.fields.control === "play", "reopen " + i);
+      await focus("clip-playing");
+      await line("CLIP playing focus " + i);
+      const video = current();
+      assert.ok(!ids.has(video.id));
+      ids.add(video.id);
+      const subtree = new Set();
+      for (let node = video; node; node = node.parent) subtree.add(node.id);
+      const before = scene.operations.length;
+      scene.emit(video, "state", "playing");
+      for (const time of [0.2, 1.3]) {
+        scene.emit(video, "positionInfo", { epoch: 0, video: time });
+        scene.emit(video, "position", time);
+      }
+      await until(() => !current(), "close " + i);
+      const changes = scene.operations.slice(before);
+      const stop = changes.findIndex(e => e.node === video.id && e.field === "control" && e.value === "stop");
+      const remove = changes.findIndex(e => e.operation === "remove" && subtree.has(e.node));
+      assert.ok(stop >= 0 && remove > stop, "stop before remove for cycle " + i);
+      await focus("clip-open");
+      await line("CLIP opener " + i);
+    }
+    return;
+  }
   await until(() => current()?.fields.control === "play", "play");
   const node = current();
   assert.equal(node.fields.content.fields.url, "pkg:/clip.mp4");
@@ -82,6 +111,15 @@ async function video(operation) {
   emit("duration", 8);
   emit("state", "playing");
   position(1);
+  if (operation === "overlay-select") {
+    await focus("clip-overlay");
+    app.select();
+    await line("CLIP select 1");
+    assert.equal(node.fields.control, "play");
+    position(2);
+    await line("CLIP advanced 1 2");
+    return;
+  }
   if (operation === "play-pause-resume") {
     await until(() => node.fields.control === "pause", "pause");
     emit("state", "paused");

@@ -39,5 +39,5 @@ test("keep testing upstream operations without publishing them as companion code
   assert.deepEqual(upstream.sort(), ["react-native-reanimated", "react-native-worklets"]);
   assert.deepEqual(reference["react-native-reanimated"], ["makeMutable", "withTiming"]);
   assert.deepEqual(reference["react-native-worklets"], ["scheduleOnRN"]);
-  assert.equal(Object.values(reference).flat().length, 34);
+  assert.equal(Object.values(reference).flat().length, 36);
 });

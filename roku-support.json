@@ -382,6 +382,12 @@
           "os": "16.0.4"
         }
       ]
+    },
+    "overlay-select": {
+      "status": "host"
+    },
+    "reopen-three": {
+      "status": "host"
     }
   },
   "expo-router": {

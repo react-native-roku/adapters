@@ -39,6 +39,7 @@ export function Operations() {
       const result = value?.unsupported ? "unsupported" : value === true ? "pass" : "fail";
       console.log("LIBREF " + library + " " + operation + " " + result + (value?.unsupported ? " " + value.unsupported : ""));
       setResults([...results, { operation, result, detail }]);
+      if (library === "react-native-video") setSample(null);
       pending.current = false;
       setBusy(false);
     }
@@ -56,7 +57,7 @@ export function Operations() {
     {catalog[library].map((name, i) => {
       const current = name === operation;
       return <Button key={library + "/" + name} id={current ? "run" : "operation-" + i}
-        enabled={current} press={select} label={current && busy ? name + "…" : [name, results[i]?.detail].filter(Boolean).join("   ")}
+        enabled={current && !(busy && library === "react-native-video")} press={select} label={current && busy ? name + "…" : [name, results[i]?.detail].filter(Boolean).join("   ")}
         result={results[i]?.result} />;
     })}
     {!operation && <Button id="run" press={select} label="Next library" />}

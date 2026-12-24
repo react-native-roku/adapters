@@ -90,6 +90,9 @@ const stock = await req("esbuild").build({
     export * as upstreamFlags from "react-native-screens/src/flags";
   `, resolveDir: root },
   plugins: [rokuPlugin({ root })],
+  // Reanimated schedules work after mount. Give this Node bundle a frame
+  // clock like the SDK runtime's, without installing globals on other tests.
+  banner: { js: "const requestAnimationFrame = fn => setTimeout(() => fn(performance.now()), 16), cancelAnimationFrame = clearTimeout;" },
   define: { __DEV__: "false", "process.env.NODE_ENV": '"production"' },
   bundle: true,
   format: "esm",

@@ -434,3 +434,21 @@ test("ordinary load and progress carry only library fields", () => {
   t.progress(5,20);
   assert.equal(t.events.at(-1)[1].currentTime,3);
 });
+
+test("deduplicates buffering and rearms finish without moving load ahead of duration", () => {
+  const t = setup();
+  t.playback.start();
+  for (const state of ["buffering", "buffering", "playing"]) t.state(state);
+  assert.deepEqual(t.names(), [
+    "onVideoLoadStart", "onVideoBuffer", "onVideoBuffer",
+    "onVideoPlaybackStateChanged", "onPlaybackRateChange",
+  ]);
+  t.playback.observe({kind: "duration", snapshot: {state: "playing", duration: 8}});
+  assert.equal(t.names().at(-1), "onVideoLoad");
+  t.frame(0, 8);
+  for (const state of ["paused", "playing", "finished", "finished", "playing", "finished"])
+    t.state(state, {renderedPosition: 0, duration: 8});
+  assert.equal(t.names().filter(name => name === "onVideoEnd").length, 2);
+  assert.equal(t.names().filter(name => name === "onVideoLoad").length, 1);
+  assert.equal(t.playback.playing, false);
+});

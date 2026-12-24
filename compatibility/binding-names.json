@@ -323,6 +323,8 @@
     "react-native-roku/primitives#VideoSnapshot",
     "react-native-roku/primitives#VideoState",
     "react-native-roku/primitives#createVideoFailureReporter",
+    "react-native-roku/primitives#createVideoStateTracker",
+    "react-native-roku/primitives#dispatchMediaEvent",
     "react-native-roku/primitives#resolveVideoFormat",
     "react-native-roku/primitives#resolveVideoFormat#drmParams",
     "react-native-roku/primitives#videoEndedBeforePlayback",

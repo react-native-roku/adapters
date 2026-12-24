@@ -1,5 +1,7 @@
 import {
   createVideoFailureReporter,
+  createVideoStateTracker,
+  dispatchMediaEvent,
   videoTracks,
   videoReady,
   videoEndedBeforePlayback,
@@ -58,11 +60,10 @@ export interface PlaybackOptions {
 
 export function createPlayback(options: PlaybackOptions) {
   const {resolved} = options;
+  const update = createVideoStateTracker();
   const state = {
     loaded: false,
-    ended: false,
     failed: false,
-    buffering: false,
     playing: false,
     durationSeen: false,
     seek: undefined as {time: number} | undefined,
@@ -92,23 +93,16 @@ export function createPlayback(options: PlaybackOptions) {
     if (state.retired) {
       return;
     }
-    const handler = options.handlers()[name];
-    if (!handler) {
-      return;
-    }
-    try {
-      Promise.resolve(handler({nativeEvent: payload})).catch(observerFailed);
-    } catch {
-      observerFailed();
-    }
+    dispatchMediaEvent(options.handlers()[name], observerFailed, {
+      nativeEvent: payload,
+    });
   }
 
-  function publishPlayback(playing: boolean): void {
+  function publishPlayback(playing = state.playing, rateChanged = false): void {
     const seeking = state.seek !== undefined;
-    if (playing === state.playing && seeking === state.reportedSeeking) {
+    if (!rateChanged && seeking === state.reportedSeeking) {
       return;
     }
-    const rateChanged = playing !== state.playing;
     state.playing = playing;
     state.reportedSeeking = seeking;
     send('onVideoPlaybackStateChanged', playbackStateEvent(playing, seeking));
@@ -195,7 +189,7 @@ export function createPlayback(options: PlaybackOptions) {
         }
         throw error;
       }
-      publishPlayback(state.playing);
+      publishPlayback();
     },
 
     observe(event: VideoObservation): void {
@@ -213,21 +207,15 @@ export function createPlayback(options: PlaybackOptions) {
       }
       switch (event.kind) {
         case 'state': {
-          const buffering = snapshot.state === 'buffering';
-          if (buffering !== state.buffering) {
-            state.buffering = buffering;
-            send('onVideoBuffer', bufferEvent(buffering));
+          const change = update(snapshot.state);
+          if (change.bufferingChanged) {
+            send('onVideoBuffer', bufferEvent(change.buffering));
           }
-          const playing = snapshot.state === 'playing';
           if (snapshot.state === 'stopped' || snapshot.state === 'finished') {
             state.seek = undefined;
           }
-          publishPlayback(playing);
-          if (playing) {
-            state.ended = false;
-          }
-          if (snapshot.state === 'finished' && !state.ended) {
-            state.ended = true;
+          publishPlayback(change.playing, change.playingChanged);
+          if (change.finished) {
             if (
               resolved.kind === 'ready' &&
               videoEndedBeforePlayback(snapshot)
@@ -281,12 +269,12 @@ export function createPlayback(options: PlaybackOptions) {
               event.seekTime ?? 0,
             ),
           );
-          publishPlayback(state.playing);
+          publishPlayback();
           break;
         case 'error':
           state.failed = true;
           state.seek = undefined;
-          publishPlayback(false);
+          publishPlayback(false, update('error').playingChanged);
           failures.observe(event);
           break;
       }

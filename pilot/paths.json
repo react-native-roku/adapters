@@ -4,8 +4,5 @@
   ],
   "#expo-image-types": [
     "../../expo-image/build/index.d.ts"
-  ],
-  "expo-file-system": [
-    "./expo-file-system/roku/public.d.ts"
   ]
 }

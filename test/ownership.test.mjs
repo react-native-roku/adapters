@@ -98,7 +98,7 @@ test("every library, native binding, replacement, private import and permission 
     "react-native-safe-area-context": ["module RNCSafeAreaContext", "view RNCSafeAreaProvider", "view RNCSafeAreaView"],
     "expo-image": ["entry"],
     "react-native-screens": ["view RNSScreenStack"],
-    "react-native-gesture-handler": ["entry", "subpath ReanimatedSwipeable", "subpath Swipeable"],
+    "react-native-gesture-handler": ["module RNGestureHandlerModule"],
     "react-native-svg": ["entry", "subpath css"],
     "react-native-video": ["module VideoManager", "view RCTVideo", "import react-native-video/src/specs/NativeVideoManager"],
     "expo-file-system": ["entry"],

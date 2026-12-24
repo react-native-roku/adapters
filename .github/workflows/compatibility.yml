@@ -52,6 +52,7 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: node scripts/fixture.mjs audit "${{ matrix.profile }}" "${{ matrix.host }}"
       - run: node scripts/fixture.mjs check "${{ matrix.profile }}" "${{ matrix.host }}"
 

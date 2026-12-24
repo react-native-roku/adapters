@@ -48,7 +48,9 @@
       }
     },
     "expo-file-system": {
-      "entry": "./expo-file-system/roku/index.ts"
+      "nativeModules": {
+        "FileSystem": "./expo-file-system/roku/FileSystem.ts"
+      }
     },
     "expo-router": {
       "files": {

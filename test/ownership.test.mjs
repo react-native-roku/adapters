@@ -106,7 +106,7 @@ test("every library, native binding, replacement, private import and permission 
     "react-native-gesture-handler": ["module RNGestureHandlerModule"],
     "react-native-svg": ["entry", "subpath css"],
     "react-native-video": ["module VideoManager", "view RCTVideo", "import react-native-video/src/specs/NativeVideoManager"],
-    "expo-file-system": ["entry"],
+    "expo-file-system": ["module FileSystem"],
     "expo-router": [
       "file build/layouts/experimental-stack/ExperimentalStackView",
       "file build/react-navigation/native-stack/views/FontProcessor",

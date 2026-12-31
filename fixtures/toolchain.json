@@ -22,12 +22,12 @@
   "overrides": {
     "babel-plugin-jsx-dom-expressions>parse5": "8.1.1",
     "jest-junit>uuid": "11.1.1",
-    "test-exclude>glob": "14.0.6",
-    "jest-runtime>glob": "14.0.6",
-    "jest-config>glob": "14.0.6",
-    "@jest/reporters>glob": "14.0.6",
-    "test-exclude>minimatch": "11.0.10",
-    "@expo/fingerprint>minimatch": "11.0.10",
+    "test-exclude>glob": "15.0.20",
+    "jest-runtime>glob": "15.0.20",
+    "jest-config>glob": "15.0.20",
+    "@jest/reporters>glob": "15.0.20",
+    "test-exclude>minimatch": "11.0.31",
+    "@expo/fingerprint>minimatch": "11.0.31",
     "react-native-svg>css-select": "7.0.0",
     "@react-native-roku/react-native-svg-roku>css-select": "7.0.0",
     "css-select>css-what": "8.1.0",
@@ -35,6 +35,7 @@
     "simple-plist>plist": "5.0.1",
     "baseline-browser-mapping@>=2 <3": "2.11.0",
     "lru-cache@>=11 <12": "11.5.3",
-    "minimatch@>=11 <12": "11.0.10"
+    "minimatch@>=11 <12": "11.0.31",
+    "node-forge@>=1 <2": "1.7.0"
   }
 }

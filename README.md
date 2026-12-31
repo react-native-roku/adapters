@@ -1,7 +1,14 @@
-# Roku adapters for React Native
+# React Native library support on Roku
 
 This independent project maintains Roku support for third-party React Native libraries.
 It has no affiliation with Roku, Meta, the React Foundation or the upstream projects.
+
+[Search the released API and library matrix](https://react-native-roku.dev/docs/compatibility/) · [Build a Roku app](https://react-native-roku.dev/docs/getting-started/) · [Add Roku to Expo](https://react-native-roku.dev/docs/expo/)
+
+Check which libraries your app uses before changing dependencies. For React Native 0.88,
+run `npx --yes react-native-roku@rn-0.88 audit` at the root of your project.
+The results describe the bundled adapters. The separate packages below are a preview
+with specific renderer and dependency versions.
 
 | If you need | Use |
 | --- | --- |

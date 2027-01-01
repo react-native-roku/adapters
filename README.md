@@ -1,6 +1,22 @@
-# Roku adapters for React Native libraries
+# React Native library support on Roku
 
-For the beta SDK on Roku OS 16 or later. Sideload only.
+This independent project maintains Roku support for third-party React Native libraries.
+It has no affiliation with Roku, Meta, the React Foundation or the upstream projects.
+
+[Search the released API and library matrix](https://react-native-roku.dev/docs/compatibility/) · [Build a Roku app](https://react-native-roku.dev/docs/getting-started/) · [Add Roku to Expo](https://react-native-roku.dev/docs/expo/)
+
+Check which libraries your app uses before changing dependencies. For React Native 0.88,
+run `npx --yes react-native-roku@rn-0.88 audit` at the root of your project.
+The results describe the bundled adapters. The separate packages below are a preview
+with specific renderer and dependency versions.
+
+**Experimental · Roku OS 16 or later · Sideload only**
+
+| Goal | Where to start |
+| --- | --- |
+| Keep using the bundled adapters | Stay on `react-native-roku@0.88.3` and keep your lockfile. |
+| Try the new bindings | [Build the preview pair](#checking-the-companion-source) from this checkout. Both packages are unpublished. |
+| Upgrade from the published rc.0 preview | [Replace the old aliases](#moving-from-0884-rc0) and check the [library gaps](https://github.com/react-native-roku/react-native-roku/blob/1d263274574e1c353156865587905dcf1756897d/docs/library-support.md#does-not-load-yet) first. |
 
 ## Changes in 0.88.0-rc.1
 
@@ -8,13 +24,16 @@ Use the original video component and ref. The renderer now provides scoped
 observations, native license parameters, sidecar subtitles and bandwidth
 limits. [Migrate the video callbacks](#migration-details) before upgrading.
 Screens, Gesture Handler, Expo Image and Expo File System also use their
-original entries. See the [changelog](https://github.com/react-native-roku/adapters/blob/v0.88.0-rc.1/CHANGELOG.md).
+original entries. See the [changelog](CHANGELOG.md).
 
 ## Moving from 0.88.4-rc.0
 
 Replace scoped aliases and overrides with the original libraries, except for
 CSS Interop. Install the renderer and companion as direct production dependencies
-alongside the libraries you use. Keep normal imports. For the local preview, install the two reviewed archives together.
+alongside the libraries you use. Keep normal imports. Copy `renderer.tgz`
+and `adapters.tgz` from the [verified pair](#checking-the-companion-source)
+to your test app directory. Run the following command there and keep the
+files for repeat installs.
 
 ```sh
 pnpm add -E ./renderer.tgz ./adapters.tgz
@@ -182,24 +201,27 @@ with libjpeg's `djpeg` on your path. It checks that the square moves
 
 ## Checking the companion source
 
-Use a clean checkout with the pinned Node and pnpm versions and no credentials.
+Use a clean checkout of this branch on macOS or Linux with Node 24.18.1,
+pnpm 11.23.0 and Python 3. Run these commands without credentials.
 Review changed dependencies and plugins before running package code. Report
 security issues privately through the repository's vulnerability reporting
 option, with a minimal example and no credentials or device details.
 
 ```sh
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm test
-pnpm companion /path/to/renderer.tgz all baseline
+pnpm renderer:prepare
+pnpm companion reports/renderer.tgz all baseline
 ```
 
+`renderer:prepare` downloads the pinned SDK source and builds it locally.
 The last command checks the renderer against `compatibility/catalog.json`.
 The baseline checks React Native and React Native TV with Metro and esbuild
 and writes the verified pair to `reports/companion/0.88.0-rc.1/`.
 
 ## Export a binding for a library owner
 
-Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/82ded41211e945bb1259885082deb147faaf2c49/docs/add-roku-support.md)
+Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/1d263274574e1c353156865587905dcf1756897d/docs/add-roku-support.md)
 for a complete view and a Node test. From the companion checkout run
 
 ```sh

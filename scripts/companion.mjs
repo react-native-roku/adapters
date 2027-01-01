@@ -203,6 +203,7 @@ export function pack(directory, archive, profile, pin = renderer) {
   add("roku-inventory.json", JSON.stringify(supportInventory(files, profile), null, 2) + "\n");
   add("roku-support.json", readFileSync(resolve(root, "roku-support.json")));
   add("README.md", readFileSync(resolve(root, "README.md")));
+  add("CHANGELOG.md", readFileSync(resolve(root, "CHANGELOG.md")));
   add(
     "tsconfig.json",
     JSON.stringify(

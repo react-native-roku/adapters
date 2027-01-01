@@ -11,7 +11,7 @@ from scripts.updates import ROOT
 
 PACKAGE = "react-native-css-interop"
 VERSION = "0.2.7-roku.1"
-RENDERER = "0.88.4-rc.2"
+RENDERER = "0.88.4-rc.3"
 
 
 def prepare(data):

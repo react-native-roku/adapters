@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.88.0-rc.1 · December 24, 2026
+## 0.88.0-rc.1 · January 1, 2027
 
-Install with `react-native-roku@0.88.4-rc.2`. The optional renderer peer is
-`>=0.88.4-rc.2 <0.89.0-0` across the 21 supported library bindings.
+Install with `react-native-roku@0.88.4-rc.3`. The optional renderer peer is
+`>=0.88.4-rc.3 <0.89.0-0` across the 21 supported library bindings.
 
 - **Breaking preview change.** Use the original `react-native-video@6.20.0`
   import and `VideoRef`. Move Roku callbacks and range queries to a scoped

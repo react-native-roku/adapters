@@ -333,5 +333,19 @@
     "react-native-roku/primitives#videoSourceError#drmParams",
     "react-native-roku/primitives#videoTracks",
     "react-native-roku/react-native#ViewProps"
+  ],
+  "0.88.4-rc.3": [
+    "react-native-roku/drawing#DynamicSvg#maskOverdue",
+    "react-native-roku/native#RokuNativeComponentFactory#sync",
+    "react-native-roku/native#RokuNativeModuleFactory#sync",
+    "react-native-roku/native#RokuPlatform#sync",
+    "react-native-roku/native#RokuSetup#sync",
+    "react-native-roku/native#RokuStorageSection#sync",
+    "react-native-roku/native#registerNativeComponent#sync",
+    "react-native-roku/native#registerNativeModule#sync",
+    "react-native-roku/native#runNativeSetup#sync",
+    "react-native-roku/primitives#useElement#maskOverdue",
+    "react-native-roku/primitives#useNativeHost#kind",
+    "react-native-roku/primitives#useNativeHost#maskOverdue"
   ]
 }

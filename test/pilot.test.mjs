@@ -68,7 +68,7 @@ test("binding level 1 ships tested optional peers and only the baseline is publi
     assert.equal(pkg.scripts, undefined);
     assert.equal(pkg.dependencies, undefined);
     assert.equal(pkg.exports["./video"], undefined);
-    assert.equal(pkg.peerDependencies["react-native-roku"], ">=0.88.4-rc.2 <0.89.0-0");
+    assert.equal(pkg.peerDependencies["react-native-roku"], ">=0.88.4-rc.3 <0.89.0-0");
     assert.equal(targets.length, 21);
     for (const name of ["react-native-reanimated", "react-native-worklets"]) {
       assert.equal(pkg.peerDependencies[name], undefined);
@@ -146,7 +146,7 @@ test("companion sources must stay on the renderer's binding import list", () => 
 });
 
 test("the reviewed renderer satisfies the companion peer without a snapshot exception", () => {
-  assert.equal(developmentRenderer.version, "0.88.4-rc.2");
+  assert.equal(developmentRenderer.version, "0.88.4-rc.3");
   assert.equal(manifest("baseline").peerDependencies["react-native-roku"],
     ">=" + developmentRenderer.version + " <0.89.0-0");
 });

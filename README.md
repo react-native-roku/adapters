@@ -14,15 +14,15 @@ original entries. See the [changelog](https://github.com/react-native-roku/adapt
 
 Replace scoped aliases and overrides with the original libraries, except for
 CSS Interop. Install the renderer and companion as direct production dependencies
-alongside the libraries you use. Keep normal imports. For the prerelease pair use
+alongside the libraries you use. Keep normal imports. For the local preview, install the two reviewed archives together.
 
 ```sh
-pnpm add -E react-native-roku@0.88.4-rc.2 @react-native-roku/adapters@0.88.0-rc.1
+pnpm add -E ./renderer.tgz ./adapters.tgz
 ```
 
 Both packages follow the React Native minor. The companion uses its own
 patch counter within that line. Version 0.88.0-rc.1 targets the 0.88
-renderer from 0.88.4-rc.2 onward, including release candidates. The renderer
+renderer from 0.88.4-rc.3 onward, including release candidates. The renderer
 checks prereleases within the line. npm may require updating the peer floor
 for a later patch’s prerelease.
 
@@ -131,7 +131,7 @@ project only. Keep the other targets' TypeScript configurations unchanged.
   ```yaml
   peerDependencyRules:
     allowedVersions:
-      "@react-native-roku/react-native-css-interop-roku@0.2.7>react-native-roku": "0.88.4-rc.2"
+      "@react-native-roku/react-native-css-interop-roku@0.2.7>react-native-roku": "0.88.4-rc.3"
   ```
 
 ## Reference app costs
@@ -199,7 +199,7 @@ and writes the verified pair to `reports/companion/0.88.0-rc.1/`.
 
 ## Export a binding for a library owner
 
-Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/release/0.88.4-rc.2/docs/add-roku-support.md)
+Read [Add Roku support to your library](https://github.com/react-native-roku/react-native-roku/blob/82ded41211e945bb1259885082deb147faaf2c49/docs/add-roku-support.md)
 for a complete view and a Node test. From the companion checkout run
 
 ```sh
@@ -240,7 +240,7 @@ The pinned commit and a digest of every packaged file, including its mode,
 identify the build across hosts with different gzip headers. Require both
 public checks before tagging either package.
 
-After the renderer is on npm, run `pnpm renderer:use 0.88.4-rc.2` from
+After the renderer is on npm, run `pnpm renderer:use 0.88.4-rc.3` from
 a clean checkout. It checks the published integrity and compares the
 released files with the source build, allowing only provenance to change.
 It also checks identical packed companion bytes before updating the pin.
